@@ -19,8 +19,8 @@ const schema = z.object({
     .min(32, 'OTP_HMAC_SECRET must contain at least 32 characters')
     .refine((value) => !value.includes('REPLACE'), 'OTP_HMAC_SECRET must be replaced with a random secret'),
   OTP_TTL_SECONDS: z.coerce.number().int().min(300).max(900).default(600),
-  APP_URL: z.url().default('https://site.je'),
-  CLIENT_ORIGINS: z.string().default('https://site.je,http://site.je,http://localhost:5173'),
+  APP_URL: z.url().default('https://kikichat.site.je'),
+  CLIENT_ORIGINS: z.string().default('https://kikichat.site.je,http://kikichat.site.je,http://localhost:5173'),
   // Set to the number of reverse proxies in front of the server when deployed.
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 })
