@@ -1,0 +1,5 @@
+SECURITY NOTICE
+
+This cleaned archive excludes populated .env files. The original uploaded archive contained real environment values.
+Treat those values as exposed. Revoke/rotate the Supabase server secret and Brevo API key, and generate a new OTP_HMAC_SECRET.
+Do not upload .env files or private credentials to GitHub.
