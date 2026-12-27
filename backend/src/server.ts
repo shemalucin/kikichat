@@ -3,9 +3,18 @@ import { env } from './config/env.js'
 
 const server = app.listen(env.PORT, async () => {
   console.log(`KikiChat API listening on port ${env.PORT}`)
-  const problem = await checkDatabase()
-  console.log(problem ? `Database problem: ${problem}` : 'Database connection OK')
+  console.log(`Allowed origins: ${env.clientOrigins.join(', ')}`)
+  // Supabase is reached over HTTPS, one request at a time, so there is no connection to reopen.
+  // Retry the startup check so a short outage is logged and then confirmed as recovered.
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    const problem = await checkDatabase()
+    if (!problem) return console.log('Database connection OK')
+    console.error(`Database problem (check ${attempt} of 5): ${problem}`)
+    await new Promise((resolve) => setTimeout(resolve, attempt * 3000))
+  }
 })
+
+process.on('unhandledRejection', (reason) => console.error('Unhandled rejection:', reason))
 
 server.on('error', (error: NodeJS.ErrnoException) => {
   console.error(error.code === 'EADDRINUSE'

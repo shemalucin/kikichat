@@ -9,7 +9,11 @@ import { musicRouter } from './routes/music.js';
 export const app = express();
 app.set('trust proxy', env.TRUST_PROXY);
 app.use(helmet());
-app.use(cors({ origin: env.clientOrigins }));
+app.use(cors({
+    origin: env.clientOrigins,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+}));
 app.use(express.json({ limit: '10kb' }));
 app.use('/api', (_req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -33,18 +37,18 @@ export async function checkDatabase() {
         return 'Required migration 20261225030000_otp_resend_allowance.sql is missing. Apply all backend migrations in Supabase SQL Editor.';
     return null;
 }
+const running = { status: 'ok', message: 'KikiChat Backend is running' };
 // Render's health check: only says the process is up, so a database hiccup cannot block a deploy.
-app.get('/healthz', (_req, res) => {
-    res.json({ status: 'ok' });
+app.get('/', (_req, res) => {
+    res.json(running);
 });
+// Also checks the database, the Auth service and the required migrations.
 app.get('/api/health', async (_req, res) => {
     const problem = await checkDatabase();
-    if (problem)
-        console.error(problem);
-    res.status(problem ? 503 : 200).json({
-        status: problem ? 'degraded' : 'ok',
-        ...(problem ? { error: problem } : {}),
-    });
+    if (!problem)
+        return void res.json(running);
+    console.error(problem);
+    res.status(503).json({ status: 'degraded', error: problem });
 });
 app.use('/api/auth', authRouter);
 app.use('/api/music', musicRouter);

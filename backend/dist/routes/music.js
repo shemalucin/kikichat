@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { clientKey } from '../middleware/rateLimit.js';
 export const musicRouter = Router();
 /** Fetches one Deezer 30-second preview for browsers that cannot download it directly. Only numeric ids, so it cannot be pointed elsewhere. */
