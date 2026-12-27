@@ -1,0 +1,105 @@
+.post-audio-player {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 8px 0;
+  padding: 9px;
+  border: 1px solid rgba(255, 107, 0, .22);
+  border-radius: 11px;
+  background: linear-gradient(105deg, rgba(255, 107, 0, .09), rgba(255, 255, 255, .035));
+}
+.post-audio-player > img, .post-audio-placeholder {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 7px;
+  object-fit: cover;
+  background: #26211c;
+}
+.post-audio-placeholder { color: #ff6b00; }
+.post-audio-toggle {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ff6b00 !important;
+  border-radius: 50%;
+  color: #ff7a1a !important;
+}
+.post-audio-copy { min-width: 0; flex: 1; display: grid; gap: 3px; }
+.post-audio-copy strong, .post-audio-copy span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-audio-copy strong { color: #f1f1f1; font-size: 11px; }
+.post-audio-copy span { color: #999; font-size: 10px; }
+.post-audio-progress { height: 2px; overflow: hidden; margin-top: 2px; border-radius: 2px; background: #444; }
+.post-audio-progress i { height: 100%; display: block; background: #ff6b00; }
+.post-audio-player > small { flex: none; color: #aaa; font-size: 9px; }
+.post-audio-player audio { display: none; }
+.post-audio-error { position: absolute; right: 9px; bottom: 1px; color: #ff8b80; font-size: 9px; }
+.post-audio-badge-layer { position: absolute; z-index: 4; inset: 0; pointer-events: none; }
+.post-audio-badge {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  max-width: min(330px, calc(100% - 20px));
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 11px;
+  background: rgba(16, 16, 16, .78);
+  box-shadow: 0 5px 20px rgba(0, 0, 0, .3);
+  color: #fff;
+  backdrop-filter: blur(14px);
+  pointer-events: auto;
+}
+.post-audio-badge-artwork {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 6px;
+  object-fit: cover;
+  background: #26211c;
+}
+.post-audio-badge .post-audio-placeholder { width: 30px; height: 30px; }
+.post-audio-badge-copy { min-width: 0; flex: 1; display: grid; gap: 2px; }
+.post-audio-badge-copy :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-audio-badge-copy strong { color: #fff; font-size: 10px; font-weight: 700; }
+.post-audio-badge-copy small { color: #ccc; font-size: 9px; }
+.post-audio-badge-mute {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 107, 0, .5) !important;
+  border-radius: 50%;
+  background: rgba(255, 107, 0, .16) !important;
+  color: #ff8a35 !important;
+}
+.post-audio-badge-mute:hover { background: rgba(255, 107, 0, .3) !important; }
+.post-audio-badge-eq { height: 17px; display: flex; align-items: center; gap: 2px; }
+.post-audio-badge-eq i { width: 2px; height: 35%; border-radius: 2px; background: #ff6b00; animation: post-audio-eq .5s ease-in-out infinite alternate; }
+.post-audio-badge-eq i:nth-child(2) { height: 90%; animation-delay: -.25s; }
+.post-audio-badge-eq i:nth-child(3) { height: 58%; animation-delay: -.4s; }
+@keyframes post-audio-eq { to { transform: scaleY(.3); } }
+.post-audio-badge-layer audio { display: none; }
+.post-grid-thumb .post-audio-badge { right: 5px; bottom: 5px; left: 5px; max-width: none; min-height: 40px; gap: 5px; padding: 4px; border-radius: 8px; }
+.post-grid-thumb .post-audio-badge-artwork { width: 22px; height: 22px; }
+.post-grid-thumb .post-audio-badge .post-audio-placeholder { width: 22px; height: 22px; }
+.post-grid-thumb .post-audio-badge-copy strong { font-size: 8px; }
+.post-grid-thumb .post-audio-badge-copy small { font-size: 7px; }
+.post-grid-thumb .post-audio-badge-mute { width: 24px; height: 24px; }
+@media (prefers-reduced-motion: reduce) {
+  .post-audio-badge-eq i { animation: none; }
+}
