@@ -10,6 +10,23 @@ create table if not exists public.user_settings (
   notify_likes boolean not null default true,
   notify_comments boolean not null default true
 );
+-- An older user_settings table may already exist: add whatever it is missing.
+do $upgrade$ begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'user_settings' and column_name = 'onboarded') then
+    alter table public.user_settings add column onboarded boolean not null default false;
+    update public.user_settings set onboarded = true;
+  end if;
+end $upgrade$;
+alter table public.user_settings
+  add column if not exists date_of_birth date check (date_of_birth <= current_date - interval '13 years'),
+  add column if not exists region text,
+  add column if not exists phone text,
+  add column if not exists who_can_message text not null default 'mutual' check (who_can_message in ('mutual','following','everyone','none')),
+  add column if not exists read_receipts boolean not null default true,
+  add column if not exists notify_follows boolean not null default true,
+  add column if not exists notify_likes boolean not null default true,
+  add column if not exists notify_comments boolean not null default true;
+create unique index if not exists user_settings_user_id_key on public.user_settings (user_id);
 insert into public.user_settings (user_id, onboarded) select id, true from public.profiles on conflict do nothing;
 create table if not exists public.blocks (
   blocker_id uuid not null references public.profiles(id) on delete cascade,
