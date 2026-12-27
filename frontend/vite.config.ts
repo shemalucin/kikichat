@@ -16,12 +16,6 @@ const serviceWorker = (): Plugin => ({
   },
 })
 
-// https://vite.dev/config/
-const proxy = { '/api': 'http://localhost:4000' }
-
 export default defineConfig({
   plugins: [react(), serviceWorker()],
-  // strictPort: email links and the backend's allowed origin expect port 5173.
-  server: { port: 5173, strictPort: true, proxy },
-  preview: { port: 5173, strictPort: true, proxy },
 })
