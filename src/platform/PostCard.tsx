@@ -1,0 +1,201 @@
+import { createPortal } from 'react-dom'
+import { EmojiField } from '../emoji/EmojiField'
+import { useEffect, useState } from 'react'
+import { Bookmark, ExternalLink, Heart, MessageCircle, MoreHorizontal, Play, Share2 } from 'lucide-react'
+import { useToast } from '../components/toast-context'
+import { supabase } from '../lib/supabase'
+import { AutoplayVideo } from './AutoplayVideo'
+import { Carousel } from './Carousel'
+import { PostAudioBadge } from './PostAudioBadge'
+import { avatarOf, imagesOf, mediaOf, nameOf, notifyChange, recordView, timeAgo, type Post } from './data'
+import { href, openPost } from './route'
+import { FollowButton } from './ui'
+
+/** Like Instagram: the frame follows the media's shape, between 4:5 portrait and 1.91:1 landscape. */
+const frameRatio = (width: number, height: number) => Math.min(1.91, Math.max(0.8, width / height || 1))
+
+export function PostMedia({ post, inModal }: { post: Post; inModal?: boolean }) {
+  const media = mediaOf(post)
+  const [ratio, setRatio] = useState(media.kind === 'embed' ? 16 / 9 : media.kind === 'video' ? 4 / 5 : 1)
+  const [playing, setPlaying] = useState(false)
+  if (media.kind === 'none') return null
+  const images = imagesOf(post)
+  if (images.length > 1) {
+    return <Carousel key={post.id} id={post.id} images={images} alt={post.caption} keyboard={inModal}
+      onOpen={inModal ? undefined : () => openPost(post.id)} />
+  }
+  if (media.kind === 'link') {
+    return (
+      <a className="link-preview" href={media.src} target="_blank" rel="noreferrer" onClick={() => recordView(post.id)}>
+        <ExternalLink size={30} />
+        <strong>{new URL(media.src).hostname.replace(/^www\./, '')}</strong>
+        <span>{media.src}</span>
+      </a>
+    )
+  }
+  const videoProps = {
+    poster: media.kind === 'video' ? media.poster ?? undefined : undefined,
+    preload: media.kind === 'video' && media.poster ? 'none' : 'metadata',
+    onLoadedMetadata: (event: React.SyntheticEvent<HTMLVideoElement>) =>
+      setRatio(frameRatio(event.currentTarget.videoWidth, event.currentTarget.videoHeight)),
+    // Counted after three seconds, or at the end of a shorter clip.
+    onTimeUpdate: (event: React.SyntheticEvent<HTMLVideoElement>) => {
+      const { currentTime, duration } = event.currentTarget
+      if (currentTime >= Math.min(3, duration * 0.9)) recordView(post.id)
+    },
+  }
+  return (
+    <div className="media-frame" style={{ aspectRatio: ratio }}>
+      {media.kind === 'image' ? (
+        <img src={media.src} alt={post.caption} loading="lazy" onClick={inModal ? undefined : () => openPost(post.id)}
+          onLoad={(event) => setRatio(frameRatio(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight))} />
+      ) : media.kind === 'video' ? (
+        inModal
+          ? <video src={media.src} controls autoPlay playsInline onError={(e) => console.error('Video error:', media.src, e)} {...videoProps} />
+          : <AutoplayVideo src={media.src} {...videoProps} />
+      ) : playing ? (
+        <iframe src={media.src} title={post.caption || 'Video'} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
+      ) : (
+        <button className="embed-poster" aria-label="Play video" onClick={() => { setPlaying(true); recordView(post.id) }}>
+          {media.poster && <img src={media.poster} alt="" loading="lazy" />}
+          <span><Play size={30} fill="currentColor" /></span>
+        </button>
+      )}
+    </div>
+  )
+}
+
+export function PostHeader({ post, me, onDeleted }: { post: Post; me: string; onDeleted?: () => void }) {
+  const toast = useToast()
+  const [menu, setMenu] = useState(false)
+
+  /** The caption being edited, or null when the dialog is closed. */
+  const [draft, setDraft] = useState<string | null>(null)
+  const edit = async (caption: string) => {
+    const { error } = await supabase.from('posts').update({ caption: caption.trim().slice(0, 2000) }).eq('id', post.id)
+    if (error) return toast('error', 'Could not update the post.')
+    setDraft(null)
+    toast('success', 'Caption updated.')
+    notifyChange()
+  }
+
+  const remove = async () => {
+    setMenu(false)
+    if (!window.confirm('Delete this post?')) return
+    const { error } = await supabase.from('posts').delete().eq('id', post.id)
+    if (error) return toast('error', 'Could not delete the post.')
+    toast('success', 'Post deleted.')
+    onDeleted?.()
+    notifyChange()
+  }
+
+  return (
+    <header className="post-header">
+      <a href={href('u', post.profiles?.username)}>
+        <img src={avatarOf(post.profiles)} alt="" />
+        <span><strong>{nameOf(post.profiles)}</strong><small>@{post.profiles?.username}</small></span>
+      </a>
+      <FollowButton me={me} userId={post.user_id} />
+      <div className="more-wrap">
+        <button className="icon-button" aria-label="Post options" aria-expanded={menu} onClick={() => setMenu(!menu)}><MoreHorizontal size={20} /></button>
+        {menu && (
+          <div className="popover">
+            <button onClick={() => { setMenu(false); copyPostLink(post.id, toast) }}>Copy link</button>
+            {post.user_id === me && <button onClick={() => { setMenu(false); setDraft(post.caption) }}>Edit caption</button>}
+            {post.user_id === me && <button className="danger" onClick={remove}>Delete post</button>}
+          </div>
+        )}
+      </div>
+      {draft !== null && createPortal(
+        <div className="cap-shade" onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape') setDraft(null) }}>
+          <form className="cap" role="dialog" aria-modal="true" aria-label="Edit caption" onSubmit={(e) => { e.preventDefault(); void edit(draft) }}>
+            <h2>Edit caption</h2>
+            <EmojiField><textarea autoFocus rows={4} maxLength={2000} aria-label="Caption" value={draft} onChange={(e) => setDraft(e.target.value)} /></EmojiField>
+            <footer>
+              <button type="button" onClick={() => setDraft(null)}>Cancel</button>
+              <button type="submit">Save caption</button>
+            </footer>
+          </form>
+        </div>, document.body)}
+    </header>
+  )
+}
+
+export const postUrl = (id: string) => `${window.location.origin}${window.location.pathname}${href('p', id)}`
+
+async function copyPostLink(id: string, toast: ReturnType<typeof useToast>) {
+  try {
+    await navigator.clipboard.writeText(postUrl(id))
+    toast('success', 'Link copied.')
+  } catch {
+    toast('error', 'Could not copy the link.')
+  }
+}
+
+export function PostActions({ post, me, onComment }: { post: Post; me: string; onComment: () => void }) {
+  const toast = useToast()
+  const mine = (rows: { user_id: string }[] | undefined) => Boolean(rows?.some((row) => row.user_id === me))
+  const [liked, setLiked] = useState(mine(post.likes))
+  const [saved, setSaved] = useState(mine(post.saved_posts))
+  const wasLiked = mine(post.likes)
+  const wasSaved = mine(post.saved_posts)
+  useEffect(() => { setLiked(wasLiked) }, [wasLiked])
+  useEffect(() => { setSaved(wasSaved) }, [wasSaved])
+  const likes = (post.likes?.length || 0) + Number(liked) - Number(wasLiked)
+
+  /** Shows the change at once, and undoes it if the database refuses. */
+  const toggle = async (table: 'likes' | 'saved_posts', on: boolean, set: (value: boolean) => void) => {
+    set(!on)
+    const { error } = on
+      ? await supabase.from(table).delete().eq('post_id', post.id).eq('user_id', me)
+      : await supabase.from(table).insert({ post_id: post.id, user_id: me })
+    if (error) {
+      set(on)
+      toast('error', table === 'likes' ? 'Could not update your like.' : 'Could not update saved posts.')
+    } else notifyChange()
+  }
+
+  const share = async () => {
+    if (!navigator.share) return copyPostLink(post.id, toast)
+    // Closing the share sheet rejects the promise; that is not an error.
+    await navigator.share({ title: 'KikiChat', text: post.caption, url: postUrl(post.id) }).catch(() => {})
+  }
+
+  return (
+    <>
+      <div className="post-actions">
+        <button className={liked ? 'liked' : ''} aria-label="Like" aria-pressed={liked} onClick={() => toggle('likes', liked, setLiked)}>
+          <Heart size={28} fill={liked ? 'currentColor' : 'none'} />
+        </button>
+        <button className="comment-button" aria-label="Comment" onClick={onComment}><MessageCircle size={28} /></button>
+        <button aria-label="Share" onClick={share}><Share2 size={23} /></button>
+        <button className={`save ${saved ? 'saved' : ''}`} aria-label="Save" aria-pressed={saved} onClick={() => toggle('saved_posts', saved, setSaved)}>
+          <Bookmark size={24} fill={saved ? 'currentColor' : 'none'} />
+        </button>
+      </div>
+      <div className="post-stats">
+        <p className="like-count">{likes} {likes === 1 ? 'like' : 'likes'}</p>
+      </div>
+    </>
+  )
+}
+
+export function PostCard({ post, me }: { post: Post; me: string }) {
+  const comments = (post.comments?.length || 0) + (post.replies?.length || 0)
+  return (
+    <article className="post-card">
+      <PostHeader post={post} me={me} />
+      <div className="post-media-audio-stage">
+        <PostMedia post={post} />
+        <PostAudioBadge post={post} />
+      </div>
+      <PostActions post={post} me={me} onComment={() => openPost(post.id)} />
+      {post.caption && <p className="post-caption"><a href={href('u', post.profiles?.username)}>{post.profiles?.username}</a> {post.caption}</p>}
+      <footer className="post-foot">
+        <button onClick={() => openPost(post.id)}>{comments ? `View all ${comments} comment${comments === 1 ? '' : 's'}` : 'Add a comment'}</button>
+        <time dateTime={post.created_at}>{timeAgo(post.created_at)}</time>
+      </footer>
+    </article>
+  )
+}
