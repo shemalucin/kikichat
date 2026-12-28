@@ -6,14 +6,15 @@ const ALIASES: Record<string, string> = {
 }
 const BY_EXTENSION: Record<string, string> = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif',
-  mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', wav: 'audio/wav',
+  mp4: 'video/mp4', m4v: 'video/x-m4v', webm: 'video/webm', mov: 'video/quicktime', '3gp': 'video/3gpp', avi: 'video/x-msvideo', mpeg: 'video/mpeg', mpg: 'video/mpeg', ogv: 'video/ogg', mkv: 'video/x-matroska', mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', wav: 'audio/wav',
   pdf: 'application/pdf', csv: 'text/csv', txt: 'text/plain',
 }
 
 /** The storage service reads the type from the file itself, so give it a name it accepts. */
 function retype(file: File) {
   const base = file.type.split(';')[0]
-  const type = ALIASES[base] ?? (base || BY_EXTENSION[file.name.split('.').pop()?.toLowerCase() ?? ''] || '')
+  const extensionType = BY_EXTENSION[file.name.split('.').pop()?.toLowerCase() ?? ''] || ''
+  const type = ALIASES[base] ?? (base && base !== 'application/octet-stream' ? base : extensionType)
   return type === file.type ? file : new File([file], file.name, { type, lastModified: file.lastModified })
 }
 
