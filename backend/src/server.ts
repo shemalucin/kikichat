@@ -1,5 +1,9 @@
 import { app, checkDatabase } from './app.js'
 import { env } from './config/env.js'
+import { runModerationBatch } from './services/moderation.service.js'
+
+const moderationTimer = setInterval(() => { void runModerationBatch() }, 2500)
+moderationTimer.unref()
 
 const server = app.listen(env.PORT, async () => {
   console.log(`KikiChat API listening on port ${env.PORT}`)
