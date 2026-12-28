@@ -948,3 +948,9 @@ textarea.field { min-height: 90px; resize: vertical; }
   .platform .media-frame { border-radius: 0; }
   .platform .feed-column { gap: 14px; }
 }
+
+.platform .create-card.wallpaper-surface { background-size:cover; background-position:center; }
+.platform .create-card.wallpaper-surface textarea.field { color:#fff; font-weight:750; text-shadow:0 1px 3px #000,0 0 8px #000b; background:#0007; border-color:#ffffff35; }
+.platform .create-card.wallpaper-surface textarea.field::placeholder { color:#ffffffd9; }
+.platform .create-card.wallpaper-surface > header,
+.platform .create-card.wallpaper-surface > .create-tabs { text-shadow:0 1px 3px #000; }
