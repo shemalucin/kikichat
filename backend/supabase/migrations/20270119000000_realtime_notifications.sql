@@ -199,7 +199,7 @@ for each row execute function public.notify_reel_live();
 -- Legacy user_settings switches are superseded by notification_preferences.
 create or replace function public.filter_notification() returns trigger
 language plpgsql security definer set search_path = ''
-as $
+as $$
 begin
   if new.actor_id is not null and new.actor_id = new.recipient_id then return null; end if;
   if new.actor_id is not null and exists(select 1 from public.blocks b where
@@ -207,7 +207,7 @@ begin
     (b.blocker_id=new.actor_id and b.blocked_id=new.recipient_id)) then return null; end if;
   return new;
 end;
-$;
+$$;
 
 -- Keep notifications available through Realtime. RLS restricts rows to their recipient.
 do $$
