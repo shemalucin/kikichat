@@ -5,9 +5,6 @@ import { admin } from '../lib/supabase.js'
 
 export const aiRouter = Router()
 const bodySchema = z.object({ message: z.string().trim().min(1).max(4000) })
-const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
-const geminiKey = process.env.GEMINI_API_KEY
-const extract = (data: any) => data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || '').join('').trim() || ''
 aiRouter.use(requireAuth)
 
 aiRouter.get('/companion', async (req, res) => {
@@ -29,17 +26,24 @@ aiRouter.put('/companion', async(req,res)=>{
 aiRouter.post('/companion',async(req,res)=>{
  const user=(req as AuthedRequest).user, parsed=bodySchema.safeParse(req.body)
  if(!parsed.success)return res.status(400).json({message:'Write a message of up to 4,000 characters.'})
- if(!geminiKey)return res.status(503).json({message:'Your AI companion is not configured yet.'})
+ if(!process.env.GROQ_API_KEY)return res.status(503).json({message:'Your AI companion is not configured yet.'})
  const [profile,companion,recent]=await Promise.all([admin.from('profiles').select('account_status').eq('id',user.id).maybeSingle(),admin.from('user_ai_companions').select('ai_name').eq('user_id',user.id).maybeSingle(),admin.from('ai_companion_messages').select('role,content').eq('user_id',user.id).order('created_at',{ascending:false}).limit(20)])
  if(profile.data?.account_status&&profile.data.account_status!=='active')return res.status(403).json({message:'Your account is temporarily restricted.'})
  if(!companion.data)return res.status(409).json({message:'Create your AI companion first.'})
  if(recent.error)return res.status(503).json({message:'Could not load your recent conversation.'})
- const contents=(recent.data||[]).reverse().map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}))
- contents.push({role:'user',parts:[{text:parsed.data.message}]})
+ const messages=[{role:'system',content:'You are '+JSON.stringify(companion.data.ai_name)+', a friendly AI companion in KikiChat. You are an AI; say so if asked. Users may be teenagers: no romantic or sexual roleplay. If someone mentions self-harm or danger, urge them to reach a trusted person or local emergency services. Reply in the language the user writes in (English or Kinyarwanda). Be brief and warm.'},
+  ...(recent.data||[]).reverse().map(m=>({role:m.role,content:m.content})),{role:'user',content:parsed.data.message}]
  try{
-  const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':geminiKey},body:JSON.stringify({system_instruction:{parts:[{text:'You are '+companion.data.ai_name+', a friendly personal companion in KikiChat. Be warm, helpful, concise and respectful. Reply in the language the user uses; support English and Kinyarwanda. Never claim to be human. Do not encourage harm, exploitation, harassment or sexual content involving minors.'}]},contents,generationConfig:{temperature:0.75,maxOutputTokens:700}}),signal:AbortSignal.timeout(20000)})
-  if(!response.ok)throw new Error('provider')
-  const answer=extract(await response.json());if(!answer)throw new Error('empty')
+  let answer=''
+  for(const model of [process.env.GROQ_MODEL||'openai/gpt-oss-120b',process.env.GROQ_FALLBACK_MODEL||'openai/gpt-oss-20b']){
+   try{
+    const response=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.GROQ_API_KEY},body:JSON.stringify({model,messages,max_completion_tokens:2000,reasoning_effort:'low'}),signal:AbortSignal.timeout(15000)})
+    if(!response.ok)throw new Error('groq '+response.status)
+    answer=((await response.json()) as any).choices?.[0]?.message?.content?.trim().slice(0,8000)||''
+    if(answer)break
+   }catch(error){console.error(model,error)}
+  }
+  if(!answer)throw new Error('empty')
   const saved=await admin.from('ai_companion_messages').insert([{user_id:user.id,role:'user',content:parsed.data.message},{user_id:user.id,role:'assistant',content:answer}]).select('id,role,content,created_at')
   if(saved.error||!saved.data)return res.status(503).json({message:'Your reply was generated but could not be saved. Please retry.'})
   res.json({messages:saved.data})
@@ -70,13 +74,12 @@ aiRouter.post('/admin/reviews/:userId', requireAdmin, async(req,res) => {
  if(!parsed.success)return res.status(400).json({message:'Choose a review outcome and provide a short explanation.'})
  const userId=String(req.params.userId)
  const status=parsed.data.decision==='restore'?'active':'banned_forever'
+ const review=await admin.rpc('review_suspension',{p_user:userId,p_ban:status==='banned_forever',p_note:parsed.data.note})
+ if(review.error)return res.status(409).json({message:'This account is not waiting for review.'})
  if(status==='banned_forever'){
-  const authResult=await admin.auth.admin.updateUserById(userId,{ban_duration:'876000h'})
-  if(authResult.error)return res.status(503).json({message:'Could not apply the account ban.'})
+  const ban=await admin.auth.admin.updateUserById(userId,{ban_duration:'876000h'})
+  if(ban.error)console.error(ban.error)
  }
- const update=await admin.from('profiles').update({account_status:status,warning_count:status==='active'?0:3,suspended_until:null,moderation_note:parsed.data.note}).eq('id',userId)
- if(update.error)return res.status(503).json({message:'Could not update the account review status.'})
- await admin.from('user_violations').update({review_status:parsed.data.decision==='restore'?'dismissed':'confirmed',reviewed_at:new Date().toISOString(),reviewed_by:(req as unknown as AuthedRequest).user.id,review_note:parsed.data.note}).eq('user_id',userId)
  await admin.from('moderation_logs').insert({user_id:userId,event_type:'account_review',decision:status,details:{note:parsed.data.note,reviewer:(req as unknown as AuthedRequest).user.id}})
  res.json({status})
 })

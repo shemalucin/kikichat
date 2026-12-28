@@ -1,36 +1,99 @@
+import { execFile } from 'node:child_process'
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
 import { admin } from '../lib/supabase.js'
-type Item={id:number;event_type:string;source_table:string;source_id:string;user_id:string|null;payload:Record<string,any>;attempts:number}
-const key=process.env.GEMINI_API_KEY, model=process.env.GEMINI_VISION_MODEL||process.env.GEMINI_MODEL||'gemini-2.5-flash'
-const keyword=/send\s+nudes|explicit\s+photo|sexually\s+explicit|porn(?:ography)?|rape\s+threat|kill\s+you|child\s+sexual/i
-async function inspectText(text:string){
- if(!text.trim())return {violation:false,category:'none',severity:'low',confidence:.99,reason:'empty'}
- if(keyword.test(text))return {violation:true,category:'prohibited_text',severity:'high',confidence:.94,reason:'Community safety rule violation'}
- if(!key)return {violation:false,category:'none',severity:'low',confidence:.5,reason:'Keyword-only check'}
- try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:[{text:'Classify message for explicit sexual solicitation, exploitation, threats, targeted harassment or hateful abuse. Do not flag ordinary affection or neutral discussion. JSON only: {"violation":boolean,"category":"none|sexual|harassment|threat|hate","severity":"low|medium|high|critical","confidence":0-1,"reason":"short"}. Message: '+text.slice(0,4000)}]}],generationConfig:{responseMimeType:'application/json',temperature:0}}),signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error();const d:any=await r.json(),j=JSON.parse(d?.candidates?.[0]?.content?.parts?.[0]?.text||'{}');return {violation:j.violation===true&&Number(j.confidence)>=.8,category:String(j.category||'review'),severity:String(j.severity||'medium'),confidence:Number(j.confidence||0),reason:String(j.reason||'Policy check')}}catch{return {violation:false,category:'review',severity:'medium',confidence:0,reason:'Automated check unavailable; sent to review'}}
+
+type Job = { id: number; event_type: string; source_table: string; source_id: string; user_id: string | null; payload: Record<string, any> }
+type Verdict = { flagged: boolean; category?: string; score?: number }
+const ffmpeg = createRequire(import.meta.url)('ffmpeg-static') as string
+const must = <T>(r: { data: T; error: unknown }) => { if (r.error) throw r.error; return r.data }
+
+export async function moderate(input: unknown): Promise<Verdict> {
+  const key = process.env.OPENAI_API_KEY
+  if (!key) throw new Error('OPENAI_API_KEY is not set')
+  const r = await fetch('https://api.openai.com/v1/moderations', {
+    method: 'POST', signal: AbortSignal.timeout(15000),
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: 'omni-moderation-latest', input }),
+  })
+  if (!r.ok) throw new Error(`moderation ${r.status}`)
+  const { categories: c, category_scores: s } = ((await r.json()) as any).results[0]
+  // High thresholds limit false strikes. Self-harm never earns a strike.
+  const category = ['sexual/minors', 'sexual', 'harassment/threatening', 'hate/threatening', 'hate', 'violence/graphic']
+    .find((k) => c[k] && (k === 'sexual/minors' || s[k] > 0.7))
+  return { flagged: Boolean(category), category, score: category ? s[category] : 0 }
 }
-async function violation(userId:string,item:Item,result:any){const {data:p}=await admin.from('profiles').select('warning_count').eq('id',userId).maybeSingle();if(!p)return;const n=Math.min(3,Number(p.warning_count||0)+1),until=n===3?new Date(Date.now()+15*86400000).toISOString():null;await admin.from('profiles').update({warning_count:n,account_status:n===3?'suspended_review':'active',suspended_until:until}).eq('id',userId);await admin.from('user_violations').insert({user_id:userId,category:result.category,severity:result.severity,strike_number:n,source_table:item.source_table,source_id:item.source_id,summary:result.reason});await admin.from('moderation_logs').insert({user_id:userId,event_type:item.event_type,source_table:item.source_table,source_id:item.source_id,decision:n===3?'suspended_review':'warning',confidence:result.confidence,model,details:{strike:n,reason:result.reason}})}
-async function mediaRef(table:string,value:string){
- if(/^https?:\/\//i.test(value)){try{const u=new URL(value),m=u.pathname.match(/\/object\/(?:public|sign|authenticated)\/([^/]+)\/(.+)$/);if(m)return {bucket:m[1],path:decodeURIComponent(m[2])}}catch{};return null}
- return {bucket:table==='messages'?'chat-attachments':table==='stories'?'stories-media':'post-media',path:value}
+const image = (buf: Buffer, type: string) => moderate([{ type: 'image_url', image_url: { url: `data:${type};base64,${buf.toString('base64')}` } }])
+
+async function video(buf: Buffer): Promise<Verdict> {
+  const dir = await mkdtemp(join(tmpdir(), 'kk-'))
+  try {
+    await writeFile(join(dir, 'in'), buf)
+    await promisify(execFile)(ffmpeg, ['-i', join(dir, 'in'), '-vf', 'fps=1/3,scale=512:-2', '-frames:v', '20', join(dir, 'f%02d.jpg')], { timeout: 30000 })
+    const frames = (await readdir(dir)).filter((f) => f.endsWith('.jpg'))
+    if (!frames.length) throw new Error('no video frames')
+    for (const f of frames) {
+      const v = await image(await readFile(join(dir, f)), 'image/jpeg')
+      if (v.flagged) return v
+    }
+    return { flagged: false }
+  } finally { await rm(dir, { recursive: true, force: true }) }
 }
-async function fetchImage(table:string,value:string){
- const ref=await mediaRef(table,value);if(!ref)return null;
- const signed=await admin.storage.from(ref.bucket).createSignedUrl(ref.path,90);if(signed.error||!signed.data?.signedUrl)return null;
- const response=await fetch(signed.data.signedUrl,{signal:AbortSignal.timeout(6500)});if(!response.ok)return null;
- const bytes=Buffer.from(await response.arrayBuffer());if(bytes.length>8*1024*1024)return null;
- return {bytes,mime:response.headers.get('content-type')?.split(';')[0]||'image/jpeg',ref}
+
+const buckets: Record<string, string> = { messages: 'chat-attachments', stories: 'stories-media', posts: 'post-media', post_media: 'post-media' }
+function locate(table: string, url: string) {
+  const m = url.match(/\/object\/(?:public|sign|authenticated)\/([^/]+)\/([^?]+)/)
+  if (m) return { bucket: m[1]!, path: decodeURIComponent(m[2]!) }
+  return /^https?:/i.test(url) ? null : { bucket: buckets[table]!, path: url }
 }
-async function deleteImage(table:string,value:string){const ref=await mediaRef(table,value);if(ref)await admin.storage.from(ref.bucket).remove([ref.path])}
-async function processItem(item:Item){
- if(item.event_type==='text'){const result=await inspectText(String(item.payload.content||''));if(result.category==='review'&&result.confidence===0){await admin.from(item.source_table).update({moderation_status:'review'}).eq('id',item.source_id);return}if(result.violation&&item.user_id){await admin.from(item.source_table).update({moderation_status:'removed'}).eq('id',item.source_id);await violation(item.user_id,item,result)}else await admin.from(item.source_table).update({moderation_status:'approved'}).eq('id',item.source_id);return}
- // Media is quarantined until a supported vision scan completes. Videos and inaccessible objects remain held for human review.
- const url=String(item.payload.media_url||'');let verdict:any=null
- if(url&&key&&!/\.(mp4|webm|mov)(\?|$)/i.test(url)){try{const media=await fetchImage(item.source_table,url);if(media){const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:[{text:'Assess this image for explicit nudity, sexual content or graphic violence. Do not flag ordinary clothing, art, medical/educational context or non-sexual skin exposure. JSON only: {"explicit":boolean,"confidence":0-1,"reason":"short"}'},{inline_data:{mime_type:media.mime,data:media.bytes.toString('base64')}}]}],generationConfig:{responseMimeType:'application/json',temperature:0}}),signal:AbortSignal.timeout(8000)});const d:any=await r.json();verdict=JSON.parse(d?.candidates?.[0]?.content?.parts?.[0]?.text||'{}')}}catch{}}
- if(verdict?.explicit===true&&Number(verdict.confidence)>=.85){
-  if(item.source_table==='posts'){const {data:p}=await admin.from('posts').select('media_url,media_urls').eq('id',item.source_id).maybeSingle();for(const v of [p?.media_url,...(p?.media_urls||[])].filter(Boolean))await deleteImage('posts',v);await admin.from('posts').delete().eq('id',item.source_id)}
-  else {await deleteImage(item.source_table,url);if(item.source_table==='messages')await admin.from('messages').update({is_deleted:true,content:'',media_url:null,moderation_status:'removed'}).eq('id',item.source_id);else if(item.source_table==='stories')await admin.from('stories').delete().eq('id',item.source_id);else await admin.from('post_media').delete().eq('id',item.source_id)}
-  if(item.user_id)await violation(item.user_id,item,{category:'explicit_media',severity:'high',confidence:Number(verdict.confidence),reason:'Media violated community safety rules.'})
- }else{await admin.from(item.source_table).update({moderation_status:'review'}).eq('id',item.source_id);await admin.from('moderation_logs').insert({user_id:item.user_id,event_type:'media_scan',source_table:item.source_table,source_id:item.source_id,decision:'held_for_review',confidence:Number(verdict?.confidence||0),model,details:{reason:'Needs review or scan unavailable'}})}
+
+async function handle(job: Job) {
+  const p = job.payload, files: { bucket: string; path: string; buf: Buffer; type: string }[] = []
+  let bad: Verdict | null = null, unscanned = false
+  if (p.content) { const v = await moderate(p.content); if (v.flagged) bad = v }
+  for (const url of new Set<string>([p.media_url, ...(p.media_urls || [])].filter(Boolean))) {
+    const at = locate(job.source_table, url)
+    if (!at) { unscanned = true; continue }
+    const blob = must(await admin.storage.from(at.bucket).download(at.path))!
+    const buf = Buffer.from(await blob.arrayBuffer())
+    files.push({ ...at, buf, type: blob.type })
+    if (bad) continue
+    let v: Verdict | null = null
+    if (blob.type.startsWith('image/')) v = await image(buf, blob.type)
+    else if (blob.type.startsWith('video/')) v = await video(buf)
+    else unscanned = true
+    if (v?.flagged) bad = v
+  }
+  const status = bad ? 'removed' : unscanned ? 'review' : 'approved'
+  must(await admin.from(job.source_table).update({ moderation_status: status }).eq('id', job.source_id))
+  if (bad) {
+    for (const f of files) { // private copy for review, public copy removed
+      must(await admin.storage.from('quarantine').upload(`${job.id}/${f.path}`, f.buf, { contentType: f.type, upsert: true }))
+      must(await admin.storage.from(f.bucket).remove([f.path]))
+    }
+    if (job.user_id) must(await admin.rpc('record_violation', {
+      p_user: job.user_id, p_category: bad.category,
+      p_severity: bad.category === 'sexual/minors' ? 'critical' : (bad.score ?? 0) > 0.9 ? 'high' : 'medium',
+      p_summary: 'Automated detection', p_table: job.source_table, p_source: job.source_id,
+    }))
+  }
+  must(await admin.from('moderation_logs').insert({ user_id: job.user_id, event_type: job.event_type, source_table: job.source_table,
+    source_id: job.source_id, decision: status, confidence: bad?.score ?? null, model: 'omni-moderation-latest' }))
 }
-let busy=false
-export async function runModerationBatch(){if(busy)return;busy=true;try{const {data}=await admin.from('moderation_queue').select('*').in('status',['pending','failed']).lte('available_at',new Date().toISOString()).order('created_at').limit(15);for(const item of (data||[]) as Item[]){await admin.from('moderation_queue').update({status:'processing',attempts:item.attempts+1}).eq('id',item.id);try{await processItem(item);await admin.from('moderation_queue').update({status:'done'}).eq('id',item.id)}catch{await admin.from('moderation_queue').update({status:'failed',available_at:new Date(Date.now()+5000).toISOString()}).eq('id',item.id)}}}finally{busy=false}}
+
+let busy = false, reviewedAt = 0
+export async function runModerationBatch() {
+  if (busy || !process.env.OPENAI_API_KEY) return
+  busy = true
+  try {
+    if (Date.now() - reviewedAt > 3_600_000) { reviewedAt = Date.now(); must(await admin.rpc('evaluate_suspensions')) }
+    for (const job of (must(await admin.rpc('claim_moderation_jobs', { p_limit: 3 })) ?? []) as Job[]) {
+      let status = 'done'
+      try { await handle(job) } catch (error) { status = 'failed'; console.error('moderation job', job.id, error) }
+      must(await admin.from('moderation_queue').update({ status }).eq('id', job.id))
+    }
+  } catch (error) { console.error('moderation', error) } finally { busy = false }
+}

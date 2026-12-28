@@ -35,5 +35,7 @@ if (!parsed.success) {
 
 export const env = {
   ...parsed.data,
-  clientOrigins: parsed.data.CLIENT_ORIGINS.split(',').map((origin) => origin.trim().replace(/\/+$/, '')).filter(Boolean),
+  // The live site is always allowed, so a mistyped CLIENT_ORIGINS cannot lock it out.
+  clientOrigins: [...new Set([...parsed.data.CLIENT_ORIGINS.split(','), 'https://kikichat.site.je', 'http://kikichat.site.je']
+    .map((origin) => origin.trim().replace(/\/+$/, '')).filter(Boolean))],
 }
