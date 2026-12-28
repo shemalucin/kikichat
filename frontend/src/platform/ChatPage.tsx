@@ -184,11 +184,32 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
     let job = creating.current.get(other)
     if (!job) {
       job = (async () => {
-        const find = () => supabase.from('conversations').select('id').or(`and(user1_id.eq.${me},user2_id.eq.${other}),and(user1_id.eq.${other},user2_id.eq.${me})`).maybeSingle()
-        let { data } = await find()
-        if (!data) { await supabase.from('conversations').insert({ user1_id: me, user2_id: other }); data = (await find()).data }
-        if (!data) throw new Error('closed')
-        return data.id as string
+        const find = async () => {
+          const { data, error } = await supabase.from('conversations').select('id')
+            .or(`and(user1_id.eq.${me},user2_id.eq.${other}),and(user1_id.eq.${other},user2_id.eq.${me})`)
+            .maybeSingle()
+          if (error) throw new Error(`Could not look up conversation: ${error.message}`)
+          return data?.id as string | undefined
+        }
+
+        const existing = await find()
+        if (existing) return existing
+
+        const { data, error } = await supabase.from('conversations')
+          .insert({ user1_id: me, user2_id: other })
+          .select('id')
+          .single()
+
+        if (!error && data?.id) return data.id as string
+
+        // Another tab/device may have created the same pair between lookup and insert.
+        if (error?.code === '23505') {
+          const raced = await find()
+          if (raced) return raced
+        }
+
+        if (error) throw new Error(`Could not create conversation: ${error.message}`)
+        throw new Error('Conversation was not created. Check messaging permissions and try again.')
       })().finally(() => creating.current.delete(other))
       creating.current.set(other, job)
     }
@@ -209,9 +230,13 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
       const { error } = await supabase.from('messages').insert({ id: m.id, conversation_id: id, sender_id: me, content: m.content, reply_to_id: m.reply_to_id,
         message_type: m.message_type, media_url: path, attachment_name: file?.name ?? null, mime_type: file?.type ?? null, file_size: file?.size ?? null })
       if (error && error.code !== '23505') throw error
-      // Do not rely on the live connection to confirm the message: read it back.
+      if (error?.code === '23505') {
+        const { data: saved, error: verifyError } = await supabase.from('messages').select('id').eq('id', m.id).maybeSingle()
+        if (verifyError || !saved) throw verifyError ?? new Error('Message already exists but could not be confirmed.')
+      }
+      // Read-after-write removes the optimistic bubble only after the server accepted it.
       reload.current()
-      void loadList()
+      await loadList()
     } catch (error) {
       setPending((all) => all.map((p) => p.id === m.id ? { ...p, failed: true } : p))
       const reason = (error as { message?: string })?.message

@@ -1,0 +1,48 @@
+name: Build InfinityFree htdocs
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --include=dev
+
+      - name: Build production frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Prepare InfinityFree htdocs
+        run: |
+          mkdir -p htdocs
+          cp -a frontend/dist/. htdocs/
+          test -f htdocs/index.html
+          test -f htdocs/config.js
+          cd htdocs
+          zip -qr ../htdocs.zip .
+
+      - name: Upload htdocs ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: kikichat-infinityfree-htdocs
+          path: htdocs.zip
+          if-no-files-found: error
+          retention-days: 14
