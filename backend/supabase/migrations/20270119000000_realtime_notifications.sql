@@ -184,10 +184,9 @@ begin
   if old.moderation_status is distinct from 'approved' and new.moderation_status = 'approved'
     and new.media_type in ('video','reel') then
     insert into public.notifications(recipient_id, actor_id, type, category, title, body, target_url, group_key, metadata)
-    select f.follower_id,new.user_id,'media_live','social','Your reel is live',
+    values(new.user_id,null,'media_live','system','Your reel is live',
       'Your video has finished processing and is now available.',
-      '#/p/'||new.id::text,'reel-live:'||new.id::text,jsonb_build_object('post_id',new.id)
-    from public.follows f where f.following_id = new.user_id;
+      '#/p/'||new.id::text,'reel-live:'||new.id::text,jsonb_build_object('post_id',new.id));
   end if;
   return new;
 end;
@@ -196,6 +195,19 @@ revoke all on function public.notify_reel_live() from public, anon, authenticate
 drop trigger if exists posts_notify_reel_live on public.posts;
 create trigger posts_notify_reel_live after update of moderation_status on public.posts
 for each row execute function public.notify_reel_live();
+
+-- Legacy user_settings switches are superseded by notification_preferences.
+create or replace function public.filter_notification() returns trigger
+language plpgsql security definer set search_path = ''
+as $
+begin
+  if new.actor_id is not null and new.actor_id = new.recipient_id then return null; end if;
+  if new.actor_id is not null and exists(select 1 from public.blocks b where
+    (b.blocker_id=new.recipient_id and b.blocked_id=new.actor_id) or
+    (b.blocker_id=new.actor_id and b.blocked_id=new.recipient_id)) then return null; end if;
+  return new;
+end;
+$;
 
 -- Keep notifications available through Realtime. RLS restricts rows to their recipient.
 do $$
