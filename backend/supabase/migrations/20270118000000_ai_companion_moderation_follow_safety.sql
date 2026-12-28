@@ -9,6 +9,9 @@ alter table public.profiles
   add column if not exists suspended_until timestamptz,
   add column if not exists moderation_note text;
 
+revoke select on public.profiles from anon, authenticated;
+grant select (id, username, full_name, biography, avatar_url, created_at, updated_at, last_seen_at, website) on public.profiles to anon, authenticated;
+
 create or replace function public.protect_account_safety_fields()
 returns trigger language plpgsql set search_path = ''
 as $$
@@ -180,7 +183,7 @@ create or replace function public.block_inactive_user_content()
 returns trigger language plpgsql security definer set search_path = ''
 as $
 begin
-  if not exists (select 1 from public.profiles p where p.id = coalesce(new.user_id, new.sender_id, new.follower_id) and p.account_status = 'active') then
+  if not exists (select 1 from public.profiles p where p.id = coalesce(to_jsonb(new)->>'user_id', to_jsonb(new)->>'sender_id', to_jsonb(new)->>'follower_id')::uuid and p.account_status = 'active') then
     raise exception using errcode='42501', message='account_not_active';
   end if;
   return new;
@@ -195,6 +198,16 @@ drop trigger if exists profiles_active_stories on public.stories;
 create trigger profiles_active_stories before insert on public.stories for each row execute function public.block_inactive_user_content();
 drop trigger if exists profiles_active_follows on public.follows;
 create trigger profiles_active_follows before insert on public.follows for each row execute function public.block_inactive_user_content();
+drop trigger if exists profiles_active_comments on public.comments;
+create trigger profiles_active_comments before insert on public.comments for each row execute function public.block_inactive_user_content();
+drop trigger if exists profiles_active_replies on public.replies;
+create trigger profiles_active_replies before insert on public.replies for each row execute function public.block_inactive_user_content();
+drop trigger if exists profiles_active_likes on public.likes;
+create trigger profiles_active_likes before insert on public.likes for each row execute function public.block_inactive_user_content();
+drop trigger if exists profiles_active_story_comments on public.story_comments;
+create trigger profiles_active_story_comments before insert on public.story_comments for each row execute function public.block_inactive_user_content();
+drop trigger if exists profiles_active_story_interactions on public.story_interactions;
+create trigger profiles_active_story_interactions before insert on public.story_interactions for each row execute function public.block_inactive_user_content();
 
 create or replace function public.queue_user_content_moderation()
 returns trigger language plpgsql security definer set search_path = ''
