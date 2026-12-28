@@ -60,7 +60,8 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
     if (publishing || !selected.length) return
     if (tab === 'video') {
       const video = selected[0]
-      if (!(video.type.startsWith('video/') || /\.(mp4|m4v|mov|webm|3gp|avi|mpeg|mpg|ogv|mkv)$/i.test(video.name)) || video.size > 100 * 1024 * 1024) return setError('Choose a supported video up to 100 MB (MP4, MOV, WebM, 3GP, AVI or MKV).')
+      const extensionSupported = /\.(mp4|m4v|mov|webm|3gp|avi|mpeg|mpg|ogv|mkv)$/i.test(video.name)
+      if (!(VIDEO_TYPES.includes(video.type) || extensionSupported) || video.size > 100 * 1024 * 1024) return setError('Choose a supported video up to 100 MB (MP4, MOV, WebM, 3GP, AVI or MKV).')
       clear()
       setPicked([pick(video)])
       return setError('')
