@@ -43,3 +43,12 @@
 .help-queued{color:#ffd19a!important}
 @media(max-width:640px){.help-center{padding:15px}.help-center:before{border-radius:20px}.help-category-list{grid-template-columns:1fr}.help-category-list>button{min-height:82px}.help-intro{padding:20px}.help-intro:after{right:12px;font-size:65px}.help-form{padding:17px}.help-header{margin-bottom:20px}}
 @media(prefers-reduced-motion:reduce){.help-category-list>button,.help-submit,.help-result>button{transition:none}}
+
+.help-search{display:grid;gap:8px;margin:4px 0 18px;color:#cbd8f3;font-size:12px;font-weight:800}
+.help-search input{width:100%;padding:16px 18px;border:1px solid rgba(125,157,232,.24);border-radius:15px;background:rgba(7,16,35,.8);color:#f3f6ff;font:inherit;font-size:14px;outline:none;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.help-search input:focus{border-color:#648aff;box-shadow:0 0 0 3px rgba(83,126,255,.14)}
+.help-search input::placeholder{color:#7183a4}
+.help-section-heading{display:flex;align-items:center;justify-content:space-between;margin:0 2px 12px}
+.help-section-heading h3{margin:0;font-size:14px;letter-spacing:.1px}
+.help-section-heading span{color:#8da2c9;font-size:11px;font-weight:800}
+.help-empty{grid-column:1/-1;padding:22px;border:1px dashed var(--hc-line);border-radius:15px;color:#a8b8d5;text-align:center;line-height:1.6}
