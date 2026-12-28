@@ -159,3 +159,5 @@
 .kchat .kc-rows .unread .kc-meta small { color: #fff; }
 .kc-new { display: flex; align-items: center; gap: 7px; }
 .kc-new i { width: 9px; height: 9px; border-radius: 50%; background: #3797f0; }
+
+.kchat .kc-filters{align-items:center;flex-wrap:wrap}.kchat .kc-filters .kc-ai-tab{display:flex;align-items:center;gap:5px;color:#ffad70;border:1px solid #b65a25;background:linear-gradient(110deg,#f9731620,#8b5cf620);box-shadow:0 0 14px #f9731626}.kc-account-lock{min-height:70vh;display:grid;place-items:center;padding:24px;background:#050507;color:#f7f7fa;text-align:center}.kc-account-lock>div{max-width:480px;padding:32px;border:1px solid #39313a;border-radius:22px;background:#151219}.kc-account-lock h1{font-size:24px}.kc-account-lock p{color:#c3c0ca;line-height:1.6}.kc-account-lock small{color:#a5a0ad}
