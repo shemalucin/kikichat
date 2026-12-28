@@ -14,7 +14,7 @@ import './activity.css'
 type Actor = Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>
 type Item = {
   key: string
-  type: 'like' | 'comment' | 'comment_like' | 'reply' | 'mention' | 'follow' | 'moderation_warning' | 'moderation_suspension' | 'moderation_restored' | 'follow_limit' | 'story' | 'reel' | 'media_live' | 'system'
+  type: 'like' | 'comment' | 'comment_like' | 'reply' | 'mention' | 'follow' | 'moderation_warning' | 'moderation_suspension' | 'moderation_restored' | 'follow_limit' | 'story' | 'reel' | 'media_live' | 'message' | 'system'
   post_id: string | null
   comment_id: string | null
   reply_id: string | null
@@ -43,7 +43,7 @@ const ACTION: Record<Item['type'], string> = {
   reply: 'mentioned you in a comment',
   mention: 'mentioned you in a comment',
   follow: 'started following you',
-  moderation_warning: 'Community safety warning', moderation_suspension: 'Account suspended', moderation_restored: 'Account restored', follow_limit: 'Daily follow limit reached', story: 'shared a story', reel: 'shared a reel', media_live: 'Your video is live', system: 'System update',
+  moderation_warning: 'Community safety warning', moderation_suspension: 'Account suspended', moderation_restored: 'Account restored', follow_limit: 'Daily follow limit reached', story: 'shared a story', reel: 'shared a reel', media_live: 'Your video is live', message: 'sent you a message', system: 'System update',
 }
 
 function shortAge(date: string) {
