@@ -114,6 +114,16 @@ adminRouter.post('/announcements', async (req, res) => {
   await log((req as unknown as AuthedRequest).user.id, 'publish_announcement', result.id)
   res.status(201).json(result)
 })
+adminRouter.get('/settings', async (_req, res) => {
+  res.json(check(await admin.from('platform_settings').select('key,value,description,updated_at').order('key')).data)
+})
+adminRouter.put('/settings/:key', async (req, res) => {
+  const key = String(req.params.key)
+  if (!['maintenance_mode','registration_enabled','ai_support_enabled','content_moderation_enabled'].includes(key) || typeof req.body?.value !== 'boolean') throw new ApiError(400, 'bad_request', 'Invalid platform setting.')
+  const result = check(await admin.from('platform_settings').upsert({ key, value: req.body.value, updated_by: (req as unknown as AuthedRequest).user.id, updated_at: new Date().toISOString() }, { onConflict: 'key' }).select().single())
+  await log((req as unknown as AuthedRequest).user.id, 'update_setting_' + key, String(req.body.value))
+  res.json(result)
+})
 adminRouter.get('/logs', async (_req, res) => {
   res.json(check(await admin.from('admin_audit_log').select('*').order('created_at', { ascending: false }).limit(100)).data)
 })
