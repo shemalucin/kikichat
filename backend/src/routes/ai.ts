@@ -18,9 +18,10 @@ aiRouter.get('/companion', async (req, res) => {
 })
 aiRouter.put('/companion', async(req,res)=>{
  const user=(req as AuthedRequest).user
- const schema=z.object({ai_name:z.string().trim().min(1).max(32),avatar_url:z.string().url().nullable().optional(),avatar_preset:z.enum(['nova','orbit','pixel','aurora','luna','zen']).default('nova')})
+ const schema=z.object({ai_name:z.string().trim().min(1).max(32),avatar_url:z.string().max(500).nullable().optional(),avatar_preset:z.enum(['nova','orbit','pixel','aurora','luna','zen']).default('nova')})
  const parsed=schema.safeParse(req.body)
  if(!parsed.success)return res.status(400).json({message:'Choose a name between 1 and 32 characters.'})
+ if(parsed.data.avatar_url && !parsed.data.avatar_url.startsWith(user.id+'/')) return res.status(400).json({message:'Choose an avatar from your own uploads.'})
  const out=await admin.from('user_ai_companions').upsert({user_id:user.id,...parsed.data,updated_at:new Date().toISOString()}).select('user_id,ai_name,avatar_url,avatar_preset').single()
  if(out.error)return res.status(503).json({message:'Could not save your AI companion. Please try again.'})
  res.json({companion:out.data})
