@@ -1,5 +1,6 @@
 import { EmojiField } from '../emoji/EmojiField'
 import { AICompanion } from './AICompanion'
+import { PremiumBadge } from './PremiumBadge'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowLeft, Check, CheckCheck, Clock, Copy, Images, MessageCircle, MoreHorizontal, MoreVertical, Palette, Pencil, Reply, Search, Trash2, X } from 'lucide-react'
 import { useToast } from '../components/toast-context'
@@ -388,7 +389,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
           <header>
             <button className="kc-back" aria-label="Back to chats" onClick={() => setPeer('')}><ArrowLeft size={20} /></button>
             {face(person)}
-            <span className="kc-who"><strong>{nameOf(person)}</strong>
+            <span className="kc-who"><strong>{nameOf(person)} <PremiumBadge userId={person.id} /></strong>
               <small className={typing || online.has(person.id) ? 'on' : ''}>{typing ? 'Typing…' : online.has(person.id) ? <><i className="kc-now" />Active now</> : lastActive(person) ? activeAgo(lastActive(person)) : `@${person.username}`}</small></span>
             <button aria-label="Shared media" title="Shared media" aria-pressed={Boolean(shared)} onClick={() => void showShared()}><Images size={20} /></button>
             <div className="kc-menu" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false) }}>
