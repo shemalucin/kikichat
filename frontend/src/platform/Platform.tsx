@@ -3,7 +3,7 @@ import { usePresence } from './presence'
 import { lazy, Suspense } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { ChevronRight, Heart, Home, MessageCircle, Plus, Search, Settings as Gear, ShieldCheck, Sparkles, User } from 'lucide-react'
+import { Bell, ChevronRight, Home, MessageCircle, Plus, Search, Settings as Gear, ShieldCheck, Sparkles, User } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { avatarOf, type Profile } from './data'
@@ -30,7 +30,7 @@ const CreatePost = lazy(() => import('./CreatePost').then((m) => ({ default: m.C
 const NAV = [
   { name: 'Home', page: 'home', icon: Home },
   { name: 'Chat', page: 'chat', icon: MessageCircle, hasPreview: true },
-  { name: 'Notifications', page: 'notifications', icon: Heart },
+  { name: 'Notifications', page: 'notifications', icon: Bell },
   { name: 'Post', page: 'create', icon: Plus },
   { name: 'Spotlight', page: 'spotlight', icon: Sparkles },
   { name: 'Profile', page: 'profile', icon: User },
