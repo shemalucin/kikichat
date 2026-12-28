@@ -2,7 +2,7 @@
 begin;
 create schema if not exists private;
 revoke all on schema private from public, anon;
-grant usage on schema private to authenticated;
+grant usage on schema private to anon, authenticated;
 
 create or replace function private.is_private_account(owner_id uuid)
 returns boolean language sql stable security definer set search_path=''
@@ -23,10 +23,11 @@ as $$
 $$;
 revoke all on function private.is_private_account(uuid) from public,anon;
 revoke all on function private.can_comment_on_post(uuid) from public,anon;
-grant execute on function private.is_private_account(uuid),private.can_comment_on_post(uuid) to authenticated;
+grant execute on function private.is_private_account(uuid) to anon, authenticated;
+grant execute on function private.can_comment_on_post(uuid) to authenticated;
 
 drop policy if exists private_account_posts on public.posts;
-create policy private_account_posts on public.posts as restrictive for select to authenticated
+create policy private_account_posts on public.posts as restrictive for select to anon, authenticated
 using (
   not private.is_private_account(user_id)
   or user_id=(select auth.uid())
