@@ -9,7 +9,10 @@ aiRouter.use(requireAuth)
 
 aiRouter.get('/companion', async (req, res) => {
  const user = (req as AuthedRequest).user
- const [c,h] = await Promise.all([admin.from('user_ai_companions').select('user_id,ai_name,avatar_url,avatar_preset,created_at').eq('user_id',user.id).maybeSingle(),admin.from('ai_companion_messages').select('id,role,content,created_at').eq('user_id',user.id).order('created_at').limit(100)])
+ const [c,h] = await Promise.all([
+  admin.from('user_ai_companions').select('user_id,ai_name,avatar_url,avatar_preset,created_at').eq('user_id',user.id).maybeSingle(),
+  admin.from('ai_companion_messages').select('id,role,content,created_at').eq('user_id',user.id).order('created_at').limit(100)
+ ])
  if(c.error||h.error)return res.status(503).json({message:'Your AI companion is temporarily unavailable.'})
  res.json({companion:c.data,messages:h.data||[]})
 })
@@ -23,43 +26,63 @@ aiRouter.put('/companion', async(req,res)=>{
  if(out.error)return res.status(503).json({message:'Could not save your AI companion. Please try again.'})
  res.json({companion:out.data})
 })
+aiRouter.delete('/companion',async(req,res)=>{
+ const user=(req as AuthedRequest).user
+ const {error}=await admin.from('ai_companion_messages').delete().eq('user_id',user.id)
+ if(error)return res.status(503).json({message:'Could not start a new conversation. Please try again.'})
+ res.status(204).end()
+})
 aiRouter.post('/companion',async(req,res)=>{
  const user=(req as AuthedRequest).user, parsed=bodySchema.safeParse(req.body)
  if(!parsed.success)return res.status(400).json({message:'Write a message of up to 4,000 characters.'})
- if(!process.env.GROQ_API_KEY)return res.status(503).json({message:'Your AI companion is not configured yet.'})
- const [profile,companion,recent]=await Promise.all([admin.from('profiles').select('account_status').eq('id',user.id).maybeSingle(),admin.from('user_ai_companions').select('ai_name').eq('user_id',user.id).maybeSingle(),admin.from('ai_companion_messages').select('role,content').eq('user_id',user.id).order('created_at',{ascending:false}).limit(20)])
+ const geminiKey=process.env.GEMINI_API_KEY?.trim()
+ const groqKey=process.env.GROQ_API_KEY?.trim()
+ if(!geminiKey&&!groqKey)return res.status(503).json({message:'The AI assistant is not configured yet. Please contact support.'})
+ const [profile,companion,recent]=await Promise.all([
+  admin.from('profiles').select('account_status').eq('id',user.id).maybeSingle(),
+  admin.from('user_ai_companions').select('ai_name').eq('user_id',user.id).maybeSingle(),
+  admin.from('ai_companion_messages').select('role,content').eq('user_id',user.id).order('created_at',{ascending:false}).limit(20)
+ ])
  if(profile.data?.account_status&&profile.data.account_status!=='active')return res.status(403).json({message:'Your account is temporarily restricted.'})
  if(!companion.data)return res.status(409).json({message:'Create your AI companion first.'})
  if(recent.error)return res.status(503).json({message:'Could not load your recent conversation.'})
- const messages=[{role:'system',content:'You are '+JSON.stringify(companion.data.ai_name)+', a friendly AI companion in KikiChat. You are an AI; say so if asked. Users may be teenagers: no romantic or sexual roleplay. If someone mentions self-harm or danger, urge them to reach a trusted person or local emergency services. Reply in the language the user writes in (English or Kinyarwanda). Be brief and warm.'},
-  ...(recent.data||[]).reverse().map(m=>({role:m.role,content:m.content})),{role:'user',content:parsed.data.message}]
- // Stream the reply as plain text so the first words show at once.
+ const systemInstruction='You are '+companion.data.ai_name+', the personal AI assistant inside KikiChat. You are an AI; be transparent if asked. Be helpful, accurate, thoughtful and clear. Reply in the language the user writes in, including English or Kinyarwanda. Adapt the level of detail to the question, explain difficult ideas step by step, and use readable structure for longer answers. Do not invent facts, sources, or capabilities; say when you are uncertain. Users may be teenagers: do not engage in sexual content or romantic roleplay. For self-harm, abuse, or immediate danger, respond with empathy and encourage contacting a trusted person or local emergency services.'
+ const history=(recent.data||[]).reverse().map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}))
+ const contents=[...history,{role:'user',parts:[{text:parsed.data.message}]}]
  let answer=''
- for(const model of [process.env.GROQ_MODEL||'openai/gpt-oss-20b',process.env.GROQ_FALLBACK_MODEL||'openai/gpt-oss-120b']){
+ const writePiece=(piece:string)=>{if(!piece)return;if(!answer)res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store, no-transform','X-Accel-Buffering':'no'});answer+=piece;res.write(piece)}
+ if(geminiKey){
   try{
-   const response=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.GROQ_API_KEY},body:JSON.stringify({model,messages,stream:true,max_completion_tokens:1500,reasoning_effort:'low'}),signal:AbortSignal.timeout(20000)})
-   if(!response.ok||!response.body)throw new Error('groq '+response.status)
-   const decoder=new TextDecoder();let pending=''
-   for await(const chunk of response.body as any){
-    pending+=decoder.decode(chunk,{stream:true})
-    const lines=pending.split('\n');pending=lines.pop()||''
-    for(const line of lines){
-     if(!line.startsWith('data: ')||line.includes('[DONE]'))continue
-     const piece=JSON.parse(line.slice(6)).choices?.[0]?.delta?.content
-     if(!piece)continue
-     if(!answer)res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no'})
-     answer+=piece;res.write(piece)
-    }
-   }
-   if(answer)break
-  }catch(error){console.error(model,error);if(answer)break}
+   const model=process.env.GEMINI_MODEL?.trim()||'gemini-2.5-flash'
+   const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse&key='+encodeURIComponent(geminiKey)
+   const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system_instruction:{parts:[{text:systemInstruction}]},contents,generationConfig:{temperature:0.7,maxOutputTokens:2048,topP:0.92}}),signal:AbortSignal.timeout(45000)})
+   if(!response.ok)throw new Error('Gemini request failed ('+response.status+')')
+   if(!response.body)throw new Error('Gemini did not return a response stream')
+   const reader=response.body.getReader(),decoder=new TextDecoder();let pending=''
+   while(true){const {done,value}=await reader.read();if(done)break;pending+=decoder.decode(value,{stream:true});const lines=pending.split(/\r?\n/);pending=lines.pop()||'';for(const line of lines){if(!line.startsWith('data:'))continue;const raw=line.slice(5).trim();if(!raw)continue;const event=JSON.parse(raw);const piece=event.candidates?.[0]?.content?.parts?.map((p:any)=>p.text||'').join('')||'';writePiece(piece)}}
+   if(!answer.trim())throw new Error('Gemini returned an empty response')
+  }catch(error){console.error('Gemini companion request failed:',error);if(!answer&&groqKey){console.warn('Trying configured secondary AI provider.')}else if(!answer)return res.status(502).json({message:'Your AI is having trouble responding right now. Please try again in a moment.'})}
  }
- if(!answer)return res.status(502).json({message:'Your AI is taking longer than usual. Please try again.'})
+ if(!answer&&groqKey){
+  try{
+   const model=process.env.GROQ_MODEL||'openai/gpt-oss-20b'
+   const messages=[{role:'system',content:systemInstruction},...(recent.data||[]).reverse().map(m=>({role:m.role,content:m.content})),{role:'user',content:parsed.data.message}]
+   const response=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+groqKey},body:JSON.stringify({model,messages,stream:true,max_completion_tokens:1800,reasoning_effort:'low'}),signal:AbortSignal.timeout(30000)})
+   if(!response.ok||!response.body)throw new Error('Secondary provider request failed ('+response.status+')')
+   const decoder=new TextDecoder(),reader=response.body.getReader();let pending=''
+   while(true){const {done,value}=await reader.read();if(done)break;pending+=decoder.decode(value,{stream:true});const lines=pending.split(/\r?\n/);pending=lines.pop()||'';for(const line of lines){if(!line.startsWith('data: ')||line.includes('[DONE]'))continue;const event=JSON.parse(line.slice(6));writePiece(event.choices?.[0]?.delta?.content||'')}}
+  }catch(error){console.error('Secondary AI provider failed:',error);if(!answer)return res.status(502).json({message:'Your AI is having trouble responding right now. Please try again in a moment.'})}
+ }
+ if(!answer.trim())return res.status(502).json({message:'Your AI could not prepare a response. Please try again.'})
  const now=Date.now()
- const saved=await admin.from('ai_companion_messages').insert([{user_id:user.id,role:'user',content:parsed.data.message,created_at:new Date(now).toISOString()},{user_id:user.id,role:'assistant',content:answer.slice(0,8000),created_at:new Date(now+1).toISOString()}])
- if(saved.error)console.error(saved.error)
+ const saved=await admin.from('ai_companion_messages').insert([
+  {user_id:user.id,role:'user',content:parsed.data.message,created_at:new Date(now).toISOString()},
+  {user_id:user.id,role:'assistant',content:answer.slice(0,8000),created_at:new Date(now+1).toISOString()}
+ ])
+ if(saved.error)console.error('Could not save AI conversation:',saved.error)
  res.end()
 })
+
 aiRouter.get('/account-status',async(req,res)=>{
  const user=(req as AuthedRequest).user
  const {data,error}=await admin.from('profiles').select('account_status,warning_count,suspended_until').eq('id',user.id).single()
