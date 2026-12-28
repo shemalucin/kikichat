@@ -23,11 +23,11 @@ export function FollowButton({ me, userId, label = 'Follow', className = '' }: {
   if (userId === me) return null
   const toggle = async () => {
     setBusy(true)
-    const { error } = following
+    const { error, data } = following
       ? await supabase.from('follows').delete().eq('follower_id', me).eq('following_id', userId)
-      : await supabase.from('follows').insert({ follower_id: me, following_id: userId })
+      : await supabase.from('follows').insert({ follower_id: me, following_id: userId }).select('follower_id').maybeSingle()
     setBusy(false)
-    if (error) return toast('error', error.message === 'daily_follow_limit' || error.code === 'P0001' ? 'You are not allowed to follow more than 10 users per day.' : 'Could not update follow.')
+    if (error || (!following && !data)) return toast('error', error?.message === 'daily_follow_limit' || error?.code === 'P0001' || !data ? 'You are not allowed to follow more than 10 users per day.' : 'Could not update follow.')
     setFollowing(!following)
     notifyChange()
   }
