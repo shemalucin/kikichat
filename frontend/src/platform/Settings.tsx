@@ -1,6 +1,6 @@
 import { EmojiField } from '../emoji/EmojiField'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Bell, ChevronRight, Database, FileText, KeyRound, Languages, LifeBuoy, LockKeyhole, Mail, MessageCircle, MonitorSmartphone, Palette, PlayCircle, ShieldBan, ShieldCheck, UserRound, VolumeX } from 'lucide-react'
+import { Bell, ChevronRight, Database, FileText, KeyRound, Languages, LifeBuoy, LockKeyhole, Mail, MessageCircle, MonitorSmartphone, Palette, PlayCircle, ShieldBan, ShieldCheck, UserRound, VolumeX, type LucideIcon } from 'lucide-react'
 import { go } from './route'
 import { useToast } from '../components/toast-context'
 import { api } from '../lib/api'
@@ -42,7 +42,8 @@ const GROUPS = [
     { name: 'Legal & about', icon: FileText, about: 'Terms, privacy and app information' },
   ] },
 ] as const
-const SECTIONS = GROUPS.flatMap((group) => group.items)
+type SettingItem = { name: string; icon: LucideIcon; about: string }
+const SECTIONS: SettingItem[] = GROUPS.reduce<SettingItem[]>((all, group) => all.concat(group.items as readonly SettingItem[]), [])
 function usernameProblem(name: string) {
   if (name.length < 3 || name.length > 30) return 'Use 3 to 30 characters.'
   if (!/^[a-z0-9_.]+$/.test(name)) return 'Only letters, numbers, periods and underscores.'
