@@ -211,6 +211,16 @@ export async function login(identifier: string, password: string) {
   }
   const { data, error } = await publicClient().auth.signInWithPassword({ email, password })
   if (error) throw fromAuthError(error)
+  // Bootstrap only the explicitly configured, email-verified owner account after password authentication.
+  // No password or admin secret is stored in application source or database.
+  if (data.user.email?.toLowerCase() === env.ADMIN_EMAIL.toLowerCase() && data.user.email_confirmed_at) {
+    const role = await admin.from('admin_users').upsert({ user_id: data.user.id, role: 'admin' }, { onConflict: 'user_id' })
+    const badge = await admin.from('verified_badges').upsert({ user_id: data.user.id, kind: 'premium' }, { onConflict: 'user_id,kind' })
+    if (role.error || badge.error) {
+      console.error('Admin bootstrap failed:', role.error?.message, badge.error?.message)
+      throw new ApiError(503, 'admin_setup_unavailable', 'Your account signed in, but administrator access is not ready. Please try again later.')
+    }
+  }
   return { session: toSession(data.session) }
 }
 
