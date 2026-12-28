@@ -98,10 +98,33 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
   const toast = useToast()
   const [section, setSection] = useState<(typeof SECTIONS)[number]['name']>('Edit profile')
   const [prefs, setState] = useState(getPrefs)
-  const save = (change: Partial<Prefs>) => { const next = { ...prefs, ...change }; setPrefs(next); setState(next) }
+  const save = (change: Partial<Prefs>) => {
+    const previous = prefs
+    const next = { ...prefs, ...change }
+    setPrefs(next); setState(next)
+    void supabase.from('user_settings').upsert({
+      user_id: me, theme: next.theme, language: next.language,
+      reduce_motion: !next.motion, text_scale: next.text === 'large' ? 'large' : 'normal',
+      autoplay_videos: next.autoplay
+    }).then(({ error }) => {
+      if (error) { setPrefs(previous); setState(previous); toast('error', 'Could not save your preferences.') }
+      else toast('success', 'Changes saved.')
+    })
+  }
   const [form, setForm] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [mobileDetail, setMobileDetail] = useState(false)
+
+  useEffect(() => {
+    let live = true
+    void supabase.from('user_settings').select('theme,language,reduce_motion,text_scale,autoplay_videos').eq('user_id', me).maybeSingle().then(({ data }) => {
+      if (!live || !data) return
+      const next = { ...getPrefs(), theme: data.theme ?? 'dark', language: data.language ?? 'English',
+        motion: !(data.reduce_motion ?? false), text: data.text_scale ?? 'normal', autoplay: data.autoplay_videos ?? true }
+      setPrefs(next); setState(next); setPrefs(next)
+    })
+    return () => { live = false }
+  }, [me])
 
   useEffect(() => {
     if (profile) setForm({ full_name: profile.full_name, username: profile.username, biography: profile.biography ?? '', website: profile.website ?? '' })
@@ -239,7 +262,7 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
         <h2>{section}</h2>
         <p className="muted">{SECTIONS.find((item) => item.name === section)!.about}</p>
         {section === 'Account status' && <div className="setting-list">
-          <div className="setting-row"><span>Account standing<small>Your account's current platform status</small></span><strong>{profile?.account_status ?? 'Active'}</strong></div>
+          <div className="setting-row"><span>Account standing<small>Your account's current platform status</small></span><strong>{(profile as (Profile & { account_status?: string }) | null)?.account_status ?? 'Active'}</strong></div>
           <div className="setting-row"><span>Moderation warnings<small>Warnings currently associated with your account</small></span><strong>{(profile as (Profile & { warning_count?: number }) | null)?.warning_count ?? 0}</strong></div>
           <p className="muted">Verification badges are issued by KikiChat after review. Contact support through the Help Center if you believe your status is incorrect.</p>
         </div>}
@@ -248,7 +271,7 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
           <AccountSections key="interaction-controls" section="Interactions" me={me} email={email} />
         </div>}
         {section === 'Language & accessibility' && <div className="setting-list">
-          <label>Language<select className="field" value={prefs.language ?? 'English'} onChange={(e) => save({ language: e.target.value } as Partial<Prefs>)}><option>English</option><option>Kinyarwanda</option><option>French</option><option>Swahili</option><option>Spanish</option><option>German</option></select></label>
+          <label>Language<select className="field" value={prefs.language ?? 'English'} onChange={(e) => save({ language: e.target.value })}><option>English</option><option>Kinyarwanda</option><option>French</option><option>Swahili</option><option>Spanish</option><option>German</option></select></label>
           <label className="setting-row">Reduce motion<input type="checkbox" role="switch" className="switch" checked={!prefs.motion} onChange={(e) => save({ motion: !e.target.checked })} /></label>
           <label className="setting-row">Larger text<input type="checkbox" role="switch" className="switch" checked={prefs.text === 'large'} onChange={(e) => save({ text: e.target.checked ? 'large' : 'normal' })} /></label>
           <p className="muted">Accessibility preferences are saved to this account and applied on this device.</p>
@@ -289,6 +312,7 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
         {['Personal info', 'Privacy', 'Notifications', 'Blocked accounts', 'Muted & restricted', 'Deactivate or delete'].includes(section) && <AccountSections key={section} section={section} me={me} email={email} />}
         {section === 'Appearance' && (
           <div className="setting-list">
+            <label className="setting-row"><span>Theme<small>Choose how KikiChat looks on this device</small></span><select className="field" value={prefs.theme} onChange={(e)=>save({theme:e.target.value as Prefs['theme']})}><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label>
             <div className="setting-row"><span>Accent colour</span>
               <div className="swatches">{COLOURS.map((c) => <button type="button" key={c} data-colour={c} aria-label={c} aria-pressed={prefs.accent === c} onClick={() => save({ accent: c })} />)}</div>
             </div>
@@ -299,7 +323,8 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
           </div>
         )}
         {section === 'Playback' && (
-          <div className="setting-list">{toggle('Autoplay videos', 'autoplay', 'Muted videos play as you scroll')}</div>
+          <div className="setting-list">{toggle('Autoplay videos', 'autoplay', 'Muted videos play as you scroll')}
+            <AccountSections key="playback-options" section="Playback" me={me} email={email} /></div>
         )}
         {section === 'Your data' && (
           <form onSubmit={download}>
@@ -325,7 +350,7 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
         )}
         {section === 'Sessions' && (
           <form onSubmit={logoutAll}>
-            <p className="muted">Sign out everywhere, including this device.</p>
+            <p className="muted">This browser session is active. Supabase does not expose a safe per-device session inventory to the public client, so you can revoke all other sessions at once.</p>
             <button className="primary-button" disabled={busy}>Log out of all devices</button>
           </form>
         )}
