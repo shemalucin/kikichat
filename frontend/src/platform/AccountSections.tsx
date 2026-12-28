@@ -54,6 +54,10 @@ export function AccountSections({ section, me, email }: { section: string; me: s
     const { error } = await supabase.from('user_settings').upsert({ user_id: me, ...change })
     setSaving(false)
     if (error) return toast('error', 'Could not save this setting. Please try again.')
+    if (Object.prototype.hasOwnProperty.call(change, 'show_activity_status')) {
+      const update = await supabase.from('profiles').update({ last_seen_at: change.show_activity_status ? new Date().toISOString() : null }).eq('id', me)
+      if (update.error) toast('error', 'Your activity preference was saved, but status visibility could not be refreshed.')
+    }
     setRow(next)
     toast('success', 'Changes saved.')
   }
