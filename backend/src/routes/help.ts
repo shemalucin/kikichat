@@ -81,7 +81,7 @@ helpRouter.post('/tickets', async (req, res) => {
   await admin.from('help_center_messages').insert({ ticket_id: ticket.id, sender_type: 'assistant', body: assistantReply })
   // High-impact recommendations are queued for human review only. No action is executed here.
   if (['hacked_account','report_account'].includes(input.category) && targetUserId) {
-    const common = { requester_id: userId, target_user_id: targetUserId, priority: input.category === 'hacked_account' ? 'high' : 'normal', status: 'pending', ticket_id: ticket.id,
+    const common = { requester_id: userId, target_user_id: targetUserId, priority: ['hacked_account','report_account'].includes(input.category) ? 'high' : 'normal', status: 'pending', ticket_id: ticket.id,
       evidence: { source: 'help_center_user_submission', category: input.category, subject: input.subject, message: input.message,
         details: input.suspiciousChanges ?? null, links: input.evidence ?? [], originalPhoneProvided: Boolean(input.originalPhone),
         lastKnownLogin: input.lastKnownLogin ?? null } }
