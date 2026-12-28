@@ -176,6 +176,26 @@ alter table public.post_media add column if not exists moderation_status text no
 alter table public.stories add column if not exists moderation_status text not null default 'approved'
   check (moderation_status in ('pending','approved','removed','review'));
 
+create or replace function public.block_inactive_user_content()
+returns trigger language plpgsql security definer set search_path = ''
+as $
+begin
+  if not exists (select 1 from public.profiles p where p.id = coalesce(new.user_id, new.sender_id, new.follower_id) and p.account_status = 'active') then
+    raise exception using errcode='42501', message='account_not_active';
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.block_inactive_user_content() from public, anon, authenticated;
+drop trigger if exists profiles_active_messages on public.messages;
+create trigger profiles_active_messages before insert on public.messages for each row execute function public.block_inactive_user_content();
+drop trigger if exists profiles_active_posts on public.posts;
+create trigger profiles_active_posts before insert on public.posts for each row execute function public.block_inactive_user_content();
+drop trigger if exists profiles_active_stories on public.stories;
+create trigger profiles_active_stories before insert on public.stories for each row execute function public.block_inactive_user_content();
+drop trigger if exists profiles_active_follows on public.follows;
+create trigger profiles_active_follows before insert on public.follows for each row execute function public.block_inactive_user_content();
+
 create or replace function public.queue_user_content_moderation()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -190,7 +210,7 @@ begin
       on conflict do nothing;
   elsif tg_table_name = 'posts' then
     media := new.media_url is not null or coalesce(array_length(new.media_urls,1),0) > 0;
-    if media then new.moderation_status := 'pending'; end if;
+    new.moderation_status := 'pending';
     insert into public.moderation_queue(event_type,source_table,source_id,user_id,payload)
       values (case when media then 'media' else 'text' end, tg_table_name, new.id, new.user_id,
         jsonb_build_object('content', new.caption, 'media_url', new.media_url, 'media_urls', new.media_urls, 'media_type', new.media_type))
@@ -202,9 +222,7 @@ begin
       from public.posts p where p.id=new.post_id
       on conflict do nothing;
   elsif tg_table_name = 'stories' then
-    if new.media_url is not null and new.media_type in ('image','video') then
-      new.moderation_status := 'pending';
-    end if;
+    new.moderation_status := 'pending';
     insert into public.moderation_queue(event_type,source_table,source_id,user_id,payload)
       values (case when new.media_url is not null and new.media_type in ('image','video') then 'media' else 'text' end,
         tg_table_name, new.id, new.user_id, jsonb_build_object('content',new.caption,'media_url',new.media_url,'media_type',new.media_type))
@@ -238,10 +256,10 @@ using (
 );
 drop policy if exists "Posts are public" on public.posts;
 drop policy if exists hide_blocked on public.posts;
-create policy posts_visible_approved on public.posts for select to authenticated
+create policy posts_visible_approved on public.posts for select to anon, authenticated
 using (moderation_status = 'approved' and not public.hidden_from_me(user_id));
 drop policy if exists "Post media are public" on public.post_media;
-create policy post_media_visible_approved on public.post_media for select to authenticated
+create policy post_media_visible_approved on public.post_media for select to anon, authenticated
 using (moderation_status = 'approved' and exists (
   select 1 from public.posts p where p.id = post_id and p.moderation_status = 'approved'
 ));
