@@ -13,18 +13,23 @@ export function usePresence(me: string) {
   useEffect(() => {
     let room: ReturnType<typeof supabase.channel> | undefined
     const join = window.setTimeout(() => {
-      const next = supabase.channel('online', { config: { presence: { key: me } } })
-      room = next
-      next.on('presence', { event: 'sync' }, () => {
-        const now = new Set(Object.keys(next.presenceState()))
-        for (const id of online) if (!now.has(id)) leftAt.set(id, Date.now())
-        online = now
-        listeners.forEach((l) => l())
+      void supabase.from('user_settings').select('show_activity_status').eq('user_id', me).maybeSingle().then(({ data }) => {
+        showActivity = data?.show_activity_status !== false
+        if (!showActivity) return
+        const next = supabase.channel('online', { config: { presence: { key: me } } })
+        room = next
+        next.on('presence', { event: 'sync' }, () => {
+          const now = new Set(Object.keys(next.presenceState()))
+          for (const id of online) if (!now.has(id)) leftAt.set(id, Date.now())
+          online = now
+          listeners.forEach((l) => l())
+        })
+        .subscribe((status) => { if (status === 'SUBSCRIBED') void next.track({}) })
       })
-      .subscribe((status) => { if (status === 'SUBSCRIBED') void next.track({}) })
     }, 0)
+    let showActivity = true
     const deliver = () => { void supabase.rpc('mark_delivered').then() }
-    const touch = () => { void supabase.rpc('touch_last_seen').then() }
+    const touch = () => { if (showActivity) void supabase.rpc('touch_last_seen').then() }
     const inbox = supabase.channel(`inbox-${crypto.randomUUID()}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, ({ new: m }) => { if (m.sender_id !== me) deliver() })
       .subscribe()
