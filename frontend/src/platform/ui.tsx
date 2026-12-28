@@ -27,7 +27,7 @@ export function FollowButton({ me, userId, label = 'Follow', className = '' }: {
       ? await supabase.from('follows').delete().eq('follower_id', me).eq('following_id', userId)
       : await supabase.from('follows').insert({ follower_id: me, following_id: userId })
     setBusy(false)
-    if (error) return toast('error', 'Could not update follow.')
+    if (error) return toast('error', error.message === 'daily_follow_limit' || error.code === 'P0001' ? 'You are not allowed to follow more than 10 users per day.' : 'Could not update follow.')
     setFollowing(!following)
     notifyChange()
   }
