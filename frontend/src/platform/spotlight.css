@@ -73,3 +73,38 @@
 .rv-progress input::-moz-range-thumb { width: var(--knob); height: var(--knob); border: 0; border-radius: 50%; background: #fff; }
 .rv-progress:is(:hover, :focus-within, .scrubbing) input { --line: 6px; --knob: 14px; }
 .rv-progress output { position: absolute; left: 50%; bottom: 26px; translate: -50%; padding: 4px 10px; border-radius: 99px; background: #000b; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+
+
+/* Spotlight discovery: immersive vertical-first cards and full-screen viewer */
+.platform .page.spotlight-page { width:100%; max-width:none; padding:18px clamp(12px,2vw,30px) 60px; }
+.sp-head { position:sticky; top:var(--top); z-index:12; padding:12px 0; background:linear-gradient(#000 78%,transparent); backdrop-filter:blur(12px); }
+.sp-head nav { gap:7px; }
+.platform .sp-head :is(button,select) { cursor:pointer; transition:background .2s ease,border-color .2s ease,transform .2s ease; }
+.platform .sp-head button:hover { transform:translateY(-1px); border-color:var(--accent); }
+.sp-grid { grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
+.sp-card { border:0; border-radius:16px; box-shadow:0 12px 34px #0008; }
+.sp-card > :is(video,iframe,.sp-poster) { object-fit:cover; }
+.rv { background:#050505; }
+.rv-scroll { scroll-snap-type:y mandatory; }
+.rv-slide { width:100%; }
+.rv-stage { width:min(100vw,540px); height:100dvh; background:#050505; overflow:hidden; }
+.rv-stage > video { display:block; width:100%; height:100%; object-fit:cover; background:transparent; }
+.rv-stage > iframe { top:0; height:100%; }
+.rv-side { bottom:calc(112px + env(safe-area-inset-bottom)); right:14px; gap:18px; }
+.rv-side button { min-width:48px; padding:7px 5px; border-radius:16px; background:#0005; text-shadow:0 1px 4px #000; }
+.rv-side button[aria-pressed=true] { color:var(--accent); }
+.rv-side a { display:grid; place-items:center; }
+.rv-side img { box-shadow:0 0 0 2px var(--accent),0 4px 14px #0009; }
+.rv-info { bottom:calc(26px + env(safe-area-inset-bottom)); left:16px; right:84px; }
+.rv-info p { text-shadow:0 1px 4px #000,0 0 8px #000; }
+@media(min-width:761px) {
+  .rv-stage { width:min(100vw,560px); box-shadow:0 0 80px #000; }
+  .rv nav { right:max(24px,calc((100vw - 560px)/2 - 64px)); }
+}
+@media(max-width:760px) {
+  .platform .page.spotlight-page { padding:8px 0 24px; }
+  .sp-head { padding:10px 12px; }
+  .sp-grid { grid-template-columns:1fr; gap:10px; padding:0 10px; }
+  .sp-card { width:min(100%,520px); justify-self:center; aspect-ratio:9/14; }
+  .rv-stage { width:100vw; height:100dvh; }
+}
