@@ -28,3 +28,7 @@
 @media(prefers-reduced-motion:no-preference){.wp-sunset,.wp-ocean,.wp-rainbow,.wp-aurora{background-size:180% 180%;animation:wallpaper-flow 14s ease-in-out infinite alternate}}
 @keyframes wallpaper-flow{to{background-position:100% 100%}}
 @media(prefers-reduced-motion:reduce){.wp-sunset,.wp-ocean,.wp-rainbow,.wp-aurora{animation:none}}
+
+.wp-doodle{background:radial-gradient(circle at 20% 20%,#ffcc70 0 8px,transparent 9px),radial-gradient(circle at 75% 35%,#ff8e9e 0 12px,transparent 13px),radial-gradient(circle at 45% 78%,#8ce0c2 0 11px,transparent 12px),linear-gradient(135deg,#3b2c61,#1e3152)}
+.wp-storybook{background:radial-gradient(ellipse at 20% 100%,#5f9b69 0 25%,transparent 26%),radial-gradient(ellipse at 80% 100%,#4c7f59 0 30%,transparent 31%),radial-gradient(circle at 75% 20%,#ffe6a3 0 12%,transparent 13%),linear-gradient(#8bc4df,#e4b6a0)}
+.wp-pixel{background:repeating-conic-gradient(#4e5b8c 0 25%,#252d55 0 50%) 0 0/18px 18px}
