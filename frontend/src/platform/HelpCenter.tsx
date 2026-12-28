@@ -41,7 +41,7 @@ export function HelpCenter({onBack}:{onBack:()=>void}) {
     const reset=await fetch(`${API_URL}/api/auth/forgot-password`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:contactEmail})})
     if(!reset.ok)throw new Error('Could not start password recovery. Please try again shortly.')
    }
-   const response=await fetch(`${API_URL}/api/help/tickets`,{method:'POST',headers:{'Content-Type':'application/json',...(session?{Authorization:`Bearer ${session.access_token}`}:{})},body:JSON.stringify({category,subject,message,contactEmail,targetUsername,accountEmail,originalPhone,lastKnownLogin,suspiciousChanges,desiredUsername,newEmail,newPhone,evidence:evidence.split(/\\s+/).filter(Boolean)})})
+   const response=await fetch(`${API_URL}/api/help/tickets`,{method:'POST',headers:{'Content-Type':'application/json',...(session?{Authorization:`Bearer ${session.access_token}`}:{})},body:JSON.stringify({category,subject,message,contactEmail,targetUsername,accountEmail,originalPhone,lastKnownLogin,suspiciousChanges,desiredUsername,newEmail,newPhone,evidence:evidence.split(/\s+/).filter(Boolean)})})
    const body=await response.json().catch(()=>null)
    if(!response.ok)throw new Error(body?.message||'Support is temporarily unavailable.')
    setResult({id:body.ticket.id,reply:body.assistantReply,queued:body.actionQueued})
