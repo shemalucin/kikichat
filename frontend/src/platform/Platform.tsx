@@ -94,7 +94,7 @@ export function Platform({ session }: { session: Session }) {
           </button>
           <a href={href('profile')} aria-label="Your profile"><img src={avatarOf(profile)} alt="" /></a>
           <span className="header-install"><InstallButton /></span>
-          <HeaderMenu onLogout={logout} />
+          <HeaderMenu onLogout={logout} admin={adminAccess} />
         </div>
       </header>
       <Onboarding me={me} />
