@@ -5,6 +5,7 @@ import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { avatarOf, notifyChange, timeAgo, type Post, type Profile } from './data'
 import { href } from './route'
+import { PremiumBadge } from './PremiumBadge'
 
 type Reply = { id: string; comment_id: string; body: string; created_at: string; profiles: Profile }
 type Comment = Omit<Reply, 'comment_id'> & { comment_likes: { user_id: string }[] }
@@ -66,7 +67,7 @@ export function Comments({ post, me, autoFocus, focus }: { post: Post; me: strin
   const line = (item: Reply | Comment) => (
     <>
       <img src={avatarOf(item.profiles)} alt="" />
-      <p><a href={href('u', item.profiles?.username)}>{item.profiles?.username}</a> {item.body}</p>
+      <p><a href={href('u', item.profiles?.username)}>{item.profiles?.username}</a> <PremiumBadge userId={item.profiles?.id} /> {item.body}</p>
     </>
   )
 
