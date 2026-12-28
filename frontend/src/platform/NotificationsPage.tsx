@@ -14,7 +14,7 @@ import './activity.css'
 type Actor = Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>
 type Item = {
   key: string
-  type: 'like' | 'comment' | 'comment_like' | 'reply' | 'mention' | 'follow'
+  type: 'like' | 'comment' | 'comment_like' | 'reply' | 'mention' | 'follow' | 'moderation_warning' | 'moderation_suspension' | 'moderation_restored' | 'follow_limit' | 'story' | 'reel' | 'media_live' | 'system'
   post_id: string | null
   comment_id: string | null
   reply_id: string | null
@@ -25,6 +25,10 @@ type Item = {
   post: Post | null
   created_at: string
   unread: boolean
+  category?: string
+  title?: string | null
+  target_url?: string | null
+  priority?: string
 }
 
 const PAGE = 40
@@ -39,6 +43,7 @@ const ACTION: Record<Item['type'], string> = {
   reply: 'mentioned you in a comment',
   mention: 'mentioned you in a comment',
   follow: 'started following you',
+  moderation_warning: 'Community safety warning', moderation_suspension: 'Account suspended', moderation_restored: 'Account restored', follow_limit: 'Daily follow limit reached', story: 'shared a story', reel: 'shared a reel', media_live: 'Your video is live', system: 'System update',
 }
 
 function shortAge(date: string) {
@@ -64,7 +69,8 @@ function sectionsOf(items: Item[], fresh: Set<string>) {
 
 /** Where a tap on the row goes. Comment notices also name the comment to show. */
 function targetOf(item: Item) {
-  if (item.type === 'follow' || !item.post_id) return href('u', item.actors[0].username)
+  if (item.target_url) return item.target_url
+  if (item.type === 'follow' || !item.post_id) return item.actors[0] ? href('u', item.actors[0].username) : href('notifications')
   const focus = item.type === 'like' ? null : item.reply_id ?? item.comment_id
   return href('p', focus ? `${item.post_id}~${focus}` : item.post_id)
 }
@@ -88,6 +94,7 @@ export function NotificationsPage({ me, active }: { me: string; active: boolean 
   const toast = useToast()
   const [items, setItems] = useState<Item[] | null>(() => cache.get(me) ?? null)
   const [limit, setLimit] = useState(PAGE)
+  const [filter, setFilter] = useState<'all'|'unread'|'system'|'mentions'>('all')
   const [failed, setFailed] = useState(false)
   /** "fresh" stays for the whole visit so rows never jump; "lit" fades once seen. */
   const [fresh, setFresh] = useState<Set<string>>(() => new Set())
@@ -101,11 +108,16 @@ export function NotificationsPage({ me, active }: { me: string; active: boolean 
 
   const load = useCallback(async () => {
     const mine = ++request.current
-    const { data, error } = await supabase.rpc('activity_feed', { p_limit: limit })
+    const [{ data, error }, { data: systemRows }] = await Promise.all([
+      supabase.rpc('activity_feed', { p_limit: limit }),
+      supabase.from('notifications').select('id,type,category,title,body,target_url,priority,read,created_at,metadata').eq('recipient_id',me).eq('category','system').order('created_at',{ascending:false}).limit(100)
+    ])
     if (mine !== request.current) return
     setFailed(Boolean(error))
     if (error) return
-    const next = (data as Item[]).filter((item) => item.actors?.length)
+    const social = (data as Item[]).filter((item) => item.actors?.length)
+    const system: Item[] = (systemRows || []).map((n:any) => ({key:n.id,type:n.type,post_id:n.metadata?.post_id||null,comment_id:null,reply_id:null,ids:[n.id],actors:[],actor_count:0,preview:n.body,post:null,created_at:n.created_at,unread:!n.read,category:n.category,title:n.title,target_url:n.target_url,priority:n.priority}))
+    const next = [...social,...system].sort((a,b)=>new Date(b.created_at).getTime()-new Date(a.created_at).getTime())
     cache.set(me, next)
     rememberActivity(next.flatMap((item) => item.ids))
     setItems(next)
@@ -137,7 +149,7 @@ export function NotificationsPage({ me, active }: { me: string; active: boolean 
     setFresh((old) => new Set([...old, ...arrived]))
     setLit((old) => new Set([...old, ...arrived]))
     timers.current.push(window.setTimeout(() => setLit((old) => new Set([...old].filter((id) => !arrived.includes(id)))), TINT_MS))
-    void markActivityRead(me, items[0].created_at).then((saved) => { if (!saved) toast('error', 'Could not mark notifications as read.') })
+    // Keep notices unread until the user opens one or selects Mark all as read.
   }, [items, active, visible, me, toast])
   useEffect(() => () => timers.current.forEach(window.clearTimeout), [])
   useEffect(() => {
@@ -181,10 +193,19 @@ export function NotificationsPage({ me, active }: { me: string; active: boolean 
     if (error) { toast('error', 'Could not delete the notification.'); void load() }
   }
 
-  const sections = useMemo(() => sectionsOf(items ?? [], fresh), [items, fresh])
+  const markRead = async (item: Item) => { if (!item.unread) return; const {error}=await supabase.from('notifications').update({read:true}).in('id',item.ids).eq('recipient_id',me); if(error){toast('error','Could not mark as read.');return} void load() }
+  const markAllRead = async () => { const {error}=await supabase.from('notifications').update({read:true}).eq('recipient_id',me).eq('read',false); if(error){toast('error','Could not mark notifications as read.');return} void load() }
+  const filtered = (items ?? []).filter(item => filter==='all' ? true : filter==='unread' ? item.unread : filter==='system' ? item.category==='system' : item.type==='mention')
+  const sections = useMemo(() => sectionsOf(filtered, fresh), [filtered, fresh])
 
   const row = (item: Item) => {
     const [first, second] = item.actors
+    if (item.category === 'system' || !first) return (
+      <li key={item.key} className={'nt-row nt-system ' + (item.priority || '') + (item.unread ? ' unread' : '')}>
+        <a className="nt-cover" href={targetOf(item)} onClick={() => void markRead(item)} aria-label={item.title || ACTION[item.type]} />
+        <span className="nt-system-icon"><Heart size={20}/></span><p><strong>{item.title || ACTION[item.type]}</strong><br/>{item.preview}<time>{shortAge(item.created_at)}</time></p>
+      </li>
+    )
     const story = first.id === me ? undefined : stories.get(first.id)
     const others = item.actor_count - 2
     const name = (actor: Actor) => <a className="nt-name" href={href('u', actor.username)}>{actor.username}</a>
@@ -192,7 +213,7 @@ export function NotificationsPage({ me, active }: { me: string; active: boolean 
     return (
       <li key={item.key} className={`nt-row ${item.ids.some((id) => lit.has(id)) ? 'lit' : ''}`}>
         {/* Covers the whole row; names and buttons sit above it. */}
-        <a className="nt-cover" href={targetOf(item)} aria-label={`${first.username} ${ACTION[item.type]}`} />
+        <a className="nt-cover" href={targetOf(item)} onClick={() => void markRead(item)} aria-label={`${first.username} ${ACTION[item.type]}`} />
         {story
           ? <button className={`nt-avatar ring ${story.seen ? 'seen' : ''}`} aria-label={`View ${first.username}’s story`} onClick={() => setViewing(story)}>{avatar}</button>
           : <a className="nt-avatar" href={href('u', first.username)} aria-label={`${first.username}’s profile`}>{avatar}</a>}
@@ -214,7 +235,8 @@ export function NotificationsPage({ me, active }: { me: string; active: boolean 
 
   return (
     <div className="nt">
-      <h1>Notifications</h1>
+      <div className="nt-heading"><h1>Notifications</h1><button onClick={() => void markAllRead()} disabled={!(items||[]).some(i=>i.unread)}>Mark all as read</button></div>
+      <div className="nt-filters">{([["all","All"],["unread","Unread"],["system","Warnings / System"],["mentions","Mentions"]] as const).map(([key,label])=><button key={key} className={filter===key?"active":""} onClick={()=>setFilter(key)}>{label}</button>)}</div>
       {failed && <p className="nt-note">Could not load notifications. <button onClick={() => void load()}>Try again</button></p>}
       {!items && !failed && <p className="nt-note" role="status">Loading…</p>}
       {items?.length === 0 && (
@@ -223,6 +245,7 @@ export function NotificationsPage({ me, active }: { me: string; active: boolean 
           <p>Likes, comments and new followers will show up here.</p>
         </div>
       )}
+      {filtered.length===0 && items?.length>0 && <p className="nt-note">No notifications in this filter.</p>}
       {sections.map((section) => (
         <section key={section.title} aria-label={section.title}>
           <h2>{section.title}</h2>
