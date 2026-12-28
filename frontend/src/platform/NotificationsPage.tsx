@@ -70,6 +70,7 @@ function sectionsOf(items: Item[], fresh: Set<string>) {
 /** Where a tap on the row goes. Comment notices also name the comment to show. */
 function targetOf(item: Item) {
   if (item.target_url) return item.target_url
+  if (item.type === 'message') return item.actors[0] ? href('chat', item.actors[0].id) : href('notifications')
   if (item.type === 'follow' || !item.post_id) return item.actors[0] ? href('u', item.actors[0].username) : href('notifications')
   const focus = item.type === 'like' ? null : item.reply_id ?? item.comment_id
   return href('p', focus ? `${item.post_id}~${focus}` : item.post_id)
