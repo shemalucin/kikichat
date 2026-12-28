@@ -7,7 +7,7 @@ export const WALLPAPERS = [
   ['sunset','Sunset flow'],['ocean','Ocean tide'],['candy','Candy pop'],['lavender','Lavender haze'],
   ['mint','Fresh mint'],['coral','Coral glow'],['lemon','Lemonade'],['sky','Blue sky'],['rose','Rose quartz'],
   ['neon','Neon circuit'],['hologram','Holographic'],['confetti','Confetti'],['clouds','Dream clouds'],
-  ['comic','Comic pop'],['space','Deep space'],['floral','Floral garden'],['marble','Liquid marble'],['rainbow','Rainbow wave'],
+  ['comic','Comic pop'],['doodle','Doodle art'],['storybook','Storybook'],['pixel','Pixel world'],['space','Deep space'],['floral','Floral garden'],['marble','Liquid marble'],['rainbow','Rainbow wave'],
 ] as const
 
 export type WallpaperId = typeof WALLPAPERS[number][0]
