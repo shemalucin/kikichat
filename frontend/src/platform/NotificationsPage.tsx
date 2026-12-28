@@ -211,7 +211,7 @@ export function NotificationsPage({ me, active }: { me: string; active: boolean 
     const name = (actor: Actor) => <a className="nt-name" href={href('u', actor.username)}>{actor.username}</a>
     const avatar = <img src={avatarOf(first)} alt="" loading="lazy" />
     return (
-      <li key={item.key} className={`nt-row ${item.ids.some((id) => lit.has(id)) ? 'lit' : ''}`}>
+      <li key={item.key} className={`nt-row ${item.unread ? 'unread' : ''} ${item.ids.some((id) => lit.has(id)) ? 'lit' : ''}`}>
         {/* Covers the whole row; names and buttons sit above it. */}
         <a className="nt-cover" href={targetOf(item)} onClick={() => void markRead(item)} aria-label={`${first.username} ${ACTION[item.type]}`} />
         {story
