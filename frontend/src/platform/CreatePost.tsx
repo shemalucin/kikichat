@@ -11,6 +11,7 @@ import type { SavedVideo } from '../editor/videoModel'
 import { NewPostAudio } from './NewPostAudio'
 import type { AudioSelection } from './NewPostAudio'
 import { go } from './route'
+import { WallpaperStrip } from './wallpaperLibrary'
 
 type Kind = 'video' | 'image' | 'link'
 
@@ -36,6 +37,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
   const [dragging, setDragging] = useState<number | null>(null)
   const [externalUrl, setExternalUrl] = useState('')
   const [caption, setCaption] = useState('')
+  const [wallpaper, setWallpaper] = useState('black')
   const [publishing, setPublishing] = useState(false)
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
@@ -170,6 +172,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
         media_url: urls[0] ?? null,
         thumbnail_url: thumbnailUrl,
         media_type: tab,
+        wallpaper_id: wallpaper,
         external_url: link?.href ?? null,
         ...(audio ? {
           audio_track_id: audio.track.id,
@@ -272,6 +275,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
           onChange={(event) => { selectFiles([...(event.target.files ?? [])]); event.target.value = '' }} />
         {error && <div className="auth-error" role="alert">{error}</div>}
         {(tab !== 'image' || imagesEdited) && <>
+          <WallpaperStrip selected={wallpaper} onSelect={setWallpaper as (id: import("./wallpaperLibrary").WallpaperId) => void} />
           <EmojiField><textarea className="field" aria-label="Caption" value={caption} onChange={(event) => setCaption(event.target.value)} placeholder="Add a caption. People can search for these words." maxLength={2000} /></EmojiField>
           <button className="primary-button" onClick={() => publish()} disabled={publishing}>{publishing ? progress || 'Publishing…' : 'Publish post'}</button>
         </>}
