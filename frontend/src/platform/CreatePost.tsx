@@ -221,7 +221,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
         <NewPostAudio photos={picked} caption={caption} onCaptionChange={setCaption} onBack={() => setEditorOpen(true)}
           onShare={audio => publish(audio)} sharing={publishing} progress={progress} shareError={error} />
       ) : (
-      <section className="card create-card">
+      <section className={"card create-card wallpaper-surface wp-" + wallpaper}>
         <header><strong>Create Post</strong><button className="icon-button" aria-label="Close" onClick={() => go('home')}><X size={19} /></button></header>
         <div className="create-tabs">
           {([['video', 'Video', Video], ['image', 'Image', ImageIcon], ['link', 'Link', Link2]] as const).map(([kind, label, Icon]) => (
