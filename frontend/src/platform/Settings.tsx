@@ -165,7 +165,8 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
         <h1>Settings</h1>
         {SECTIONS.map(({ name, icon: Icon }) => <button key={name} className={section === name ? 'active' : ''} onClick={() => { if (name === 'Help Center') go('help'); else { setSection(name); setMobileDetail(true) } }}><Icon size={18} />{name}</button>)}
       </nav>
-      <section>
+      <section className={mobileDetail ? "settings-detail mobile-detail" : "settings-detail"}>
+        <button type="button" className="settings-mobile-back" onClick={() => setMobileDetail(false)}>← All settings</button>
         <h2>{section}</h2>
         <p className="muted">{SECTIONS.find((item) => item.name === section)!.about}</p>
         {section === 'Help Center' && <div className="setting-list"><p className="muted">Get guided help for account access, security, reports and app issues.</p><button type="button" className="primary-button" onClick={() => go('help')}>Open Help Center</button></div>}
