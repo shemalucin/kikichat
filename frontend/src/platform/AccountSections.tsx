@@ -104,7 +104,7 @@ export function AccountSections({ section, me, email }: { section: string; me: s
         <label>Phone number<input className="field" type="tel" maxLength={20} value={String(row.phone ?? '')} onChange={(e)=>setRow((old)=>({...old!,phone:e.target.value}))} onBlur={(e)=>void save({phone:e.target.value.trim()||null})} /></label>
       </>}
       {section === 'Privacy' && <>
-        {toggle('private_account','Private account','Only approved followers can see your private content.')}
+        {toggle('private_account','Private account','Only followers can see your private content.')}
         {toggle('show_activity_status','Show activity status','Let people you message see when you are active.')}
         {select('who_can_message','Who can message me',[['mutual','People I follow / mutual connections'],['following','People who follow me'],['everyone','Everyone'],['none','No one']],'mutual')}
         {toggle('read_receipts','Send read receipts')}
