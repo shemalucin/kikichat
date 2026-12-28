@@ -6,7 +6,8 @@ services:
     rootDir: backend
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
-    healthCheckPath: /healthz
+    # The backend exposes "/" as its process-only health endpoint.
+    healthCheckPath: /
     envVars:
       - key: NODE_VERSION
         value: "22"
