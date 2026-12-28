@@ -245,7 +245,7 @@ export function NotificationsPage({ me, active }: { me: string; active: boolean 
           <p>Likes, comments and new followers will show up here.</p>
         </div>
       )}
-      {filtered.length===0 && items?.length>0 && <p className="nt-note">No notifications in this filter.</p>}
+      {filtered.length===0 && (items?.length ?? 0)>0 && <p className="nt-note">No notifications in this filter.</p>}
       {sections.map((section) => (
         <section key={section.title} aria-label={section.title}>
           <h2>{section.title}</h2>
