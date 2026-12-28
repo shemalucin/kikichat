@@ -43,6 +43,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   const [files, setFiles] = useState<File[]>([])
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [showAI, setShowAI] = useState(false)
+  const [safetyWarning, setSafetyWarning] = useState(false)
   const [accountStatus, setAccountStatus] = useState<{account_status:string;warning_count:number;suspended_until:string|null}|null>(null)
   const [away, setAway] = useState(false)
   const [confirm, setConfirm] = useState('')
@@ -105,7 +106,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
       if (!session) return
       try {
         const response = await fetch(`${(window.KIKICHAT_API_URL || import.meta.env.VITE_API_URL || '').replace(/\\/+$/, '')}/api/ai/account-status`, { headers: { Authorization: `Bearer ${session.access_token}` } })
-        if (response.ok && live) setAccountStatus(await response.json())
+        if (response.ok && live) { const status = await response.json(); setAccountStatus(status); setSafetyWarning(status.warning_count > 0 && status.account_status === 'active') }
       } catch { /* Status is checked again on the next interval. */ }
     }
     void check()
@@ -359,6 +360,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
     <div className={`page chat-page kchat ${peer ? 'open' : ''}`}>
       <aside>
         <h1>Messages</h1>
+        {safetyWarning && accountStatus && <div className="kc-safety-warning" role="status"><strong>Community reminder</strong><span>{accountStatus.warning_count === 1 ? 'Please keep KikiChat safe and respectful. Repeated violations may lead to account restrictions.' : 'Your account has received a second warning. One more confirmed violation may result in suspension.'}</span><button onClick={() => setSafetyWarning(false)} aria-label="Dismiss warning">×</button></div>}
         <label className="kc-search"><Search size={16} /><EmojiField grow><input aria-label="Search chats" placeholder="Search people" value={query} onChange={(e) => setQuery(e.target.value)} /></EmojiField></label>
         {live.length > 0 && <div className="kc-strip" aria-label="Online now">{live.map((r) => <button key={r.person.id} onClick={() => setPeer(r.person.id)}>{face(r.person)}<small>{r.person.username}</small></button>)}</div>}
         <div className="kc-filters">
