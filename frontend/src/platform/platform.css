@@ -792,3 +792,22 @@ textarea.field { min-height: 90px; resize: vertical; }
 /* The comment a notification points to */
 .comment-row.focused { margin-inline: -8px; padding: 8px; border-radius: 10px; background: #1a1a1a; }
 .comment-row.reply.focused { margin-left: 34px; }
+
+/* Admin route destination chooser and persistent quick switch */
+.admin-choice-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:#000c;backdrop-filter:blur(8px)}
+.admin-choice-card{width:min(420px,100%);padding:28px;border:1px solid #3a3027;border-radius:20px;background:#111;color:#fff;text-align:center;box-shadow:0 24px 80px #0009}
+.admin-choice-mark{width:56px;height:56px;margin:0 auto 12px;display:grid;place-items:center;border-radius:17px;background:#ff79001c;color:#ff9a3d}
+.admin-choice-card h2{margin:8px 0;font-size:23px}.admin-choice-card p{color:#aaa;margin:0 0 20px}
+.admin-choice-card button{width:100%;margin-top:9px;padding:13px;border:1px solid #3b3b3b;border-radius:10px;background:#202020;color:#fff;font-weight:750;cursor:pointer}
+.admin-choice-card button.primary{background:#ff7900;border-color:#ff7900}
+.nav-admin button{color:#ffb16b!important}.nav-admin button.active{background:#2b1b10!important}
+.settings-mobile-back{display:none}
+@media(max-width:760px){
+ .settings.settings-v2{display:block!important;min-width:0!important;width:100%!important}
+ .settings.settings-v2>.settings-nav.mobile-hidden{display:none!important}
+ .settings.settings-v2>.settings-nav:not(.mobile-hidden){display:flex!important;flex-direction:column!important;width:100%!important;max-width:none!important}
+ .settings.settings-v2>.settings-detail.mobile-detail{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;padding:16px!important}
+ .settings-mobile-back{display:inline-flex!important;align-items:center;gap:7px;margin:0 0 16px;padding:8px 0;border:0;background:none;color:var(--accent);font-weight:700}
+ .settings.settings-v2 input,.settings.settings-v2 textarea,.settings.settings-v2 select{max-width:100%;min-width:0}
+ .settings.settings-v2 form{width:100%;min-width:0}
+}
