@@ -39,6 +39,7 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
   const save = (change: Partial<Prefs>) => { const next = { ...prefs, ...change }; setPrefs(next); setState(next) }
   const [form, setForm] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
+  const [mobileDetail, setMobileDetail] = useState(false)
 
   useEffect(() => {
     if (profile) setForm({ full_name: profile.full_name, username: profile.username, biography: profile.biography ?? '', website: profile.website ?? '' })
@@ -160,9 +161,9 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
 
   return (
     <div className="settings settings-v2">
-      <nav aria-label="Settings">
+      <nav className={mobileDetail ? "settings-nav mobile-hidden" : "settings-nav"} aria-label="Settings">
         <h1>Settings</h1>
-        {SECTIONS.map(({ name, icon: Icon }) => <button key={name} className={section === name ? 'active' : ''} onClick={() => name === 'Help Center' ? go('help') : setSection(name)}><Icon size={18} />{name}</button>)}
+        {SECTIONS.map(({ name, icon: Icon }) => <button key={name} className={section === name ? 'active' : ''} onClick={() => { if (name === 'Help Center') go('help'); else { setSection(name); setMobileDetail(true) } }}><Icon size={18} />{name}</button>)}
       </nav>
       <section>
         <h2>{section}</h2>
