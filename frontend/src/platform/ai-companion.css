@@ -76,3 +76,24 @@
 @keyframes kc-ai-float{50%{transform:translateY(-7px)}}
 @media(max-width:650px){.kc-ai-backdrop{padding:0}.kc-ai-panel{height:100dvh;max-height:none;border-radius:0;border:0}.kc-ai-panel .kc-ai-topbar{min-height:66px;padding:10px 12px;gap:8px}.kc-ai-panel .kc-ai-new{width:36px;height:36px;justify-content:center;padding:0}.kc-ai-panel .kc-ai-new span{display:none}.kc-ai-panel .kc-ai-messages{padding:20px 13px}.kc-ai-suggestions{grid-template-columns:1fr;gap:8px;margin-top:20px}.kc-ai-panel .kc-ai-suggestions button{min-height:48px}.kc-ai-message{max-width:94%}.kc-ai-compose-wrap{padding:0 12px calc(12px + env(safe-area-inset-bottom))}.kc-ai-compose-hint{font-size:9px}.kc-ai-onboard{padding:20px}.kc-ai-presets{grid-template-columns:repeat(3,1fr)}}
 @media(prefers-reduced-motion:reduce){.kc-ai-panel *{animation:none!important;transition:none!important}}
+
+
+/* Final composer polish: spacious, accessible, high-contrast message field */
+.kc-ai-panel .kc-ai-compose-wrap{position:relative;padding:14px clamp(14px,3vw,28px) 20px;background:linear-gradient(180deg,rgba(10,18,34,.35),#0a1222 30%);border-top:1px solid #a5c7ff12}
+.kc-ai-panel .kc-ai-compose{display:flex;align-items:flex-end;gap:12px;min-height:66px;padding:10px 11px 10px 19px;border:1px solid rgba(125,211,252,.25);border-radius:22px;background:linear-gradient(135deg,#17263e 0%,#111d31 58%,#10232d 100%);box-shadow:0 12px 34px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.035);transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease}
+.kc-ai-panel .kc-ai-compose:focus-within{border-color:rgba(103,214,230,.8);box-shadow:0 12px 34px rgba(0,0,0,.28),0 0 0 4px rgba(56,189,248,.1),0 0 28px rgba(45,212,191,.08)}
+.kc-ai-panel .kc-ai-compose textarea{display:block;flex:1;width:100%;min-width:0;min-height:42px;max-height:160px;margin:0;padding:10px 0;resize:none;overflow-y:auto;border:0!important;outline:0!important;background:transparent!important;color:#f7fbff!important;font:500 14px/1.65 inherit;letter-spacing:.05px;box-shadow:none!important}
+.kc-ai-panel .kc-ai-compose textarea::placeholder{color:#91a4c1;opacity:1}
+.kc-ai-panel .kc-ai-compose textarea:focus-visible{outline:none!important}
+.kc-ai-panel .kc-ai-compose .kc-ai-send,.kc-ai-panel .kc-ai-compose .kc-ai-stop{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;flex:none;background:linear-gradient(135deg,#3b82f6 0%,#2563eb 42%,#0d9488 100%)!important;color:#fff!important;box-shadow:0 7px 20px rgba(14,165,233,.26),inset 0 1px rgba(255,255,255,.25);cursor:pointer}
+.kc-ai-panel .kc-ai-compose .kc-ai-send:disabled{background:#34445e!important;box-shadow:none;cursor:not-allowed;opacity:.65}
+.kc-ai-panel .kc-ai-compose .kc-ai-send:not(:disabled):hover,.kc-ai-panel .kc-ai-compose .kc-ai-stop:hover{transform:translateY(-2px);filter:brightness(1.12)}
+.kc-ai-panel .kc-ai-compose .kc-ai-send:focus-visible,.kc-ai-panel .kc-ai-compose .kc-ai-stop:focus-visible,.kc-ai-panel button:focus-visible{outline:2px solid #7dd3fc;outline-offset:3px}
+.kc-ai-panel .kc-ai-compose-hint{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:9px 5px 0;color:#8093b1;font-size:10px;line-height:1.5}
+.kc-ai-panel .kc-ai-compose-hint span:first-child{color:#8eddf0;font-weight:700}
+.kc-ai-panel .kc-ai-bottom-error{padding:8px 11px;border:1px solid #fb718533;border-radius:10px;background:#7f1d1d22}
+.kc-ai-panel .kc-ai-message p{white-space:pre-wrap;margin:0}
+.kc-ai-panel .kc-ai-message-tools{align-items:center}
+.kc-ai-panel .kc-ai-message-tools button{padding:4px 7px;border-radius:7px}
+.kc-ai-panel .kc-ai-message-tools button:hover{background:#ffffff12}
+@media(max-width:650px){.kc-ai-panel .kc-ai-compose-wrap{padding:10px 11px calc(12px + env(safe-area-inset-bottom))}.kc-ai-panel .kc-ai-compose{min-height:60px;padding:7px 8px 7px 14px;border-radius:19px}.kc-ai-panel .kc-ai-compose textarea{font-size:16px;min-height:42px}.kc-ai-panel .kc-ai-compose .kc-ai-send,.kc-ai-panel .kc-ai-compose .kc-ai-stop{width:43px;height:43px;border-radius:14px}.kc-ai-panel .kc-ai-compose-hint{font-size:9px}.kc-ai-panel .kc-ai-compose-hint span:last-child{display:none}}
