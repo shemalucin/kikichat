@@ -8,6 +8,7 @@ import { authRouter } from './routes/auth.js'
 import { musicRouter } from './routes/music.js'
 import { aiRouter } from './routes/ai.js'
 import { adminRouter } from './routes/admin.js'
+import { helpRouter } from './routes/help.js'
 
 export const app = express()
 
@@ -53,9 +54,23 @@ app.get('/api/health', async (_req, res) => {
   res.status(503).json({ status: 'degraded', error: problem })
 })
 
+let maintenanceMode = false
+let maintenanceCheckedAt = 0
+app.use('/api', async (req, res, next) => {
+  if (req.path === '/health' || req.path.startsWith('/admin') || req.path === '/auth/login' || req.path === '/auth/logout') return next()
+  if (Date.now() - maintenanceCheckedAt > 30_000) {
+    maintenanceCheckedAt = Date.now()
+    const setting = await admin.from('platform_settings').select('value').eq('key', 'maintenance_mode').maybeSingle()
+    if (!setting.error && setting.data) maintenanceMode = setting.data.value === true
+  }
+  if (maintenanceMode) return res.status(503).json({ message: 'KikiChat is temporarily unavailable for scheduled maintenance. Please try again shortly.' })
+  next()
+})
+
 app.use('/api/auth', authRouter)
 app.use('/api/music', musicRouter)
 app.use('/api/ai', aiRouter)
 app.use('/api/admin', adminRouter)
+app.use('/api/help', helpRouter)
 app.use(notFound)
 app.use(errorHandler)

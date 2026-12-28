@@ -1,9 +1,10 @@
 import { InstallButton } from '../components/InstallButton'
+import { API_URL } from '../config'
 import { usePresence } from './presence'
 import { lazy, Suspense } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { ChevronRight, Heart, Home, MessageCircle, Plus, Search, Settings as Gear, Sparkles, User } from 'lucide-react'
+import { ChevronRight, Heart, Home, MessageCircle, Plus, Search, Settings as Gear, ShieldCheck, Sparkles, User } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { avatarOf, type Profile } from './data'
@@ -22,6 +23,8 @@ const ChatPage = lazy(() => import('./ChatPage').then((m) => ({ default: m.ChatP
 const Settings = lazy(() => import('./Settings').then((m) => ({ default: m.Settings })))
 const Spotlight = lazy(() => import('./Spotlight').then((m) => ({ default: m.Spotlight })))
 const NotificationsPage = lazy(() => import('./NotificationsPage').then((m) => ({ default: m.NotificationsPage })))
+const AdminDashboard = lazy(() => import('./AdminDashboard').then((m) => ({ default: m.AdminDashboard })))
+const HelpCenter = lazy(() => import('./HelpCenter').then((m) => ({ default: m.HelpCenter })))
 const CreatePost = lazy(() => import('./CreatePost').then((m) => ({ default: m.CreatePost })))
 
 const NAV = [
@@ -41,6 +44,8 @@ export function Platform({ session }: { session: Session }) {
   usePresence(me)
   const unreadChats = useUnreadTotal(me)
   const [profile, setProfile] = useState<Profile | null>(null)
+  const [adminAccess, setAdminAccess] = useState(false)
+  const [showAdminChoice, setShowAdminChoice] = useState(false)
   const unreadActivity = useActivityBadge(me)
   const badges: Record<string, { count: number; what: string }> = {
     chat: { count: unreadChats, what: 'messages' },
@@ -53,6 +58,21 @@ export function Platform({ session }: { session: Session }) {
   }, [me])
 
   useEffect(() => { loadProfile() }, [loadProfile])
+  useEffect(() => {
+    let live = true
+    void supabase.auth.getSession().then(async ({ data }) => {
+      if (!data.session) return
+      try {
+        const response = await fetch(API_URL + '/api/admin/me', { headers: { Authorization: 'Bearer ' + data.session.access_token } })
+        const result = await response.json().catch(() => null)
+        if (!live || !response.ok || !result?.admin) return
+        setAdminAccess(true)
+        const key = 'kikichat.admin-choice.' + me
+        if (!sessionStorage.getItem(key)) setShowAdminChoice(true)
+      } catch { /* Keep admin navigation hidden when the service is unavailable. */ }
+    })
+    return () => { live = false }
+  }, [me])
   useEffect(() => { window.scrollTo(0, 0) }, [base.page, base.arg])
 
   const logout = async () => {
@@ -74,7 +94,7 @@ export function Platform({ session }: { session: Session }) {
           </button>
           <a href={href('profile')} aria-label="Your profile"><img src={avatarOf(profile)} alt="" /></a>
           <span className="header-install"><InstallButton /></span>
-          <HeaderMenu onLogout={logout} />
+          <HeaderMenu onLogout={logout} admin={adminAccess} />
         </div>
       </header>
       <Onboarding me={me} />
@@ -87,6 +107,7 @@ export function Platform({ session }: { session: Session }) {
               </button>
             </div>
           ))}
+          {adminAccess && <div className="nav-admin"><button className={base.page === 'admin' ? 'active' : ''} onClick={() => go('admin')}><ShieldCheck size={23}/><span>Admin Panel</span></button></div>}
         </nav>
         <div className="sidebar-bottom">
           <div className="earn-card">
@@ -100,7 +121,9 @@ export function Platform({ session }: { session: Session }) {
       </aside>
       <main className="main-content">
         <Suspense fallback={<p className="muted page">Loading…</p>}>
-        {base.page === 'search' ? <SearchPage query={base.arg} me={me} />
+        {base.page === 'admin' && adminAccess ? <AdminDashboard onWebsite={() => go('home')} />
+          : base.page === 'help' ? <HelpCenter onBack={() => go('settings')} />
+          : base.page === 'search' ? <SearchPage query={base.arg} me={me} />
           : base.page === 'create' ? <CreatePost key={base.arg} me={me} initial={base.arg} />
           : base.page === 'chat' ? <ChatPage me={me} open={base.arg} />
           : base.page === 'spotlight' ? <Spotlight me={me} />
@@ -112,6 +135,7 @@ export function Platform({ session }: { session: Session }) {
         </Suspense>
       </main>
       {route.page === 'p' && <PostModal key={route.arg} id={route.arg.split('~')[0]} focus={route.arg.split('~')[1]} me={me} />}
+      {showAdminChoice && <div className="admin-choice-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-choice-title"><section className="admin-choice-card"><span className="admin-choice-mark"><ShieldCheck size={26}/></span><h2 id="admin-choice-title">Welcome, KikiChat Admin</h2><p>Choose where you want to continue.</p><button onClick={() => { sessionStorage.setItem('kikichat.admin-choice.' + me, 'seen'); setShowAdminChoice(false); go('home') }}>Go to Website</button><button className="primary" onClick={() => { sessionStorage.setItem('kikichat.admin-choice.' + me, 'seen'); setShowAdminChoice(false); go('admin') }}>Go to Admin Panel</button></section></div>}
     </div>
   )
 }

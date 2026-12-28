@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Image as ImageIcon } from 'lucide-react'
 import { useToast } from '../components/toast-context'
+import { PremiumBadge } from './PremiumBadge'
 import { supabase } from '../lib/supabase'
 import { go } from './route'
 import { asPosts, safeUrl, avatarOf, isVideo, nameOf, onChange, POST_FIELDS, type Post, type Profile } from './data'
@@ -80,7 +81,7 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
             )}
           </label>
           <div className="profile-details">
-            <h2>{nameOf(profile)}</h2>
+            <h2>{nameOf(profile)} <PremiumBadge userId={profile.id} /></h2>
             <span>@{profile.username}</span>
             {profile.biography && <p>{profile.biography}</p>}
             {safeUrl(profile.website) && <a className="profile-website" href={safeUrl(profile.website)!.href} target="_blank" rel="noreferrer">{safeUrl(profile.website)!.hostname}</a>}

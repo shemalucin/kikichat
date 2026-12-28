@@ -8,6 +8,7 @@ const required = (name: string) =>
 
 const schema = z.object({
   PORT: z.coerce.number().int().positive().default(10000),
+  ADMIN_EMAIL: z.email().default('shemakiki1@gmail.com'),
   SUPABASE_URL: required('SUPABASE_URL').pipe(z.url('SUPABASE_URL must be a URL')),
   SUPABASE_PUBLISHABLE_KEY: required('SUPABASE_PUBLISHABLE_KEY'),
   SUPABASE_SECRET_KEY: required('SUPABASE_SECRET_KEY'),

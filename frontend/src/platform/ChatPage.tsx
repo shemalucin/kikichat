@@ -1,7 +1,8 @@
 import { EmojiField } from '../emoji/EmojiField'
 import { AICompanion } from './AICompanion'
+import { PremiumBadge } from './PremiumBadge'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowLeft, Check, CheckCheck, Clock, Copy, Images, MessageCircle, MoreHorizontal, MoreVertical, Palette, Pencil, Reply, Search, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, Check, CheckCheck, Clock, Copy, Images, MessageCircle, MoreHorizontal, MoreVertical, Palette, Pencil, Reply, Search, Sparkles, Trash2, X } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { avatarOf, nameOf, notifyChange, onChange } from './data'
@@ -105,7 +106,8 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) return
       try {
-        const response = await fetch(`${(window.KIKICHAT_API_URL || import.meta.env.VITE_API_URL || '').replace(/\\/+$/, '')}/api/ai/account-status`, { headers: { Authorization: `Bearer ${session.access_token}` } })
+        const apiBase = (window.KIKICHAT_API_URL || import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
+        const response = await fetch(`${apiBase}/api/ai/account-status`, { headers: { Authorization: `Bearer ${session.access_token}` } })
         if (response.ok && live) { const status = await response.json(); setAccountStatus(status); setSafetyWarning(status.warning_count > 0 && status.account_status === 'active') }
       } catch { /* Status is checked again on the next interval. */ }
     }
@@ -374,7 +376,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
           {visible.map((r) => (
             <button key={r.person.id} className={`${r.person.id === peer ? 'active' : ''} ${unreadOf(r) ? 'unread' : ''}`} onClick={() => setPeer(r.person.id)}>
               {face(r.person)}
-              <span className="kc-who"><strong>{nameOf(r.person)}</strong><small>{r.last?.sender_id === me && !r.last.is_deleted ? 'You: ' : ''}{listPreview(r.last)}</small></span>
+              <span className="kc-who"><strong>{nameOf(r.person)} <PremiumBadge userId={r.person.id} /></strong><small>{r.last?.sender_id === me && !r.last.is_deleted ? 'You: ' : ''}{listPreview(r.last)}</small></span>
               <span className="kc-meta">{r.at && <small>{shortAgo(r.at)}</small>}{unreadOf(r) > 0 && <span className="kc-new"><b>{unreadOf(r) > 99 ? '99+' : unreadOf(r)}</b><i aria-label="Unread" /></span>}</span>
             </button>
           ))}
@@ -388,7 +390,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
           <header>
             <button className="kc-back" aria-label="Back to chats" onClick={() => setPeer('')}><ArrowLeft size={20} /></button>
             {face(person)}
-            <span className="kc-who"><strong>{nameOf(person)}</strong>
+            <span className="kc-who"><strong>{nameOf(person)} <PremiumBadge userId={person.id} /></strong>
               <small className={typing || online.has(person.id) ? 'on' : ''}>{typing ? 'Typing…' : online.has(person.id) ? <><i className="kc-now" />Active now</> : lastActive(person) ? activeAgo(lastActive(person)) : `@${person.username}`}</small></span>
             <button aria-label="Shared media" title="Shared media" aria-pressed={Boolean(shared)} onClick={() => void showShared()}><Images size={20} /></button>
             <div className="kc-menu" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false) }}>
@@ -453,6 +455,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
           {dropping && <div className="kc-drop">Drop to attach</div>}
         </>}
       </section>
+      {showAI && <AICompanion onClose={() => setShowAI(false)} />}
     </div>
   )
 }

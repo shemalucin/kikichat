@@ -1,6 +1,7 @@
 import { EmojiField } from '../emoji/EmojiField'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Database, KeyRound, Mail, MonitorSmartphone, Palette, PlayCircle, UserRound } from 'lucide-react'
+import { Database, KeyRound, LifeBuoy, Mail, MonitorSmartphone, Palette, PlayCircle, UserRound } from 'lucide-react'
+import { go } from './route'
 import { useToast } from '../components/toast-context'
 import { api } from '../lib/api'
 import { supabase } from '../lib/supabase'
@@ -20,6 +21,7 @@ const SECTIONS = [
   { name: 'Privacy', icon: KeyRound, about: 'Messaging, read receipts and blocking' },
   { name: 'Notifications', icon: Mail, about: 'Choose what you hear about' },
   { name: 'Delete account', icon: Database, about: 'Permanent' },
+  { name: 'Help Center', icon: LifeBuoy, about: 'Get help from KikiChat support' },
 ] as const
 function usernameProblem(name: string) {
   if (name.length < 3 || name.length > 30) return 'Use 3 to 30 characters.'
@@ -37,6 +39,7 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
   const save = (change: Partial<Prefs>) => { const next = { ...prefs, ...change }; setPrefs(next); setState(next) }
   const [form, setForm] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
+  const [mobileDetail, setMobileDetail] = useState(false)
 
   useEffect(() => {
     if (profile) setForm({ full_name: profile.full_name, username: profile.username, biography: profile.biography ?? '', website: profile.website ?? '' })
@@ -158,13 +161,15 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
 
   return (
     <div className="settings settings-v2">
-      <nav aria-label="Settings">
+      <nav className={mobileDetail ? "settings-nav mobile-hidden" : "settings-nav"} aria-label="Settings">
         <h1>Settings</h1>
-        {SECTIONS.map(({ name, icon: Icon }) => <button key={name} className={section === name ? 'active' : ''} onClick={() => setSection(name)}><Icon size={18} />{name}</button>)}
+        {SECTIONS.map(({ name, icon: Icon }) => <button key={name} className={section === name ? 'active' : ''} onClick={() => { if (name === 'Help Center') go('help'); else { setSection(name); setMobileDetail(true) } }}><Icon size={18} />{name}</button>)}
       </nav>
-      <section>
+      <section className={mobileDetail ? "settings-detail mobile-detail" : "settings-detail"}>
+        <button type="button" className="settings-mobile-back" onClick={() => setMobileDetail(false)}>← All settings</button>
         <h2>{section}</h2>
         <p className="muted">{SECTIONS.find((item) => item.name === section)!.about}</p>
+        {section === 'Help Center' && <div className="setting-list"><p className="muted">Get guided help for account access, security, reports and app issues.</p><button type="button" className="primary-button" onClick={() => go('help')}>Open Help Center</button></div>}
         {section === 'Edit profile' && (
           <form onSubmit={saveProfile}>
             <div className="setting-row">

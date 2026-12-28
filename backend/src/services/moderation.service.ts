@@ -84,9 +84,15 @@ async function handle(job: Job) {
     source_id: job.source_id, decision: status, confidence: bad?.score ?? null, model: 'omni-moderation-latest' }))
 }
 
-let busy = false, reviewedAt = 0
+let busy = false, reviewedAt = 0, moderationSettingCheckedAt = 0, moderationEnabled = true
 export async function runModerationBatch() {
   if (busy || !process.env.OPENAI_API_KEY) return
+  if (Date.now() - moderationSettingCheckedAt > 30_000) {
+    moderationSettingCheckedAt = Date.now()
+    const setting = await admin.from('platform_settings').select('value').eq('key', 'content_moderation_enabled').maybeSingle()
+    if (!setting.error && setting.data) moderationEnabled = setting.data.value !== false
+  }
+  if (!moderationEnabled) return
   busy = true
   try {
     if (Date.now() - reviewedAt > 3_600_000) { reviewedAt = Date.now(); must(await admin.rpc('evaluate_suspensions')) }

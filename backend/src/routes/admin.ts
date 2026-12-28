@@ -24,6 +24,8 @@ async function act(adminId: string, userId: string, action: string) {
   else if (action in DURATION) {
     if (await isAdmin(userId)) throw new ApiError(400, 'bad_request', 'Admin accounts cannot be suspended.')
     check(await admin.auth.admin.updateUserById(userId, { ban_duration: DURATION[action as keyof typeof DURATION] }))
+    const accountStatus = action === 'ban' ? 'banned_forever' : action === 'suspend' ? 'suspended' : 'active'
+    check(await admin.from('profiles').update({ account_status: accountStatus, suspended_until: action === 'suspend' ? new Date(Date.now() + 30 * 86400000).toISOString() : null, restored_at: action === 'restore' ? new Date().toISOString() : null }).eq('id', userId))
   } else throw new ApiError(400, 'bad_request', 'Unknown action.')
   await log(adminId, action, userId)
 }
@@ -46,6 +48,7 @@ adminRouter.get('/overview', async (_req, res) => {
     'Users': users.length,
     'Active (7 days)': users.filter((u) => Date.parse(u.last_sign_in_at ?? '') > Date.now() - 6048e5).length,
     'Posts': await count('posts'),
+    'Uploaded media': (await count('post_media')) + (await count('stories')),
     'Messages (24h)': await count('messages', day),
     'Story reports': await count('story_reports'),
     'AI requests': check(await admin.from('ai_action_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending')).count ?? 0,
@@ -62,6 +65,14 @@ adminRouter.post('/users/:id/:action', async (req, res) => {
 })
 adminRouter.get('/posts', async (_req, res) => {
   res.json(check(await admin.from('posts').select('id, user_id, caption, media_type, media_url, created_at').order('created_at', { ascending: false }).limit(200)).data)
+})
+adminRouter.patch('/posts/:id/moderation', async (req, res) => {
+  const id = uuid(req.params.id)
+  const status = req.body?.status
+  if (!['approved', 'removed', 'review'].includes(status)) throw new ApiError(400, 'bad_request', 'Invalid moderation status.')
+  check(await admin.from('posts').update({ moderation_status: status }).eq('id', id))
+  await log((req as unknown as AuthedRequest).user.id, 'moderate_post_' + status, id)
+  res.json({ ok: true })
 })
 adminRouter.delete('/posts/:id', async (req, res) => {
   const id = uuid(req.params.id)
@@ -87,6 +98,31 @@ adminRouter.post('/requests/:id/:decision', async (req, res) => {
     throw error
   }
   res.json({ ok: true })
+})
+adminRouter.get('/help-tickets', async (_req, res) => {
+  res.json(check(await admin.from('help_center_tickets').select('id,user_id,contact_email,category,subject,status,priority,target_user_id,details,created_at,updated_at').order('created_at', { ascending: false }).limit(200)).data)
+})
+adminRouter.get('/announcements', async (_req, res) => {
+  res.json(check(await admin.from('system_announcements').select('*').order('created_at', { ascending: false }).limit(100)).data)
+})
+adminRouter.post('/announcements', async (req, res) => {
+  const title = typeof req.body?.title === 'string' ? req.body.title.trim() : ''
+  const body = typeof req.body?.body === 'string' ? req.body.body.trim() : ''
+  const severity = req.body?.severity
+  if (title.length < 3 || title.length > 120 || body.length < 1 || body.length > 4000 || !['info','success','warning','critical'].includes(severity)) throw new ApiError(400, 'bad_request', 'Enter a valid announcement title, message and severity.')
+  const result = check(await admin.from('system_announcements').insert({ title, body, severity, is_published: req.body?.is_published === true, created_by: (req as unknown as AuthedRequest).user.id }).select().single())
+  await log((req as unknown as AuthedRequest).user.id, 'publish_announcement', String(result.data.id))
+  res.status(201).json(result)
+})
+adminRouter.get('/settings', async (_req, res) => {
+  res.json(check(await admin.from('platform_settings').select('key,value,description,updated_at').order('key')).data)
+})
+adminRouter.put('/settings/:key', async (req, res) => {
+  const key = String(req.params.key)
+  if (!['maintenance_mode','registration_enabled','ai_support_enabled','content_moderation_enabled'].includes(key) || typeof req.body?.value !== 'boolean') throw new ApiError(400, 'bad_request', 'Invalid platform setting.')
+  const result = check(await admin.from('platform_settings').upsert({ key, value: req.body.value, updated_by: (req as unknown as AuthedRequest).user.id, updated_at: new Date().toISOString() }, { onConflict: 'key' }).select().single())
+  await log((req as unknown as AuthedRequest).user.id, 'update_setting_' + key, String(req.body.value))
+  res.json(result)
 })
 adminRouter.get('/logs', async (_req, res) => {
   res.json(check(await admin.from('admin_audit_log').select('*').order('created_at', { ascending: false }).limit(100)).data)
