@@ -91,7 +91,7 @@ function TwoFactorSettings() {
   }
   return <div className="setting-list">
     {factor && !qr ? <><div className="setting-row"><span>Authenticator app</span><strong>Enabled</strong></div><button className="secondary-button" disabled={busy} onClick={() => void disable()}>Turn off 2FA</button></>
-      : qr ? <><img className="settings-qr" src={qr.startsWith('data:') ? qr : undefined} alt="Scan this QR code with your authenticator app" /><p className="muted">If you cannot scan it, enter this secret manually: <strong>{secret}</strong></p><input className="field" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit verification code" value={code} onChange={(e) => setCode(e.target.value.replace(/\\D/g, '').slice(0, 6))}/><button className="primary-button" disabled={busy || code.length < 6} onClick={() => void verify()}>Verify and enable</button></>
+      : qr ? <><img className="settings-qr" src={qr.startsWith('data:') ? qr : undefined} alt="Scan this QR code with your authenticator app" /><p className="muted">If you cannot scan it, enter this secret manually: <strong>{secret}</strong></p><input className="field" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit verification code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}/><button className="primary-button" disabled={busy || code.length < 6} onClick={() => void verify()}>Verify and enable</button></>
       : <><p className="muted">Two-factor authentication is currently off.</p><button className="primary-button" disabled={busy} onClick={() => void start()}>Set up authenticator</button></>}
   </div>
 }
