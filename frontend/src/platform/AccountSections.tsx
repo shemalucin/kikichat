@@ -18,6 +18,7 @@ export function AccountSections({ section, me, email }: { section: string; me: s
   const [noticePrefs,setNoticePrefs]=useState<Record<string,boolean>>({})
   const [saving,setSaving]=useState(false)
   const [hiddenWords,setHiddenWords]=useState('')
+  const [searchResults,setSearchResults]=useState<Profile[]>([])
 
   useEffect(() => {
     let live = true
@@ -45,6 +46,16 @@ export function AccountSections({ section, me, email }: { section: string; me: s
     const { data: people } = await supabase.from('profiles').select('*').in('id', ids)
     return (people ?? []) as Profile[]
   }
+
+  useEffect(() => {
+    if (query.trim().length < 2 || !['Muted & restricted'].includes(section)) { setSearchResults([]); return }
+    let live=true
+    const timer=window.setTimeout(async()=>{
+      const {data}=await supabase.from('profiles').select('*').ilike('username', `${query.trim().replace(/[%_]/g,'')}%`).neq('id',me).limit(8)
+      if(live)setSearchResults((data??[]) as Profile[])
+    },250)
+    return ()=>{live=false;window.clearTimeout(timer)}
+  },[query,section,me])
 
   if (!row) return <p className="muted">Loading your settings…</p>
 
@@ -79,6 +90,13 @@ export function AccountSections({ section, me, email }: { section: string; me: s
     if(kind==='muted_accounts')setMuted((all)=>all.filter((p)=>p.id!==id));else setRestricted((all)=>all.filter((p)=>p.id!==id))
     toast('success','Changes saved.')
   }
+  const addPerson = async (kind: 'muted_accounts'|'restricted_accounts', person: Profile) => {
+    const key=kind==='muted_accounts'?'muted_user_id':'restricted_user_id'
+    const {error}=await supabase.from(kind).insert({user_id:me,[key]:person.id})
+    if(error){toast('error','Could not update this account.');return}
+    if(kind==='muted_accounts')setMuted((all)=>[...all,person]);else setRestricted((all)=>[...all,person])
+    setQuery('');setSearchResults([]);toast('success',kind==='muted_accounts'?'Account muted.':'Account restricted.')
+  }
   const saveNotices = async (change: Record<string,boolean>) => {
     const before=noticePrefs, next={...before,...change}; setNoticePrefs(next)
     const {error}=await supabase.from('notification_preferences').upsert({user_id:me,...next})
@@ -96,6 +114,7 @@ export function AccountSections({ section, me, email }: { section: string; me: s
     <div className="setting-list">
       <EmojiField><input className="field" placeholder={`Search ${kind} accounts`} value={query} onChange={(e)=>setQuery(e.target.value)} /></EmojiField>
       {items.filter((p)=>`${p.username} ${nameOf(p)}`.toLowerCase().includes(query.toLowerCase())).map((p)=><div className="setting-row" key={p.id}><span>@{p.username}</span><button className="secondary-button" onClick={()=>kind==='blocked'?void unblock(p.id):void removePerson(kind==='muted'?'muted_accounts':'restricted_accounts',p.id)}>{kind==='blocked'?'Unblock':'Remove'}</button></div>)}
+      {kind !== 'blocked' && searchResults.filter((p)=>!items.some((item)=>item.id===p.id)).map((p)=><div className="setting-row" key={p.id}><span>@{p.username}</span><button className="secondary-button" onClick={()=>void addPerson(kind==='muted'?'muted_accounts':'restricted_accounts',p)}>{kind==='muted'?'Mute':'Restrict'}</button></div>)}
       {!items.length&&<p className="muted">No {kind} accounts yet.</p>}
     </div>
   )
