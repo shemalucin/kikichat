@@ -181,14 +181,14 @@ alter table public.stories add column if not exists moderation_status text not n
 
 create or replace function public.block_inactive_user_content()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $$
 begin
   if not exists (select 1 from public.profiles p where p.id = coalesce(to_jsonb(new)->>'user_id', to_jsonb(new)->>'sender_id', to_jsonb(new)->>'follower_id')::uuid and p.account_status = 'active') then
     raise exception using errcode='42501', message='account_not_active';
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function public.block_inactive_user_content() from public, anon, authenticated;
 drop trigger if exists profiles_active_messages on public.messages;
 create trigger profiles_active_messages before insert on public.messages for each row execute function public.block_inactive_user_content();
