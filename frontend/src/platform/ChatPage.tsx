@@ -106,7 +106,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) return
       try {
-        const response = await fetch(`${(window.KIKICHAT_API_URL || import.meta.env.VITE_API_URL || '').replace(/\\/+$/, '')}/api/ai/account-status`, { headers: { Authorization: `Bearer ${session.access_token}` } })
+        const response = await fetch(`${(window.KIKICHAT_API_URL || import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')        const response = await fetch(`${(window.KIKICHAT_API_URL || import.meta.env.VITE_API_URL || '').replace(/\\/+$/, '')}/api/ai/account-status`, { headers: { Authorization: `Bearer ${session.access_token}` } })
         if (response.ok && live) { const status = await response.json(); setAccountStatus(status); setSafetyWarning(status.warning_count > 0 && status.account_status === 'active') }
       } catch { /* Status is checked again on the next interval. */ }
     }
