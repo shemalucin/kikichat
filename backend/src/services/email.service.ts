@@ -43,7 +43,7 @@ export async function sendSignupOtp(email: string, fullName: string, code: strin
   }
 
   if (!response.ok) {
-    console.error('Brevo email delivery failed with HTTP status', response.status)
+    console.error('Brevo email delivery failed', response.status, await response.text().catch(() => ''))
     if (response.status === 429) {
       throw new ApiError(429, 'email_rate_limited', 'Email delivery is temporarily rate-limited. Please wait before trying again.')
     }

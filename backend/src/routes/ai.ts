@@ -33,21 +33,32 @@ aiRouter.post('/companion',async(req,res)=>{
  if(recent.error)return res.status(503).json({message:'Could not load your recent conversation.'})
  const messages=[{role:'system',content:'You are '+JSON.stringify(companion.data.ai_name)+', a friendly AI companion in KikiChat. You are an AI; say so if asked. Users may be teenagers: no romantic or sexual roleplay. If someone mentions self-harm or danger, urge them to reach a trusted person or local emergency services. Reply in the language the user writes in (English or Kinyarwanda). Be brief and warm.'},
   ...(recent.data||[]).reverse().map(m=>({role:m.role,content:m.content})),{role:'user',content:parsed.data.message}]
- try{
-  let answer=''
-  for(const model of [process.env.GROQ_MODEL||'openai/gpt-oss-120b',process.env.GROQ_FALLBACK_MODEL||'openai/gpt-oss-20b']){
-   try{
-    const response=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.GROQ_API_KEY},body:JSON.stringify({model,messages,max_completion_tokens:2000,reasoning_effort:'low'}),signal:AbortSignal.timeout(15000)})
-    if(!response.ok)throw new Error('groq '+response.status)
-    answer=((await response.json()) as any).choices?.[0]?.message?.content?.trim().slice(0,8000)||''
-    if(answer)break
-   }catch(error){console.error(model,error)}
-  }
-  if(!answer)throw new Error('empty')
-  const saved=await admin.from('ai_companion_messages').insert([{user_id:user.id,role:'user',content:parsed.data.message},{user_id:user.id,role:'assistant',content:answer}]).select('id,role,content,created_at')
-  if(saved.error||!saved.data)return res.status(503).json({message:'Your reply was generated but could not be saved. Please retry.'})
-  res.json({messages:saved.data})
- }catch{return res.status(502).json({message:'Your AI is taking longer than usual. Please try again.'})}
+ // Stream the reply as plain text so the first words show at once.
+ let answer=''
+ for(const model of [process.env.GROQ_MODEL||'openai/gpt-oss-20b',process.env.GROQ_FALLBACK_MODEL||'openai/gpt-oss-120b']){
+  try{
+   const response=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.GROQ_API_KEY},body:JSON.stringify({model,messages,stream:true,max_completion_tokens:1500,reasoning_effort:'low'}),signal:AbortSignal.timeout(20000)})
+   if(!response.ok||!response.body)throw new Error('groq '+response.status)
+   const decoder=new TextDecoder();let pending=''
+   for await(const chunk of response.body as any){
+    pending+=decoder.decode(chunk,{stream:true})
+    const lines=pending.split('\n');pending=lines.pop()||''
+    for(const line of lines){
+     if(!line.startsWith('data: ')||line.includes('[DONE]'))continue
+     const piece=JSON.parse(line.slice(6)).choices?.[0]?.delta?.content
+     if(!piece)continue
+     if(!answer)res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no'})
+     answer+=piece;res.write(piece)
+    }
+   }
+   if(answer)break
+  }catch(error){console.error(model,error);if(answer)break}
+ }
+ if(!answer)return res.status(502).json({message:'Your AI is taking longer than usual. Please try again.'})
+ const now=Date.now()
+ const saved=await admin.from('ai_companion_messages').insert([{user_id:user.id,role:'user',content:parsed.data.message,created_at:new Date(now).toISOString()},{user_id:user.id,role:'assistant',content:answer.slice(0,8000),created_at:new Date(now+1).toISOString()}])
+ if(saved.error)console.error(saved.error)
+ res.end()
 })
 aiRouter.get('/account-status',async(req,res)=>{
  const user=(req as AuthedRequest).user
