@@ -1,7 +1,7 @@
 import { EmojiField } from '../emoji/EmojiField'
 import { AICompanion } from './AICompanion'
 import { PremiumBadge } from './PremiumBadge'
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type TouchEvent } from 'react'
 import { ArrowDown, ArrowLeft, Check, CheckCheck, Clock, Copy, Images, MessageCircle, MoreHorizontal, MoreVertical, Palette, Pencil, Reply, Search, Sparkles, Trash2, X } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
@@ -72,7 +72,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   const touchOrigin = useRef<{ x: number; y: number; id: string } | null>(null)
   const suppressMessageClick = useRef(false)
 
-  const beginMessageTouch = (event: React.TouchEvent, message: Message) => {
+  const beginMessageTouch = (event: TouchEvent, message: Message) => {
     if (message.is_deleted) return
     const touch = event.touches[0]
     touchOrigin.current = { x: touch.clientX, y: touch.clientY, id: message.id }
