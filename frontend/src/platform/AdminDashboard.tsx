@@ -9,7 +9,8 @@ type UserRow = { id:string; email?:string; username?:string; full_name?:string; 
 type PostRow = { id:string; user_id:string; caption?:string; media_type?:string; media_url?:string; created_at:string }
 type RequestRow = { id:string; action:string; recommendation:string; priority:string; evidence:Record<string,unknown>; target_user_id:string; created_at:string; ticket_id?:string }
 type LogRow = { id:number; action:string; target?:string; created_at:string }
-type Tab = 'overview'|'users'|'content'|'requests'|'logs'|'announcements'
+type TicketRow = { id:string; category:string; subject:string; status:string; priority:string; contact_email?:string; created_at:string; details:Record<string,unknown> }
+type Tab = 'overview'|'users'|'content'|'requests'|'logs'|'announcements'|'tickets'
 
 async function adminFetch<T>(path:string, init:RequestInit = {}):Promise<T> {
   const {data:{session}} = await supabase.auth.getSession()
@@ -27,6 +28,7 @@ export function AdminDashboard({ onWebsite }: { onWebsite:()=>void }) {
   const [posts,setPosts]=useState<PostRow[]>([])
   const [requests,setRequests]=useState<RequestRow[]>([])
   const [logs,setLogs]=useState<LogRow[]>([])
+  const [tickets,setTickets]=useState<TicketRow[]>([])
   const [search,setSearch]=useState('')
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
@@ -40,6 +42,7 @@ export function AdminDashboard({ onWebsite }: { onWebsite:()=>void }) {
       if(tab==='content') setPosts(await adminFetch<PostRow[]>('/posts'))
       if(tab==='requests') setRequests(await adminFetch<RequestRow[]>('/requests'))
       if(tab==='logs') setLogs(await adminFetch<LogRow[]>('/logs'))
+      if(tab==='tickets') setTickets(await adminFetch<TicketRow[]>('/help-tickets'))
     } catch(e) { setError((e as Error).message) } finally { setBusy(false) }
   },[tab])
   useEffect(()=>{void load()},[load])
@@ -50,6 +53,9 @@ export function AdminDashboard({ onWebsite }: { onWebsite:()=>void }) {
   }
   const decide=async(id:string,decision:'approve'|'reject')=>{
     try {await adminFetch(`/requests/${id}/${decision}`,{method:'POST'});await load()}catch(e){setError((e as Error).message)}
+  }
+  const moderatePost=async(id:string,status:'approved'|'review'|'removed')=>{
+    try { await adminFetch('/posts/'+id+'/moderation',{method:'PATCH',body:JSON.stringify({status})}); await load() } catch(e) { setError((e as Error).message) }
   }
   const removePost=async(id:string)=>{
     if(!window.confirm('Permanently delete this post?'))return
@@ -62,7 +68,7 @@ export function AdminDashboard({ onWebsite }: { onWebsite:()=>void }) {
   const nav: {id:Tab;label:string;icon:typeof LayoutDashboard}[]=[
     {id:'overview',label:'Overview',icon:LayoutDashboard},{id:'users',label:'Users',icon:Users},
     {id:'content',label:'Content',icon:FileImage},{id:'requests',label:'AI Requests',icon:ShieldCheck},
-    {id:'logs',label:'Activity logs',icon:CircleAlert},{id:'announcements',label:'Announcements',icon:Megaphone},
+    {id:'logs',label:'Activity logs',icon:CircleAlert},{id:'tickets',label:'Help tickets',icon:UserRound},{id:'announcements',label:'Announcements',icon:Megaphone},
   ]
   return <div className="admin-shell">
     <aside className="admin-nav"><div className="admin-brand"><span className="admin-brand-mark">K</span><div><b>KikiChat</b><small>Administration</small></div></div>
@@ -73,8 +79,9 @@ export function AdminDashboard({ onWebsite }: { onWebsite:()=>void }) {
       {error&&<div className="admin-alert" role="status">{error}<button onClick={()=>setError('')}><X size={16}/></button></div>}
       {tab==='overview'&&<><div className="admin-stat-grid">{Object.entries(overview).map(([label,value])=><article className="admin-stat" key={label}><span>{label}</span><strong>{value.toLocaleString()}</strong><small>Live database count</small></article>)}</div><section className="admin-panel"><h2>Platform operations</h2><p>Review reports, protect users, and resolve support cases. Critical AI recommendations remain pending until you approve them.</p><button onClick={()=>setTab('requests')} className="admin-primary">Review AI requests</button></section></>}
       {tab==='users'&&<section className="admin-panel"><div className="admin-panel-head"><h2>Registered accounts</h2><input placeholder="Search name, username or email" value={search} onChange={e=>setSearch(e.target.value)}/></div><div className="admin-table-wrap"><table><thead><tr><th>Account</th><th>Status</th><th>Actions</th></tr></thead><tbody>{users.filter(u=>[u.email,u.username,u.full_name].some(v=>v?.toLowerCase().includes(search.toLowerCase()))).map(u=><tr key={u.id}><td><b>{u.full_name||u.username||'KikiChat user'}</b><small>@{u.username||'—'} · {u.email||'—'}</small></td><td><span className={u.banned?'status-bad':'status-good'}>{u.banned?'Suspended':'Active'}</span></td><td className="admin-actions"><button onClick={()=>void userAction(u.id,'verify')}>Verify</button><button onClick={()=>void userAction(u.id,u.banned?'restore':'suspend')}>{u.banned?'Restore':'Suspend'}</button><button className="danger" onClick={()=>void userAction(u.id,'ban')}>Ban</button></td></tr>)}</tbody></table></div></section>}
-      {tab==='content'&&<section className="admin-panel"><h2>Posts and uploaded media</h2><div className="admin-table-wrap"><table><thead><tr><th>Content</th><th>Type</th><th>Uploaded</th><th>Action</th></tr></thead><tbody>{posts.map(p=><tr key={p.id}><td><b>{p.caption||'Untitled post'}</b><small>{p.user_id}</small>{p.media_url&&<a href={p.media_url} target="_blank" rel="noreferrer">Open media</a>}</td><td>{p.media_type||'Post'}</td><td>{new Date(p.created_at).toLocaleString()}</td><td><button className="danger" onClick={()=>void removePost(p.id)}><Trash2 size={15}/> Delete</button></td></tr>)}</tbody></table></div></section>}
+      {tab==='content'&&<section className="admin-panel"><h2>Posts and uploaded media</h2><div className="admin-table-wrap"><table><thead><tr><th>Content</th><th>Type</th><th>Uploaded</th><th>Action</th></tr></thead><tbody>{posts.map(p=><tr key={p.id}><td><b>{p.caption||'Untitled post'}</b><small>{p.user_id}</small>{p.media_url&&<a href={p.media_url} target="_blank" rel="noreferrer">Open media</a>}</td><td>{p.media_type||'Post'}</td><td>{new Date(p.created_at).toLocaleString()}</td><td className="admin-actions"><button onClick={()=>void moderatePost(p.id,"approved")}>Approve</button><button onClick={()=>void moderatePost(p.id,"review")}>Review</button><button className="danger" onClick={()=>void removePost(p.id)}><Trash2 size={15}/> Delete</button></td></tr>)}</tbody></table></div></section>}
       {tab==='requests'&&<section className="admin-panel"><h2>Human approval required</h2>{requests.length===0&&<p className="admin-empty">No pending AI requests.</p>}{requests.map(r=><article className="admin-request" key={r.id}><div className="admin-request-top"><span className={r.priority==='high'?'status-bad':'status-good'}>{r.priority} priority</span><small>{new Date(r.created_at).toLocaleString()}</small></div><h3>{r.action.toUpperCase()} · {r.target_user_id}</h3><p>{r.recommendation}</p><details><summary>Review submitted evidence <ChevronDown size={15}/></summary><pre>{JSON.stringify(r.evidence,null,2)}</pre></details><div className="admin-actions"><button className="admin-primary" onClick={()=>void decide(r.id,'approve')}><Check size={15}/> Approve</button><button className="danger" onClick={()=>void decide(r.id,'reject')}><X size={15}/> Reject</button></div></article>)}</section>}
+      {tab==='tickets'&&<section className="admin-panel"><h2>Help Center cases</h2>{tickets.length===0&&<p className="admin-empty">No support tickets yet.</p>}{tickets.map(t=><article className="admin-request" key={t.id}><div className="admin-request-top"><span className={t.priority==='urgent'?'status-bad':'status-good'}>{t.priority}</span><small>{new Date(t.created_at).toLocaleString()}</small></div><h3>{t.subject}</h3><p>{t.category.replaceAll('_',' ')} · {t.status}</p><small>{t.contact_email||'No contact email'}</small><details><summary>Case details <ChevronDown size={15}/></summary><pre>{JSON.stringify(t.details,null,2)}</pre></details></article>)}</section>}
       {tab==='logs'&&<section className="admin-panel"><h2>Recent administrator activity</h2>{logs.map(l=><div className="admin-log" key={l.id}><b>{l.action}</b><span>{l.target||'—'}</span><small>{new Date(l.created_at).toLocaleString()}</small></div>)}</section>}
       {tab==='announcements'&&<section className="admin-panel"><h2>Publish a platform announcement</h2><form className="admin-announcement" onSubmit={publish}><label>Title<input required minLength={3} maxLength={120} value={announcement.title} onChange={e=>setAnnouncement({...announcement,title:e.target.value})}/></label><label>Message<textarea required maxLength={4000} value={announcement.body} onChange={e=>setAnnouncement({...announcement,body:e.target.value})}/></label><label>Severity<select value={announcement.severity} onChange={e=>setAnnouncement({...announcement,severity:e.target.value})}><option value="info">Information</option><option value="success">Success</option><option value="warning">Warning</option><option value="critical">Critical</option></select></label><button className="admin-primary">Publish announcement</button></form></section>}
     </main>
