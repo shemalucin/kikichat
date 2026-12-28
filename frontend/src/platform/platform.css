@@ -926,3 +926,25 @@ textarea.field { min-height: 90px; resize: vertical; }
 :root[data-theme="light"] .platform .settings.settings-v2 .settings-detail .field { background:#f7f8fa; color:#17191e; }
 :root[data-theme="light"] .platform .settings-group > button.active { color:#17191e!important; }
 @media (prefers-color-scheme: light) { :root[data-theme="system"] .platform { --panel:#fff; --stroke:rgba(15,18,25,.13); --soft:rgba(15,18,25,.06); --dim:#606775; background:#f5f6f8; color:#17191e; } }
+
+
+/* Clean, edge-to-edge media and high-contrast wallpaper posts */
+.platform .media-frame { background: transparent; border-radius: 0; }
+.platform .media-frame > img,
+.platform .media-frame > video { object-fit: contain; background: transparent; }
+.platform .post-media-audio-stage { background: transparent; }
+.platform .post-card.wallpaper-surface { background-color: #101014; background-size: cover; }
+.platform .post-card.wallpaper-surface .post-caption { color: #fff; font-weight: 650; text-shadow: 0 1px 3px #000, 0 0 10px #000b; }
+.platform .composer-text { min-width: 0; display: grid; gap: 8px; padding: 10px; border-radius: 13px; }
+.platform .composer-text .field { width: 100%; color: #fff; font-weight: 750; text-shadow: 0 1px 3px #000, 0 0 8px #000b; background: #0005; border: 1px solid #ffffff25; }
+.platform .composer-text .field::placeholder { color: #ffffffc7; }
+.platform .composer-text .primary-button { cursor: pointer; transition: transform .16s ease, filter .16s ease, box-shadow .16s ease; }
+.platform .composer-text .primary-button:not(:disabled) { background: var(--accent); color: #fff; box-shadow: 0 5px 18px color-mix(in srgb, var(--accent) 30%, transparent); }
+.platform .composer-text .primary-button:not(:disabled):hover { filter: brightness(1.12); transform: translateY(-1px); }
+.platform .composer-text .primary-button:not(:disabled):active { transform: scale(.98); }
+.platform .composer-text .primary-button:disabled { cursor: not-allowed; }
+@media (max-width: 760px) {
+  .platform .post-card { border-radius: 0; }
+  .platform .media-frame { border-radius: 0; }
+  .platform .feed-column { gap: 14px; }
+}
