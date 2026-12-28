@@ -1,4 +1,4 @@
-import { fastStart } from '../lib/media'
+import { prepareUpload } from '../lib/media'
 import { EmojiField } from '../emoji/EmojiField'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Image as ImageIcon, Link2, Plus, Upload, Video, X } from 'lucide-react'
@@ -17,6 +17,8 @@ type Kind = 'video' | 'image' | 'link'
 const MAX_IMAGES = 10
 // The types the post-media storage bucket accepts.
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v', 'video/3gpp', 'video/x-msvideo', 'video/mpeg', 'video/ogg', 'video/x-matroska']
+const extensionOf = (file: File, fallback: string) => file.name.match(/\.([a-z0-9]{2,8})$/i)?.[1]?.toLowerCase() || fallback
 
 /** `original` is the untouched upload, so that editing again starts from full quality. */
 type Picked = { id: string; file: File; url: string; original?: { file: File; url: string } }
@@ -58,7 +60,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
     if (publishing || !selected.length) return
     if (tab === 'video') {
       const video = selected[0]
-      if (!video.type.startsWith('video/') || video.size > 100 * 1024 * 1024) return setError('Choose a video up to 100 MB.')
+      if (!(video.type.startsWith('video/') || /\.(mp4|m4v|mov|webm|3gp|avi|mpeg|mpg|ogv|mkv)$/i.test(video.name)) || video.size > 100 * 1024 * 1024) return setError('Choose a supported video up to 100 MB (MP4, MOV, WebM, 3GP, AVI or MKV).')
       clear()
       setPicked([pick(video)])
       return setError('')
@@ -108,8 +110,15 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
   }
 
   const upload = async (path: string, body: Blob) => {
-    const { error } = await supabase.storage.from('post-media').upload(path, body, { upsert: false, contentType: body.type, cacheControl: '31536000' })
-    if (error) throw error
+    const contentType = body.type || 'application/octet-stream'
+    const { error } = await supabase.storage.from('post-media').upload(path, body, { upsert: false, contentType, cacheControl: '31536000' })
+    if (error) {
+      const detail = [error.message, (error as { statusCode?: string }).statusCode].filter(Boolean).join(' ')
+      if (/row-level security|not authorized|permission/i.test(detail)) throw new Error('Your account is not allowed to upload this media. Please sign in again and retry.')
+      if (/mime|content.?type|not allowed/i.test(detail)) throw new Error(`This file format (${contentType}) is not enabled for uploads yet.`)
+      if (/size|payload|too large|413/i.test(detail)) throw new Error('This file is too large. Videos can be up to 100 MB and photos up to 5 MB each.')
+      throw new Error(`Media upload failed: ${error.message}`)
+    }
     return supabase.storage.from('post-media').getPublicUrl(path).data.publicUrl
   }
 
@@ -125,13 +134,23 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
       let thumbnailUrl: string | null = null
       for (const [i, { file }] of picked.entries()) {
         if (picked.length > 1) setProgress(`Uploading ${i + 1} of ${picked.length}…`)
+        const prepared = await prepareUpload(file)
         const name = `${me}/${crypto.randomUUID()}`
-        const path = `${name}.${file.name.split('.').pop() || (tab === 'video' ? 'mp4' : 'jpg')}`
-        urls.push(await upload(path, tab === 'video' ? await fastStart(file) : file))
+        const fallbackExt = tab === 'video' ? 'mp4' : 'jpg'
+        const path = `${name}.${extensionOf(prepared, fallbackExt)}`
+        const publicUrl = await upload(path, prepared)
         uploaded.push(path)
+        urls.push(publicUrl)
         if (tab === 'video') {
-          const frame = await videoThumbnail(file)
-          if (frame) thumbnailUrl = await upload(`${name}-thumb.jpg`, frame).catch(() => null)
+          // A thumbnail is an enhancement, never a reason to lose the post.
+          try {
+            const frame = await videoThumbnail(prepared)
+            if (frame) {
+              const thumbPath = `${name}-thumb.jpg`
+              thumbnailUrl = await upload(thumbPath, frame)
+              uploaded.push(thumbPath)
+            }
+          } catch { thumbnailUrl = null }
         }
       }
       // An uploaded song is stored as the trimmed clip only.
@@ -164,6 +183,9 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
         ...(urls.length > 1 ? { media_urls: urls } : {}),
       })
       if (postError) {
+        if (postError.code === '42501' || /row-level security|account_not_active/i.test(postError.message)) {
+          throw new Error('Your account cannot publish right now. Please check your account status or sign in again.')
+        }
         if (postError.code === 'PGRST204' && postError.message.includes('media_urls')) {
           throw new Error('Posts with several photos need the latest database migration.')
         }
@@ -179,7 +201,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
     } catch (caught) {
       // Don't leave files behind for a post that was never created.
       if (uploaded.length) void supabase.storage.from('post-media').remove(uploaded)
-      setError((caught as { message?: string }).message || 'Could not publish post.')
+      setError((caught as { message?: string }).message || 'Could not publish post. Please check your connection and try again.')
     } finally {
       setPublishing(false)
       setProgress('')
