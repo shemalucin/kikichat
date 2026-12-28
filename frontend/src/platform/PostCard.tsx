@@ -3,6 +3,7 @@ import { EmojiField } from '../emoji/EmojiField'
 import { useEffect, useState } from 'react'
 import { Bookmark, ExternalLink, Heart, MessageCircle, MoreHorizontal, Play, Share2 } from 'lucide-react'
 import { useToast } from '../components/toast-context'
+import { PremiumBadge } from './PremiumBadge'
 import { supabase } from '../lib/supabase'
 import { AutoplayVideo } from './AutoplayVideo'
 import { Carousel } from './Carousel'
@@ -93,7 +94,7 @@ export function PostHeader({ post, me, onDeleted }: { post: Post; me: string; on
     <header className="post-header">
       <a href={href('u', post.profiles?.username)}>
         <img src={avatarOf(post.profiles)} alt="" />
-        <span><strong>{nameOf(post.profiles)}</strong><small>@{post.profiles?.username}</small></span>
+        <span><strong>{nameOf(post.profiles)} <PremiumBadge userId={post.user_id} /></strong><small>@{post.profiles?.username}</small></span>
       </a>
       <FollowButton me={me} userId={post.user_id} />
       <div className="more-wrap">
