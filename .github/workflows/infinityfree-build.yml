@@ -2,7 +2,7 @@ name: Build InfinityFree htdocs
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/ai-companion-safety]
   workflow_dispatch:
 
 permissions:
