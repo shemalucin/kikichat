@@ -116,6 +116,9 @@ export function AccountSections({ section, me, email }: { section: string; me: s
         <h3>Restricted accounts</h3>{listPeople(restricted,'restricted')}
         <p className="muted">Mute and restrict controls are available from account interaction menus. These lists are private to you.</p>
       </>}
+      {section === 'Playback' && <>
+        {toggle('Data saver mode','data_saver','Reduce mobile data usage where supported.')}
+      </>}
       {section === 'Interactions' && <>
         {select('allow_comments','Who can comment',[['everyone','Everyone'],['following','People I follow'],['mutual','Mutual connections'],['none','No one']],'everyone')}
         {select('allow_tags','Who can tag or mention me',[['everyone','Everyone'],['following','People I follow'],['mutual','Mutual connections'],['none','No one']],'everyone')}
