@@ -68,6 +68,46 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
     void room.current?.send({ type: 'broadcast', event: 'stop_typing', payload: { from: me } })
   }, [me])
   const creating = useRef(new Map<string, Promise<string>>())
+  const pressTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null)
+  const touchOrigin = useRef<{ x: number; y: number; id: string } | null>(null)
+  const suppressMessageClick = useRef(false)
+
+  const beginMessageTouch = (event: React.TouchEvent, message: Message) => {
+    if (message.is_deleted) return
+    const touch = event.touches[0]
+    touchOrigin.current = { x: touch.clientX, y: touch.clientY, id: message.id }
+    suppressMessageClick.current = false
+    if (pressTimer.current) window.clearTimeout(pressTimer.current)
+    pressTimer.current = window.setTimeout(() => {
+      suppressMessageClick.current = true
+      setActive(message.id)
+    }, 480)
+  }
+  const moveMessageTouch = (event: React.TouchEvent) => {
+    const origin = touchOrigin.current
+    if (!origin) return
+    const touch = event.touches[0]
+    const dx = touch.clientX - origin.x
+    const dy = touch.clientY - origin.y
+    if (Math.abs(dx) > 12 || Math.abs(dy) > 12) {
+      if (pressTimer.current) window.clearTimeout(pressTimer.current)
+      pressTimer.current = null
+    }
+    // A deliberate right-swipe replies to the message under the finger.
+    if (dx > 64 && Math.abs(dy) < 48) {
+      const target = shown.find((item) => item.id === origin.id)
+      if (target && !target.is_deleted && allowed) {
+        suppressMessageClick.current = true
+        setReply(target); setEdit(null); setActive('')
+        touchOrigin.current = null
+      }
+    }
+  }
+  const endMessageTouch = () => {
+    if (pressTimer.current) window.clearTimeout(pressTimer.current)
+    pressTimer.current = null
+    touchOrigin.current = null
+  }
 
   const loadList = useCallback(async () => {
     const [f, inbox] = await Promise.all([
@@ -418,9 +458,9 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
               return (
                 <Fragment key={m.id}>
                   {newDay && <div className="kc-day"><span>{day}</span></div>}
-                  <div data-id={m.id} className={`kc-msg ${mine ? 'mine' : ''} ${together(shown[i - 1], m) ? 'joined' : ''} ${last ? 'last' : ''}`}>
+                  <div data-id={m.id} className={`kc-msg ${mine ? 'mine' : ''} ${together(shown[i - 1], m) ? 'joined' : ''} ${last ? 'last' : ''}`} onTouchStart={(e) => beginMessageTouch(e, m)} onTouchMove={moveMessageTouch} onTouchEnd={endMessageTouch} onTouchCancel={endMessageTouch}>
                     <div className="kc-row">
-                      <div className={`kc-bubble ${m.is_deleted ? 'gone' : ''} ${!m.content && (m.message_type === 'image' || m.message_type === 'video') && !m.is_deleted ? 'bare' : ''}`} onClick={() => local?.failed ? retry() : setActive(active === m.id ? '' : m.id)}>
+                      <div className={`kc-bubble ${m.is_deleted ? 'gone' : ''} ${!m.content && (m.message_type === 'image' || m.message_type === 'video') && !m.is_deleted ? 'bare media-only' : ''}`} onClick={() => { if (suppressMessageClick.current) { suppressMessageClick.current = false; return } if (local?.failed) retry(); else setActive(active === m.id ? '' : m.id) }}>
                         {m.reply_to_id && <button type="button" className="kc-quote" onClick={(e) => { e.stopPropagation(); jump(m.reply_to_id!) }}>{quoted ? preview(quoted) : 'Earlier message'}</button>}
                         {m.is_deleted ? <em>Message deleted</em> : <>{m.message_type !== 'text' && <MessageMedia m={m} local={local?.file} />}{m.content && <p>{m.content}</p>}</>}
                         <small>{m.is_edited && !m.is_deleted && 'edited '}{clock(m.created_at)}
@@ -434,6 +474,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
                       {allowed && <div>{EMOJI.map((e) => <button key={e} aria-label={`React ${e}`} onClick={() => void react(m.id, e)}>{e}</button>)}</div>}
                       <div>
                         {allowed && <button onClick={() => { setReply(m); setEdit(null); setActive('') }}><Reply size={15} />Reply</button>}
+                        {allowed && <button onClick={() => void react(m.id, '👍')}><span aria-hidden="true">👍</span>Like</button>}
                         {m.content && <button onClick={() => { void navigator.clipboard.writeText(m.content).then(() => toast('success', 'Copied.'), () => toast('error', 'Could not copy.')); setActive('') }}><Copy size={15} />Copy</button>}
                         {mine && allowed && <button onClick={() => { setEdit(m); setReply(null); setFiles([]); setText(m.content); setActive('') }}><Pencil size={15} />Edit</button>}
                         {mine && <button className="bad" onClick={() => confirm === m.id ? void remove(m) : setConfirm(m.id)}><Trash2 size={15} />{confirm === m.id ? 'Tap to confirm' : 'Delete'}</button>}
