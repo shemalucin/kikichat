@@ -45,7 +45,7 @@ export function AdminDashboard({ onWebsite }: { onWebsite:()=>void }) {
       if(tab==='tickets') setTickets(await adminFetch<TicketRow[]>('/help-tickets'))
     } catch(e) { setError((e as Error).message) } finally { setBusy(false) }
   },[tab])
-  useEffect(()=>{void load()},[load])
+  useEffect(()=>{void load();if(tab!=='overview')return;const timer=window.setInterval(()=>void load(),30000);return()=>window.clearInterval(timer)},[load,tab])
 
   const userAction=async(id:string,action:string)=>{
     if(!window.confirm(`Confirm ${action} for this account?`))return
