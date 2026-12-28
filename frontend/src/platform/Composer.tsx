@@ -13,7 +13,7 @@ export function Composer({ me }: { me: string }) {
 
   const publish = async () => {
     const caption = text.trim()
-    if (!caption || busy) return
+    if ((!caption && wallpaper === 'black') || busy) return
     setBusy(true)
     const { error } = await supabase.from('posts').insert({ user_id: me, caption, media_type: 'text', wallpaper_id: wallpaper })
     setBusy(false)
@@ -32,7 +32,7 @@ export function Composer({ me }: { me: string }) {
         onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) publish() }} /></EmojiField>
       <WallpaperStrip selected={wallpaper} onSelect={setWallpaper as (id: import("./wallpaperLibrary").WallpaperId) => void} />
       {text && <small className="muted">{text.length}/2000</small>}
-      <button type="button" className="primary-button" disabled={!text.trim() || busy} onClick={publish}>{busy ? 'Posting…' : 'Post'}</button>
+      <button type="button" className="primary-button" disabled={(!text.trim() && wallpaper === "black") || busy} onClick={publish}>{busy ? 'Posting…' : 'Post'}</button>
     </div>
   )
 }
