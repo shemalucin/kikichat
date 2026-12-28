@@ -873,3 +873,13 @@ textarea.field { min-height: 90px; resize: vertical; }
 }
 @keyframes notice-mobile-in { from { opacity: .5; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .header-notice-panel { animation: none; } }
+
+.platform .header-notice-row { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; }
+.platform .header-notice-open { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 11px; padding: 11px 14px 7px; text-align: left; cursor: pointer; }
+.platform .header-notice-open:hover { background: #ffffff08; }
+.platform .header-notice-mark { align-self: flex-end; margin: 0 14px 7px 60px; padding: 4px 7px; border-radius: 7px; color: var(--accent); font-size: 10px; font-weight: 800; }
+.platform .header-notice-mark:hover { background: #ffffff10; }
+@media (max-width: 760px) {
+  .platform .header-notice-open { min-height: 68px; padding: 12px 17px 7px; }
+  .platform .header-notice-mark { margin-left: 64px; }
+}
