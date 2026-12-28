@@ -10,7 +10,7 @@ if (!supabaseUrl || !supabaseKey) {
 /** Read the email-link parameters before the client consumes and clears them. */
 const linkParams = new URLSearchParams(window.location.hash.slice(1))
 export const openedFromRecoveryLink = linkParams.get('type') === 'recovery'
-export const linkError = linkParams.get('error_description')
+export const linkError = linkParams.get('error_description') ?? new URLSearchParams(window.location.search).get('error_description')
 
 const REMEMBER_KEY = 'lucin.remember'
 

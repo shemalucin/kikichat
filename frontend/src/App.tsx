@@ -52,7 +52,7 @@ export default function App() {
   useEffect(() => {
     if (!linkError || linkErrorShown) return
     linkErrorShown = true
-    toast('error', `${linkError}. Request a new link.`)
+    toast('error', /denied|cancel/i.test(linkError) ? 'Google sign-in was cancelled.' : `${linkError}. Please try again.`)
     window.history.replaceState(null, '', window.location.pathname)
   }, [toast])
 

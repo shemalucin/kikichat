@@ -1,8 +1,9 @@
+import { API_URL } from '../config'
 const AUDIUS_API = 'https://api.audius.co/v1'
 const DEEZER_API = 'https://api.deezer.com'
 // Optional free key from https://api.audius.co/plans for higher rate limits.
 const AUDIUS_KEY: string = import.meta.env.VITE_AUDIUS_API_KEY ?? ''
-const API_BASE: string = import.meta.env.VITE_API_URL ?? ''
+
 export const PAGE_SIZE = 25
 
 export type MusicTrack = {
@@ -205,7 +206,7 @@ export async function fetchTrackBlob(track: MusicTrack, signal: AbortSignal): Pr
   try { return await read(url) } catch (error) {
     // Some preview hosts refuse direct downloads; our server fetches Deezer previews instead.
     if (signal.aborted || track.source !== 'deezer') throw error
-    return read(`${API_BASE}/api/music/preview/${encodeURIComponent(track.providerId)}`)
+    return read(`${API_URL}/api/music/preview/${encodeURIComponent(track.providerId)}`)
   }
 }
 

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { AtSign, Check, ImagePlus, LoaderCircle, Lock, Mail, User, X } from 'lucide-react'
+import { AtSign, LoaderCircle, Lock, Mail, User } from 'lucide-react'
 import { api, ApiError, type Tokens } from '../lib/api'
 import { setRememberMe, supabase } from '../lib/supabase'
 import { useToast } from '../components/toast-context'
 import { AuthLayout } from './AuthLayout'
 import type { BunnyMood } from './Bunny'
 import { Field, RevealButton } from './Field'
-import { passwordRules, USERNAME, validate, type Errors, type Mode, type Values } from './validation'
+import { PasswordStrength } from './PasswordStrength'
+import { USERNAME, validate, type Errors, type Mode, type Values } from './validation'
 
 const EMPTY: Values = { identifier: '', fullName: '', username: '', email: '', password: '', confirmPassword: '', otp: '' }
 
@@ -38,7 +39,6 @@ export function AuthScreen() {
   const [remember, setRemember] = useState(true)
   const [showPassword, setShowPassword] = useState(false)
   const [focused, setFocused] = useState('')
-  const [avatar, setAvatar] = useState<{ file: File; url: string } | null>(null)
   const [checked, setChecked] = useState<{ username: string; available: boolean } | null>(null)
   const [resendAt, setResendAt] = useState(0)
   const [resendSeconds, setResendSeconds] = useState(0)
@@ -46,8 +46,6 @@ export function AuthScreen() {
 
   const signup = mode === 'signup'
   const username = values.username.trim().toLowerCase()
-
-  useEffect(() => () => { if (avatar) URL.revokeObjectURL(avatar.url) }, [avatar])
 
   useEffect(() => {
     if (!resendAt) return
@@ -100,16 +98,6 @@ export function AuthScreen() {
     setMode(next)
   }
 
-  const pickAvatar = (file?: File) => {
-    if (!file) return
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-      setErrors((current) => ({ ...current, avatar: 'Choose a JPG, PNG or WebP image under 5 MB.' }))
-      return
-    }
-    setErrors((current) => ({ ...current, avatar: undefined }))
-    setAvatar({ file, url: URL.createObjectURL(file) })
-  }
-
   const startSession = async (tokens: Tokens, keep: boolean, message: string) => {
     setRememberMe(keep)
     const { error } = await supabase.auth.setSession(tokens)
@@ -153,11 +141,9 @@ export function AuthScreen() {
       } else {
         const data = new FormData()
         for (const key of ['fullName', 'username', 'email', 'password', 'confirmPassword'] as const) data.set(key, values[key])
-        if (avatar) data.set('avatar', avatar.file)
         const result = await api.register(data)
         if (result.warning) toast('error', result.warning)
         setValues((current) => ({ ...current, password: '', confirmPassword: '', otp: '' }))
-        setAvatar(null)
         setShowPassword(false)
         setOtpExpiresAt(result.expiresAt)
         setResendAt(Date.now() + result.resendAfterSeconds * 1000)
@@ -177,6 +163,13 @@ export function AuthScreen() {
       setBusy(false)
     }
   }
+
+  // Coming back with the browser's Back button restores this page: unlock the buttons.
+  useEffect(() => {
+    const unlock = (event: PageTransitionEvent) => { if (event.persisted) setBusy(false) }
+    window.addEventListener('pageshow', unlock)
+    return () => window.removeEventListener('pageshow', unlock)
+  }, [])
 
   const resendOtp = async () => {
     if (busy || resendSeconds > 0) return
@@ -220,7 +213,7 @@ export function AuthScreen() {
       <form ref={formRef} onSubmit={submit} noValidate>
         <Collapse open={signup}>
           <div className="au-row">
-            <Field emoji label="Full name" icon={User} autoComplete="name" maxLength={80} {...bind('fullName')} />
+            <Field emoji label="Full name 😊" icon={User} autoComplete="name" maxLength={80} {...bind('fullName')} />
             <Field
               label="Username" icon={AtSign} autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={30}
               {...bind('username')}
@@ -263,21 +256,8 @@ export function AuthScreen() {
         </Collapse>
 
         <Collapse open={signup}>
-          <ul className="au-rules" aria-label="Password requirements">
-            {passwordRules.map((rule) => (
-              <li key={rule.label} className={rule.test(values.password) ? 'met' : ''}><Check size={13} />{rule.label}</li>
-            ))}
-          </ul>
+          <PasswordStrength value={values.password} />
           <Field label="Confirm password" icon={Lock} type={showPassword ? 'text' : 'password'} autoComplete="new-password" {...bind('confirmPassword')} />
-          <div className="au-avatar">
-            <label className="au-avatar-pick">
-              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { pickAvatar(event.target.files?.[0]); event.target.value = '' }} />
-              <span className="au-avatar-preview">{avatar ? <img src={avatar.url} alt="" /> : <ImagePlus size={20} />}</span>
-              <span><strong>{avatar ? 'Change photo' : 'Add a profile photo'}</strong><small>Optional. JPG, PNG or WebP up to 5 MB.</small></span>
-            </label>
-            {avatar && <button type="button" onClick={() => setAvatar(null)} aria-label="Remove photo"><X size={16} /></button>}
-          </div>
-          {errors.avatar && <p className="au-avatar-error">{errors.avatar}</p>}
         </Collapse>
 
         <Collapse open={mode === 'signin'}>
@@ -289,9 +269,9 @@ export function AuthScreen() {
 
         {notice && <div className={`au-notice ${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.text}</div>}
 
-        <button className="au-submit" disabled={busy}>
+        <button className={`au-submit ${busy ? 'filling' : ''}`} disabled={busy}>
           {busy && <LoaderCircle size={18} className="au-spin" />}
-          {busy ? working : action}
+          <span>{busy ? working : action}</span>
         </button>
       </form>
 

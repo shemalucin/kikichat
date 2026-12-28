@@ -1,4 +1,5 @@
-const BASE_URL = import.meta.env.VITE_API_URL ?? ''
+import { API_URL } from '../config'
+
 
 export type Tokens = { access_token: string; refresh_token: string }
 
@@ -18,7 +19,7 @@ const OFFLINE = 'Can’t reach the server. Check that the backend is running, th
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response
   try {
-    response = await fetch(`${BASE_URL}/api/auth${path}`, init)
+    response = await fetch(`${API_URL}/api/auth${path}`, init)
   } catch {
     throw new ApiError(OFFLINE)
   }

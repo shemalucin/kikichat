@@ -3,9 +3,9 @@
 .ep-field.grow { flex: 1 1 0; width: auto; align-self: center; }
 .ep-field > :is(input, textarea):is(input, textarea) { flex: 1 1 auto; width: 100% !important; min-width: 0; padding-right: 40px !important; }
 /* Doubled class: screens style their own buttons, and those rules must not restyle this one. */
-html body .ep-field > button.ep-trigger.ep-trigger { position: absolute; right: 4px; top: 50%; translate: 0 -50%; z-index: 1; width: 32px; height: 32px; min-width: 0; min-height: 0; margin: 0; padding: 0;
+html body .ep-field > button.ep-trigger.ep-trigger { position: absolute; right: 4px; top: 0; bottom: 0; margin-block: auto !important; z-index: 1; width: 32px; height: 32px; min-width: 0; min-height: 0; margin: 0; padding: 0;
   display: grid; place-items: center; flex: none; border: 0; border-radius: 8px; background: transparent; box-shadow: none; color: #9a9aa5; cursor: pointer; transform: none; }
-html body .ep-field > textarea ~ button.ep-trigger.ep-trigger { top: auto; bottom: 6px; translate: none; }
+html body .ep-field > textarea ~ button.ep-trigger.ep-trigger { top: auto; bottom: 6px; margin-block: 0 !important; }
 html body .ep-field > button.ep-trigger.ep-trigger:is(:hover, [aria-expanded="true"]) { color: var(--accent, #f26a0d); background: rgba(127, 127, 140, .16); }
 html body .ep-field > button.ep-trigger:focus-visible { outline: 2px solid var(--accent, #f26a0d); }
 html body .ep-field > button.ep-trigger:disabled { opacity: .4; cursor: default; }

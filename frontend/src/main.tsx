@@ -1,3 +1,4 @@
+import { ErrorBoundary } from './components/ErrorBoundary'
 import './platform/prefs'
 import { startServiceWorker } from './pwa'
 import { StrictMode } from 'react'
@@ -14,7 +15,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ToastProvider>
       <SplashScreen />
-      <App />
+      <ErrorBoundary><App /></ErrorBoundary>
     </ToastProvider>
   </StrictMode>,
 )
