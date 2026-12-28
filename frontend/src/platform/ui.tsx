@@ -6,7 +6,7 @@ import { PostAudioBadge } from './PostAudioBadge'
 import { avatarOf, mediaOf, nameOf, notifyChange, onChange, type Post, type Profile } from './data'
 import { href } from './route'
 
-export function FollowButton({ me, userId }: { me: string; userId: string }) {
+export function FollowButton({ me, userId, label = 'Follow', className = '' }: { me: string; userId: string; label?: string; className?: string }) {
   const toast = useToast()
   const [following, setFollowing] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
@@ -32,8 +32,8 @@ export function FollowButton({ me, userId }: { me: string; userId: string }) {
     notifyChange()
   }
   return (
-    <button className={`follow-button ${following ? 'following' : ''}`} disabled={busy || following === null} onClick={toggle}>
-      {following ? 'Following' : 'Follow'}
+    <button className={`follow-button ${className} ${following ? 'following' : ''}`} disabled={busy || following === null} onClick={toggle}>
+      {following ? 'Following' : label}
     </button>
   )
 }
@@ -94,7 +94,7 @@ export function Thumb({ post }: { post: Post }) {
                 muted
                 playsInline
                 loop
-                preload="metadata"
+                preload="none"
                 className={`thumb-video ${isPlaying ? 'visible' : 'hidden'}`}
               />
             )}

@@ -648,20 +648,6 @@ textarea.field { min-height: 90px; resize: vertical; }
 .platform .swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff; }
 .switch { width: 20px; height: 20px; accent-color: var(--accent); }
 
-.nt { max-width: 640px; margin: 0 auto; padding: 24px 14px 64px; }
-.nt header { display: flex; justify-content: space-between; align-items: center; }
-.nt button { cursor: pointer; }
-.nt header button { display: flex; gap: 6px; align-items: center; color: var(--accent); }
-.nt-tabs { display: flex; gap: 8px; margin: 14px 0; }
-.platform .nt-tabs button { padding: 7px 16px; border-radius: 999px; background: var(--soft); }
-.platform .nt-tabs button[aria-pressed="true"] { background: var(--accent); color: #fff; }
-.nt h2 { font-size: 13px; color: var(--dim); margin: 18px 0 8px; }
-.nt article { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; }
-.nt article.unread { background: var(--soft); box-shadow: inset 3px 0 var(--accent); }
-.nt article img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
-.nt article a { flex: 1; min-width: 0; font-size: 14px; }
-.nt article small { display: block; color: var(--dim); }
-.nt-empty { text-align: center; padding: 56px 0; color: var(--dim); }
 
 .reel-card { cursor: pointer; }
 .reel-open { position: absolute; top: 8px; right: 8px; z-index: 3; padding: 4px 10px; border-radius: 999px; background: rgba(0,0,0,.65); font-size: 12px; font-weight: 700; }
@@ -722,7 +708,6 @@ textarea.field { min-height: 90px; resize: vertical; }
   .platform .profile-page .profile-card { width: 100%; height: auto; }
   .platform input, .platform textarea, .platform select { font-size: 16px; max-width: 100%; }
   .feed-column .post-card .media-frame { height: clamp(240px, calc(100dvh - 320px), 520px); }
-  .nt article { flex-wrap: wrap; gap: 10px; }
   .feed-column .reel-overlay { padding: 10px; }
   .feed-column .reel-fullname { display: none; }
   .feed-column .reel-creator-info { min-width: 0; }
@@ -776,3 +761,34 @@ textarea.field { min-height: 90px; resize: vertical; }
 .platform .feed-column .reels-section .reel-grid { padding-inline: 0; }
 @media (max-width: 1060px) { .platform .feed-layout { grid-template-columns: minmax(0, 760px); } }
 @media (max-width: 760px) { .platform .feed-layout { gap: 14px; padding: 10px 10px 24px; } }
+
+.rv-buffer { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border: 3px solid #ffffff40; border-top-color: #fff; border-radius: 50%; animation: rv-spin .8s linear infinite; pointer-events: none; }
+@keyframes rv-spin { to { rotate: 360deg; } }
+
+/* Phone bottom bar: every button fully visible */
+@media (max-width: 760px) {
+  .platform .sidebar { height: calc(64px + env(safe-area-inset-bottom)); padding: 4px 4px env(safe-area-inset-bottom); overflow: visible; }
+  .platform .sidebar nav { height: 56px; overflow: visible; align-items: stretch; }
+  .platform .sidebar :is(nav, .sidebar-notice) button { height: 56px; min-height: 0; overflow: visible; justify-content: center; gap: 3px; padding: 0; transform: none; }
+  .platform .sidebar nav button svg { flex: none; transform: none; }
+  .platform .sidebar nav .nav-create svg { width: 34px; height: 26px; padding: 2px 0; }
+  .platform .main-content { padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .platform .main-content:has(.chat-page) { padding-bottom: 0; }
+  .platform .chat-page { height: calc(100dvh - var(--top) - 64px - env(safe-area-inset-bottom)); }
+}
+
+/* Unread messages on the Chat icon */
+.nav-icon { position: relative; display: inline-flex; flex: none; font-style: normal; }
+.platform .sidebar nav .nav-badge { position: absolute; top: -7px; left: 13px; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 99px; background: #ff3040; color: #fff; border: 2px solid #000; font: 800 10px/1 Manrope, system-ui, sans-serif; }
+
+/* Notifications Heart: same badge as Chat */
+.platform .header-activity .nav-badge { position: absolute; top: 1px; right: 0; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 99px; background: #ff3040; color: #fff; border: 2px solid #000; font: 800 10px/1 Manrope, system-ui, sans-serif; }
+/* On phones the Heart lives in the bottom bar, which now holds six buttons. */
+@media (max-width: 760px) {
+  .platform .header-activity { display: none; }
+  .platform .sidebar nav .nav-notifications button span { font-size: 9px; }
+  .modal-card.to-comment .modal-media { height: 28%; }
+}
+/* The comment a notification points to */
+.comment-row.focused { margin-inline: -8px; padding: 8px; border-radius: 10px; background: #1a1a1a; }
+.comment-row.reply.focused { margin-left: 34px; }

@@ -69,7 +69,7 @@ export function AccountSections({ section, me, email }: { section: string; me: s
       {section === 'Notifications' && <>
         {toggle('notify_follows', 'New followers')}
         {toggle('notify_likes', 'Likes')}
-        {toggle('notify_comments', 'Comments and replies')}
+        {toggle('notify_comments', 'Comments, replies and mentions')}
       </>}
       {section === 'Delete account' && <>
         <p className="muted">This removes your profile, posts and messages permanently.</p>

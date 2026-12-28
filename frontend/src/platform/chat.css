@@ -129,3 +129,33 @@
   .kc-row { max-width: 88%; }
   .kc-thread { padding: 10px; }
 }
+
+/* Message box: emoji and Send sit inside it, on the right */
+.kc-input { flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: 4px; padding: 3px 4px 3px 0; border-radius: 26px; background: var(--card); border: 1px solid var(--line); }
+.kc-input:focus-within { border-color: var(--o); }
+.kc-line .kc-input textarea { background: none; border-radius: 26px; outline: 0; }
+.kc-input .kc-send { width: 40px !important; height: 40px !important; margin-bottom: 2px; }
+.kc-composer { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+.kc-thread { overscroll-behavior: contain; scrollbar-width: thin; }
+@media (max-width: 760px) {
+  .kchat header { padding: 8px 10px; }
+  .kc-composer { padding: 8px; }
+  .kc-line { gap: 4px; }
+  .kc-media :is(img, video) { max-width: min(320px, 68vw); }
+  .kc-media video { min-width: min(220px, 68vw); }
+}
+
+/* Online dot: bottom right, ringed in the colour behind it */
+.kc-face i { width: 13px; height: 13px; box-sizing: content-box; right: -1px; bottom: -1px; background: #22c55e; border: 2.5px solid #000; }
+.kchat aside .kc-face i { border-color: #0f0f11; }
+.kchat .kc-rows button.active .kc-face i { border-color: var(--card); }
+.kchat small.on { color: #22c55e; }
+.kc-now { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #22c55e; vertical-align: 1px; }
+
+/* Read rows are quiet; unread rows are bold and white */
+.kchat .kc-rows .kc-who strong { font-weight: 500; color: #d4d4d8; }
+.kchat .kc-rows .unread .kc-who strong { font-weight: 800; color: #fff; }
+.kchat .kc-rows .unread .kc-who small { font-weight: 800; color: #fff; }
+.kchat .kc-rows .unread .kc-meta small { color: #fff; }
+.kc-new { display: flex; align-items: center; gap: 7px; }
+.kc-new i { width: 9px; height: 9px; border-radius: 50%; background: #3797f0; }

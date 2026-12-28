@@ -95,7 +95,16 @@ export function AutoplayVideo({ src, className, controls = true, preload = 'none
     
     video.addEventListener('error', handleError)
     const stopObserving = observeVideo(video)
+    // Start buffering shortly before the video scrolls into view.
+    const near = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      near.disconnect()
+      const saver = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData
+      if (!saver && video.readyState === 0) { video.preload = 'auto'; video.load() }
+    }, { rootMargin: '500px 0px' })
+    near.observe(video)
     return () => {
+      near.disconnect()
       video.removeEventListener('error', handleError)
       stopObserving()
     }

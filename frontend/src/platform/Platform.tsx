@@ -3,7 +3,7 @@ import { usePresence } from './presence'
 import { lazy, Suspense } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { Bell, ChevronRight, Home, MessageCircle, Plus, Search, Settings as Gear, Sparkles, User } from 'lucide-react'
+import { ChevronRight, Heart, Home, MessageCircle, Plus, Search, Settings as Gear, Sparkles, User } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { avatarOf, type Profile } from './data'
@@ -14,6 +14,8 @@ import { go, href, useRoute } from './route'
 import { SearchBox, SearchPage } from './Search'
 import { Onboarding } from './Onboarding'
 import { HeaderMenu } from './HeaderMenu'
+import { useUnreadTotal } from './unread'
+import { useActivityBadge } from './activity'
 import './platform.css'
 
 const ChatPage = lazy(() => import('./ChatPage').then((m) => ({ default: m.ChatPage })))
@@ -25,6 +27,7 @@ const CreatePost = lazy(() => import('./CreatePost').then((m) => ({ default: m.C
 const NAV = [
   { name: 'Home', page: 'home', icon: Home },
   { name: 'Chat', page: 'chat', icon: MessageCircle, hasPreview: true },
+  { name: 'Notifications', page: 'notifications', icon: Heart },
   { name: 'Post', page: 'create', icon: Plus },
   { name: 'Spotlight', page: 'spotlight', icon: Sparkles },
   { name: 'Profile', page: 'profile', icon: User },
@@ -36,31 +39,20 @@ export function Platform({ session }: { session: Session }) {
   const toast = useToast()
   const { route, base } = useRoute()
   usePresence(me)
+  const unreadChats = useUnreadTotal(me)
   const [profile, setProfile] = useState<Profile | null>(null)
-  const [unreadCount, setUnreadCount] = useState(0)
+  const unreadActivity = useActivityBadge(me)
+  const badges: Record<string, { count: number; what: string }> = {
+    chat: { count: unreadChats, what: 'messages' },
+    notifications: { count: unreadActivity, what: 'notifications' },
+  }
 
   const loadProfile = useCallback(async () => {
     const { data } = await supabase.from('profiles').select('*').eq('id', me).maybeSingle()
     setProfile(data)
   }, [me])
 
-  const loadUnreadCount = useCallback(async () => {
-    const { count } = await supabase
-      .from('notifications')
-      .select('*', { count: 'exact', head: true })
-      .eq('recipient_id', me)
-      .eq('read', false)
-    setUnreadCount(count || 0)
-  }, [me])
-
-  useEffect(() => {
-    loadProfile()
-    loadUnreadCount()
-    const channel = supabase.channel('unread-count')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `recipient_id=eq.${me}` }, loadUnreadCount)
-      .subscribe()
-    return () => { supabase.removeChannel(channel) }
-  }, [loadProfile, loadUnreadCount, me])
+  useEffect(() => { loadProfile() }, [loadProfile])
   useEffect(() => { window.scrollTo(0, 0) }, [base.page, base.arg])
 
   const logout = async () => {
@@ -76,9 +68,9 @@ export function Platform({ session }: { session: Session }) {
         <div className="topbar-search">{base.page !== 'search' && <SearchBox />}</div>
         <div className="header-actions">
           <button className="icon-button search-toggle" aria-label="Search" onClick={() => go('search')}><Search size={21} /></button>
-          <button className="icon-button" aria-label="Notifications" onClick={() => go('notifications')}>
-            <Bell size={21} />
-            {unreadCount > 0 && <i className="dot">{unreadCount > 9 ? '9+' : unreadCount}</i>}
+          <button className="icon-button header-activity" aria-label={unreadActivity ? `Notifications, ${unreadActivity} unread` : 'Notifications'} onClick={() => go('notifications')}>
+            <Heart size={21} />
+            {unreadActivity > 0 && <b className="nav-badge" aria-hidden="true">{unreadActivity > 99 ? '99+' : unreadActivity}</b>}
           </button>
           <a href={href('profile')} aria-label="Your profile"><img src={avatarOf(profile)} alt="" /></a>
           <span className="header-install"><InstallButton /></span>
@@ -91,17 +83,11 @@ export function Platform({ session }: { session: Session }) {
           {NAV.map(({ name, page, icon: Icon, hasPreview }) => (
             <div key={page} className={`nav-${page} ${hasPreview ? 'sidebar-chat-wrap' : ''}`}>
               <button className={base.page === page ? 'active' : ''} title={name} aria-current={base.page === page ? 'page' : undefined} onClick={() => go(page)}>
-                <Icon size={23} /><span>{name}</span>
+                {badges[page] ? <i className="nav-icon"><Icon size={23} />{badges[page].count > 0 && <b className="nav-badge" aria-label={`${badges[page].count} unread ${badges[page].what}`}>{badges[page].count > 99 ? '99+' : badges[page].count}</b>}</i> : <Icon size={23} />}<span>{name}</span>
               </button>
             </div>
           ))}
         </nav>
-        <div className="sidebar-notice">
-          <button className={base.page === 'notifications' ? 'active' : ''} aria-label="Notifications" title="Notifications" onClick={() => go('notifications')}>
-            <Bell size={23} /><span>Notifications</span>
-            {unreadCount > 0 && <i className="dot" />}
-          </button>
-        </div>
         <div className="sidebar-bottom">
           <div className="earn-card">
             <Sparkles size={22} />
@@ -118,14 +104,14 @@ export function Platform({ session }: { session: Session }) {
           : base.page === 'create' ? <CreatePost key={base.arg} me={me} initial={base.arg} />
           : base.page === 'chat' ? <ChatPage me={me} open={base.arg} />
           : base.page === 'spotlight' ? <Spotlight me={me} />
-          : base.page === 'notifications' ? <NotificationsPage me={me} />
+          : base.page === 'notifications' ? <NotificationsPage me={me} active={route.page !== 'p'} />
           : base.page === 'profile' ? <ProfilePage key={`me-${base.arg}`} me={me} initialTab={base.arg || 'Posts'} onChanged={loadProfile} />
           : base.page === 'settings' ? <Settings me={me} email={session.user.email ?? ''} profile={profile} onChanged={loadProfile} />
           : base.page === 'u' ? <ProfilePage key={base.arg} me={me} username={base.arg} onChanged={loadProfile} />
           : <HomeFeed me={me} profile={profile} />}
         </Suspense>
       </main>
-      {route.page === 'p' && <PostModal key={route.arg} id={route.arg} me={me} />}
+      {route.page === 'p' && <PostModal key={route.arg} id={route.arg.split('~')[0]} focus={route.arg.split('~')[1]} me={me} />}
     </div>
   )
 }

@@ -10,7 +10,7 @@ import { PostAudio } from './PostAudio'
 import { closePost } from './route'
 import { Empty } from './ui'
 
-export function PostModal({ id, me }: { id: string; me: string }) {
+export function PostModal({ id, me, focus }: { id: string; me: string; focus?: string }) {
   const [post, setPost] = useState<Post | null>()
 
   const load = useCallback(async () => {
@@ -52,14 +52,14 @@ export function PostModal({ id, me }: { id: string; me: string }) {
       {!post ? (
         <div className="modal-card single">{post === null ? <Empty title="Post not found" text="It may have been deleted." /> : <p className="muted">Loading post…</p>}</div>
       ) : (
-        <div className={`modal-card ${kind === 'none' ? 'single' : ''}`} key={post.id}>
+        <div className={`modal-card ${kind === 'none' ? 'single' : ''} ${focus ? 'to-comment' : ''}`} key={post.id}>
           {kind !== 'none' && <div className="modal-media"><PostMedia post={post} inModal /></div>}
           <div className="modal-side">
             <PostHeader post={post} me={me} onDeleted={closePost} />
             {post.caption && <p className="post-caption">{post.caption}</p>}
             <PostAudio post={post} />
             <PostActions post={post} me={me} onComment={() => document.querySelector<HTMLInputElement>('.modal .comment-compose input')?.focus()} />
-            <Comments post={post} me={me} />
+            <Comments post={post} me={me} focus={focus} />
           </div>
         </div>
       )}

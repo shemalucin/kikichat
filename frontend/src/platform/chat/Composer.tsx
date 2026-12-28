@@ -4,7 +4,7 @@ import { EmojiField } from '../../emoji/EmojiField'
 import { useToast } from '../../components/toast-context'
 import { seconds } from './format'
 
-const ACCEPT = 'image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv'
+const ACCEPT = 'image/*,.heic,.heif,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv'
 
 function Thumb({ file, remove }: { file: File; remove: () => void }) {
   const url = useMemo(() => URL.createObjectURL(file), [file])
@@ -48,7 +48,9 @@ export function Composer({ text, setText, files, addFiles, removeFile, editing, 
   const record = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      const rec = new MediaRecorder(stream), parts: Blob[] = []
+      // AAC in MP4 plays on every phone, including iPhones; other formats are the fallback.
+      const mimeType = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus'].find((type) => MediaRecorder.isTypeSupported(type))
+      const rec = new MediaRecorder(stream, mimeType ? { mimeType } : undefined), parts: Blob[] = []
       rec.ondataavailable = (e) => parts.push(e.data)
       rec.onstop = () => {
         stream.getTracks().forEach((t) => t.stop())
@@ -67,16 +69,17 @@ export function Composer({ text, setText, files, addFiles, removeFile, editing, 
       <button type="button" className="kc-send" aria-label="Send voice message" onClick={() => finish(true)}><Send size={18} /></button>
     </div> : <div className="kc-line">
       {!editing && <label className="kc-attach" title="Attach photos, videos or files"><Paperclip size={20} /><input type="file" multiple accept={ACCEPT} aria-label="Attach files" onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = '' }} /></label>}
-      <EmojiField grow><textarea ref={box} rows={1} aria-label="Message" placeholder={files.length ? 'Add a caption' : 'Message'} maxLength={4000} value={text}
+      <div className="kc-input">
+        <EmojiField grow><textarea ref={box} rows={1} aria-label="Message" placeholder={files.length ? 'Add a caption' : 'Message'} maxLength={4000} value={text}
         onChange={(e) => setText(e.target.value)}
         onPaste={(e) => { const pasted = [...e.clipboardData.files]; if (pasted.length && !editing) { e.preventDefault(); addFiles(pasted) } }}
         onKeyDown={(e) => {
           // On touch keyboards Enter makes a new line; the button sends.
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !window.matchMedia('(pointer: coarse)').matches) { e.preventDefault(); send() }
         }} /></EmojiField>
-      {ready || editing
-        ? <button type="button" className="kc-send" aria-label={editing ? 'Save edit' : 'Send'} disabled={!ready} onClick={send}><Send size={18} /></button>
-        : <button type="button" className="kc-send" aria-label="Record voice message" onClick={() => void record()}><Mic size={19} /></button>}
+        <button type="button" className="kc-send" aria-label={editing ? 'Save edit' : 'Send'} title={editing ? 'Save edit' : 'Send'} disabled={!ready} onClick={send}><Send size={18} /></button>
+      </div>
+      {!ready && !editing && <button type="button" className="kc-mic" aria-label="Record voice message" onClick={() => void record()}><Mic size={20} /></button>}
     </div>}
   </footer>
 }

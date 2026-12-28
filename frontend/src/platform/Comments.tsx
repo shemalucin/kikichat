@@ -9,7 +9,7 @@ import { href } from './route'
 type Reply = { id: string; comment_id: string; body: string; created_at: string; profiles: Profile }
 type Comment = Omit<Reply, 'comment_id'> & { comment_likes: { user_id: string }[] }
 
-export function Comments({ post, me, autoFocus }: { post: Post; me: string; autoFocus?: boolean }) {
+export function Comments({ post, me, autoFocus, focus }: { post: Post; me: string; autoFocus?: boolean; focus?: string }) {
   const toast = useToast()
   const [comments, setComments] = useState<Comment[]>([])
   const [replies, setReplies] = useState<Reply[]>([])
@@ -18,6 +18,7 @@ export function Comments({ post, me, autoFocus }: { post: Post; me: string; auto
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  const list = useRef<HTMLDivElement>(null)
 
   const load = useCallback(async () => {
     const [first, second] = await Promise.all([
@@ -30,6 +31,13 @@ export function Comments({ post, me, autoFocus }: { post: Post; me: string; auto
     setLoading(false)
   }, [post.id, toast])
   useEffect(() => { load() }, [load])
+
+  // Opened from a notification: bring that comment into view, once.
+  useEffect(() => {
+    const box = list.current
+    const found = focus && !loading ? box?.querySelector(`[data-comment="${CSS.escape(focus)}"]`) : null
+    if (box && found) box.scrollTop += found.getBoundingClientRect().top - box.getBoundingClientRect().top - 24
+  }, [focus, loading])
 
   const publish = async (event: FormEvent) => {
     event.preventDefault()
@@ -64,14 +72,14 @@ export function Comments({ post, me, autoFocus }: { post: Post; me: string; auto
 
   return (
     <div className="comments">
-      <div className="comment-list">
+      <div className="comment-list" ref={list}>
         {loading ? <p className="muted">Loading comments…</p>
           : comments.length === 0 ? <p className="muted">No comments yet. Start the conversation.</p>
           : comments.map((comment) => {
             const liked = comment.comment_likes.some((like) => like.user_id === me)
             return (
               <div key={comment.id}>
-                <div className="comment-row">{line(comment)}</div>
+                <div className={`comment-row ${comment.id === focus ? 'focused' : ''}`} data-comment={comment.id}>{line(comment)}</div>
                 <div className="comment-meta">
                   <span>{timeAgo(comment.created_at)}</span>
                   <button className={liked ? 'liked' : ''} aria-pressed={liked} onClick={() => toggleLike(comment)}>
@@ -80,7 +88,7 @@ export function Comments({ post, me, autoFocus }: { post: Post; me: string; auto
                   <button onClick={() => { setReplyTo(comment); input.current?.focus() }}>Reply</button>
                 </div>
                 {replies.filter((reply) => reply.comment_id === comment.id).map((reply) => (
-                  <div className="comment-row reply" key={reply.id}>{line(reply)}</div>
+                  <div className={`comment-row reply ${reply.id === focus ? 'focused' : ''}`} key={reply.id} data-comment={reply.id}>{line(reply)}</div>
                 ))}
               </div>
             )

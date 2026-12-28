@@ -1,3 +1,4 @@
+import { fastStart } from '../lib/media'
 import { EmojiField } from '../emoji/EmojiField'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Image as ImageIcon, Link2, Plus, Upload, Video, X } from 'lucide-react'
@@ -107,7 +108,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
   }
 
   const upload = async (path: string, body: Blob) => {
-    const { error } = await supabase.storage.from('post-media').upload(path, body, { upsert: false, contentType: body.type })
+    const { error } = await supabase.storage.from('post-media').upload(path, body, { upsert: false, contentType: body.type, cacheControl: '31536000' })
     if (error) throw error
     return supabase.storage.from('post-media').getPublicUrl(path).data.publicUrl
   }
@@ -126,7 +127,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
         if (picked.length > 1) setProgress(`Uploading ${i + 1} of ${picked.length}…`)
         const name = `${me}/${crypto.randomUUID()}`
         const path = `${name}.${file.name.split('.').pop() || (tab === 'video' ? 'mp4' : 'jpg')}`
-        urls.push(await upload(path, file))
+        urls.push(await upload(path, tab === 'video' ? await fastStart(file) : file))
         uploaded.push(path)
         if (tab === 'video') {
           const frame = await videoThumbnail(file)

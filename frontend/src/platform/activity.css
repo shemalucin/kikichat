@@ -1,0 +1,45 @@
+.nt { max-width: 600px; margin: 0 auto; padding: 24px 0 64px; }
+.nt h1 { margin: 0 0 8px; padding: 0 16px; font-size: 24px; }
+.nt h2 { margin: 0; padding: 16px 16px 8px; font-size: 16px; font-weight: 800; }
+.nt section + section { border-top: 1px solid var(--stroke); margin-top: 8px; }
+.nt ul { margin: 0; padding: 0; list-style: none; }
+.nt-row { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #000; transition: background-color .9s ease; }
+.nt-row.lit { background: #1a1a1a; }
+.nt-row:hover { background: #121212; transition-duration: .15s; }
+.nt-cover { position: absolute; inset: 0; }
+.platform .nt-cover:focus-visible { outline-offset: -2px; }
+
+.platform .nt-avatar { position: relative; flex: none; width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border-radius: 50%; cursor: pointer; }
+.nt-avatar img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+.platform .nt-avatar.ring { background: linear-gradient(45deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5); }
+.platform .nt-avatar.ring.seen { background: #3a3a3a; }
+.nt-avatar.ring img { width: 40px; height: 40px; box-sizing: content-box; border: 2px solid #000; }
+
+.nt-row p { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.platform .nt-name { position: relative; font-weight: 800; }
+.nt-row em { color: #cfcfd4; }
+.nt-row time { color: var(--dim); white-space: nowrap; }
+
+.nt-thumb { pointer-events: none; position: relative; flex: none; width: 44px; height: 44px; display: grid; place-items: center; overflow: hidden; border-radius: 4px; background: #1a1a1a; }
+.nt-thumb img, .nt-thumb video { width: 100%; height: 100%; object-fit: cover; }
+.nt-thumb > span { padding: 3px; overflow: hidden; max-height: 100%; font-size: 8px; line-height: 1.25; color: #cfcfd4; }
+.nt-thumb .nt-play { position: absolute; right: 3px; bottom: 3px; color: #fff; filter: drop-shadow(0 1px 3px #000); }
+
+.platform .follow-button.nt-follow { position: relative; min-width: 104px; background: #0095f6; color: #fff; font-size: 13px; cursor: pointer; }
+.platform .follow-button.nt-follow.following { background: #363636; }
+
+.platform .nt-remove { position: relative; flex: none; width: 24px; height: 32px; display: grid; place-items: center; margin-right: -8px; padding: 0; color: var(--dim); cursor: pointer; opacity: 0; }
+.nt-row:hover .nt-remove, .platform .nt-remove:focus-visible { opacity: 1; }
+@media (hover: none) { .platform .nt-remove { opacity: .55; } }
+
+.nt-note { padding: 0 16px; color: var(--dim); }
+.platform .nt-note button { color: #0095f6; font-weight: 700; cursor: pointer; }
+.nt-empty { display: grid; justify-items: center; gap: 12px; padding: 64px 24px; text-align: center; color: var(--dim); }
+.platform .nt-more { display: block; margin: 16px auto 0; padding: 10px 16px; color: #0095f6; font-weight: 700; cursor: pointer; }
+
+@media (max-width: 760px) {
+  .nt { padding-top: 12px; }
+  .nt-row { gap: 10px; padding-inline: 12px; }
+  .nt h1, .nt h2 { padding-inline: 12px; }
+  .platform .follow-button.nt-follow { min-width: 92px; padding: 0 8px; }
+}

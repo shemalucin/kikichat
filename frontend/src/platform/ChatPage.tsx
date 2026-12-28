@@ -1,14 +1,17 @@
 import { EmojiField } from '../emoji/EmojiField'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowLeft, Check, CheckCheck, Clock, Copy, Images, MessageCircle, MoreHorizontal, Pencil, Reply, Search, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, Check, CheckCheck, Clock, Copy, Images, MessageCircle, MoreHorizontal, MoreVertical, Palette, Pencil, Reply, Search, Trash2, X } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
-import { avatarOf, nameOf, notifyChange, onChange, timeAgo } from './data'
+import { avatarOf, nameOf, notifyChange, onChange } from './data'
 import type { Message, Profile } from './chatTypes'
-import { useOnlineIds } from './presence'
-import { clock, dayLabel, preview } from './chat/format'
+import { leftAt, useOnlineIds } from './presence'
+import { setOpenChat } from './unread'
+import { activeAgo, clock, dayLabel, listPreview, preview, shortAgo } from './chat/format'
 import { MessageMedia } from './chat/MessageMedia'
 import { Composer } from './chat/Composer'
+import { useWallpaper, WallpaperPicker } from './chat/wallpapers'
+import { prepareUpload } from '../lib/media'
 import './chat.css'
 
 type Person = Profile & { last_seen_at?: string | null }
@@ -42,6 +45,9 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   const [confirm, setConfirm] = useState('')
   const [shared, setShared] = useState<Message[] | null>(null)
   const [dropping, setDropping] = useState(false)
+  const wallpaper = useWallpaper(me, peer)
+  const [menu, setMenu] = useState(false)
+  const [picking, setPicking] = useState(false)
   const room = useRef<ReturnType<typeof supabase.channel> | null>(null)
   const list = useRef<HTMLDivElement>(null)
   const bottom = useRef(true)
@@ -49,6 +55,13 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   const typed = useRef(0)
   const size = useRef(40)
   const reload = useRef<() => void>(() => {})
+  const idle = useRef(0)
+  const stopTyping = useCallback(() => {
+    window.clearTimeout(idle.current)
+    if (!typed.current) return
+    typed.current = 0
+    void room.current?.send({ type: 'broadcast', event: 'stop_typing', payload: { from: me } })
+  }, [me])
   const creating = useRef(new Map<string, Promise<string>>())
 
   const loadList = useCallback(async () => {
@@ -78,7 +91,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
     for (const table of ['messages', 'conversations', 'follows']) ch.on('postgres_changes', { event: '*', schema: 'public', table }, soon)
     ch.subscribe()
     const off = onChange(soon)
-    const timer = window.setInterval(soon, 60000)
+    const timer = window.setInterval(soon, 10000)
     return () => { off(); window.clearTimeout(wait); window.clearInterval(timer); void supabase.removeChannel(ch) }
   }, [loadList])
 
@@ -88,6 +101,11 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   const person = current?.person ?? (stranger?.id === peer ? stranger : null)
 
   useEffect(() => { setPeer(open ?? '') }, [open])
+  // Opening a chat clears its badge at once; the database is updated when its messages load.
+  useEffect(() => { setOpenChat(peer); return () => setOpenChat('') }, [peer])
+  // Keeps "Active 5m ago" and the list times current.
+  const [, tick] = useState(0)
+  useEffect(() => { const timer = window.setInterval(() => tick((n) => n + 1), 30000); return () => window.clearInterval(timer) }, [])
   useEffect(() => {
     setMessages([]); setReactions([]); setText(''); setReply(null); setEdit(null); setActive(''); setTyping(false); setLimit(40); size.current = 40
     setFiles([]); setShared(null); setAway(false)
@@ -115,28 +133,34 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
       const r = await supabase.from('message_reactions').select('message_id,user_id,emoji').in('message_id', next.map((m) => m.id))
       if (live && r.data) setReactions(r.data)
       if (document.visibilityState === 'visible' && next.some((m) => m.sender_id !== me && !(m as Message & { opened_at?: string }).opened_at)) {
-        await supabase.rpc('mark_messages', { c: conv, seen: true }); void loadList()
+        await supabase.rpc('mark_messages', { c: conv, seen: true }); notifyChange()
       }
     }
     reload.current = () => void load()
     const changes = supabase.channel(`thread-db-${crypto.randomUUID()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: `conversation_id=eq.${conv}` }, ({ eventType, new: row }) => {
         // Paint the new row at once, then reconcile.
-        if (eventType === 'INSERT') { setMessages((all) => all.some((m) => m.id === row.id) ? all : [...all, row as Message]); setTyping(false) }
+        if (eventType === 'INSERT') { setMessages((all) => all.some((m) => m.id === row.id) ? all : [...all, row as Message]); if (row.sender_id !== me) setTyping(false) }
         void load()
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reactions', filter: `conversation_id=eq.${conv}` }, () => void load())
       .subscribe()
     const ch = supabase.channel(`thread-${conv}`)
       .on('broadcast', { event: 'react' }, () => void load())
-      .on('broadcast', { event: 'typing' }, () => { setTyping(true); window.clearTimeout(timer); timer = window.setTimeout(() => setTyping(false), 3000) })
+      .on('broadcast', { event: 'typing' }, ({ payload }) => {
+        if (payload?.from === me) return
+        setTyping(true); window.clearTimeout(timer); timer = window.setTimeout(() => setTyping(false), 3000)
+      })
+      .on('broadcast', { event: 'stop_typing' }, ({ payload }) => { if (payload?.from !== me) setTyping(false) })
       .subscribe()
     room.current = ch
     void load()
+    // Keeps messages arriving even when the live connection is blocked or drops.
+    const poll = window.setInterval(() => { if (!document.hidden) void load() }, 6000)
     const visible = () => void load()
     document.addEventListener('visibilitychange', visible)
-    return () => { live = false; room.current = null; window.clearTimeout(timer); document.removeEventListener('visibilitychange', visible); void supabase.removeChannel(ch); void supabase.removeChannel(changes) }
-  }, [conv, me, loadList])
+    return () => { live = false; stopTyping(); window.clearInterval(poll); room.current = null; window.clearTimeout(timer); document.removeEventListener('visibilitychange', visible); void supabase.removeChannel(ch); void supabase.removeChannel(changes) }
+  }, [conv, me, loadList, stopTyping])
   useEffect(() => { if (limit > 40) reload.current() }, [limit])
 
   const shown: Local[] = [...messages.map((m) => ({ ...m, peer })), ...pending.filter((p) => p.peer === peer && !messages.some((m) => m.id === p.id))]
@@ -175,25 +199,30 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
     try {
       const id = await ensure(m.peer, known)
       let path: string | null = null
-      if (m.file) {
-        path = `${id}/${me}/${m.id}-${m.file.name.replace(/[^\w.-]/g, '_')}`
-        const up = await supabase.storage.from('chat-attachments').upload(path, m.file, { contentType: m.file.type, upsert: false })
+      const file = m.file && await prepareUpload(m.file)
+      if (file) {
+        if (file.size > 26214400) throw new Error('Files must be 25 MB or smaller.')
+        path = `${id}/${me}/${m.id}-${file.name.replace(/[^\w.-]/g, '_')}`
+        const up = await supabase.storage.from('chat-attachments').upload(path, file, { contentType: file.type, cacheControl: '31536000', upsert: false })
         if (up.error && !/exists/i.test(up.error.message)) throw up.error
       }
       const { error } = await supabase.from('messages').insert({ id: m.id, conversation_id: id, sender_id: me, content: m.content, reply_to_id: m.reply_to_id,
-        message_type: m.message_type, media_url: path, attachment_name: m.file?.name ?? null, mime_type: m.file?.type ?? null, file_size: m.file?.size ?? null })
+        message_type: m.message_type, media_url: path, attachment_name: file?.name ?? null, mime_type: file?.type ?? null, file_size: file?.size ?? null })
       if (error && error.code !== '23505') throw error
+      // Do not rely on the live connection to confirm the message: read it back.
+      reload.current()
       void loadList()
-    } catch {
+    } catch (error) {
       setPending((all) => all.map((p) => p.id === m.id ? { ...p, failed: true } : p))
-      toast('error', 'Message not sent. Tap it to retry.')
+      const reason = (error as { message?: string })?.message
+      toast('error', `Message not sent${reason ? `: ${reason}` : ''}. Tap it to retry.`)
     }
   }
 
   const post = (content: string, file?: File, replyTo = reply?.id ?? null) => {
     if (!allowed) return
     if (file && file.size > 26214400) return toast('error', 'Files must be 25 MB or smaller.')
-    const kind = !file ? 'text' : file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : file.type.startsWith('audio/') ? 'voice' : 'file'
+    const kind = !file ? 'text' : file.type.startsWith('image/') || /\.hei[cf]$/i.test(file.name) ? 'image' : file.type.startsWith('video/') ? 'video' : file.type.startsWith('audio/') ? 'voice' : 'file'
     const now = new Date().toISOString()
     const m: Local = { id: crypto.randomUUID(), peer, file, conversation_id: conv ?? '', sender_id: me, content, message_type: kind, media_url: null,
       reply_to_id: replyTo, is_edited: false, is_deleted: false, created_at: now, updated_at: now, read_at: null, delivered_at: null }
@@ -213,6 +242,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   const submit = async () => {
     const content = text.trim()
     if (!allowed || (!content && !files.length)) return
+    stopTyping()
     if (!edit) {
       setText(''); setFiles([])
       if (!files.length) return post(content)
@@ -246,9 +276,12 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
 
   const type = (value: string) => {
     setText(value)
-    if (Date.now() - typed.current < 2000) return
+    window.clearTimeout(idle.current)
+    if (!value.trim()) return stopTyping()
+    idle.current = window.setTimeout(stopTyping, 1500)
+    if (Date.now() - typed.current < 1000) return
     typed.current = Date.now()
-    void room.current?.send({ type: 'broadcast', event: 'typing', payload: {} })
+    void room.current?.send({ type: 'broadcast', event: 'typing', payload: { from: me } })
   }
 
   const follow = async () => {
@@ -272,9 +305,11 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   const toEnd = () => list.current?.scrollTo({ top: list.current.scrollHeight, behavior: 'smooth' })
 
   const q = query.trim().toLowerCase().replace(/^@/, '')
-  const visible = (rows ?? []).filter((r) => (!unreadOnly || r.unread > 0) && `${r.person.full_name} ${r.person.username}`.toLowerCase().includes(q))
-  const live = (rows ?? []).filter((r) => r.followed && online.has(r.person.id))
-  const totalUnread = (rows ?? []).reduce((n, r) => n + r.unread, 0)
+  const visible = (rows ?? []).filter((r) => (!unreadOnly || unreadOf(r) > 0) && `${r.person.full_name} ${r.person.username}`.toLowerCase().includes(q))
+  const live = (rows ?? []).filter((r) => online.has(r.person.id))
+  const unreadOf = (r: Row) => r.person.id === peer ? 0 : r.unread
+  const totalUnread = (rows ?? []).reduce((n, r) => n + unreadOf(r), 0)
+  const lastActive = (p: Person) => Math.max(p.last_seen_at ? Date.parse(p.last_seen_at) : 0, leftAt.get(p.id) ?? 0)
   const face = (p: Person) => <span className="kc-face"><img src={avatarOf(p)} alt="" />{online.has(p.id) && <i title="Online" />}</span>
 
   return (
@@ -291,10 +326,10 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
           {!rows && [0, 1, 2, 3].map((i) => <div className="kc-ghost" key={i} />)}
           {rows && !visible.length && <p>{q ? 'No matches.' : unreadOnly ? 'You’re all caught up.' : 'Follow someone to start chatting.'}</p>}
           {visible.map((r) => (
-            <button key={r.person.id} className={`${r.person.id === peer ? 'active' : ''} ${r.unread ? 'unread' : ''}`} onClick={() => setPeer(r.person.id)}>
+            <button key={r.person.id} className={`${r.person.id === peer ? 'active' : ''} ${unreadOf(r) ? 'unread' : ''}`} onClick={() => setPeer(r.person.id)}>
               {face(r.person)}
-              <span className="kc-who"><strong>{nameOf(r.person)}</strong><small>{r.last?.sender_id === me && !r.last.is_deleted ? 'You: ' : ''}{preview(r.last)}</small></span>
-              <span className="kc-meta">{r.at && <small>{timeAgo(r.at)}</small>}{r.unread > 0 && <b>{r.unread > 99 ? '99+' : r.unread}</b>}</span>
+              <span className="kc-who"><strong>{nameOf(r.person)}</strong><small>{r.last?.sender_id === me && !r.last.is_deleted ? 'You: ' : ''}{listPreview(r.last)}</small></span>
+              <span className="kc-meta">{r.at && <small>{shortAgo(r.at)}</small>}{unreadOf(r) > 0 && <span className="kc-new"><b>{unreadOf(r) > 99 ? '99+' : unreadOf(r)}</b><i aria-label="Unread" /></span>}</span>
             </button>
           ))}
         </div>
@@ -308,13 +343,18 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
             <button className="kc-back" aria-label="Back to chats" onClick={() => setPeer('')}><ArrowLeft size={20} /></button>
             {face(person)}
             <span className="kc-who"><strong>{nameOf(person)}</strong>
-              <small className={online.has(person.id) ? 'on' : ''}>{typing ? 'typing…' : online.has(person.id) ? 'Online' : person.last_seen_at ? `Last seen ${new Date(person.last_seen_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : `@${person.username}`}</small></span>
+              <small className={typing || online.has(person.id) ? 'on' : ''}>{typing ? 'Typing…' : online.has(person.id) ? <><i className="kc-now" />Active now</> : lastActive(person) ? activeAgo(lastActive(person)) : `@${person.username}`}</small></span>
             <button aria-label="Shared media" title="Shared media" aria-pressed={Boolean(shared)} onClick={() => void showShared()}><Images size={20} /></button>
+            <div className="kc-menu" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false) }}>
+              <button aria-label="Chat settings" aria-expanded={menu} onClick={(e) => { e.currentTarget.focus(); setMenu(!menu) }}><MoreVertical size={20} /></button>
+              {menu && <div><button onClick={() => { setMenu(false); setPicking(true) }}><Palette size={18} /> Chat Theme / Wallpaper</button></div>}
+            </div>
+            {picking && <WallpaperPicker current={wallpaper.current} onApply={(id, all) => void wallpaper.apply(id, all)} onClose={() => setPicking(false)} />}
           </header>
           {shared ? <div className="kc-shared">
             {!shared.length && <p>Photos, videos and files you share will appear here.</p>}
             {shared.map((m) => <div key={m.id}><MessageMedia m={m} /><small>{dayLabel(m.created_at)}</small></div>)}
-          </div> : <div className="kc-thread" ref={list} onScroll={onScroll} onKeyDown={(e) => { if (e.key === 'Escape') setActive('') }}>
+          </div> : <div className={`kc-thread wp-${wallpaper.current}`} ref={list} onScroll={onScroll} onKeyDown={(e) => { if (e.key === 'Escape') setActive('') }}>
             {!shown.length && allowed && <div className="kc-welcome">{face(person)}<p>{current?.followed ? `You follow @${person.username}. ` : ''}Say hello to start the conversation.</p>
               {['👋', 'Hey! How are you?', 'Hi, nice to connect!'].map((g) => <button key={g} onClick={() => post(g)}>{g}</button>)}</div>}
             {shown.map((m, i) => {

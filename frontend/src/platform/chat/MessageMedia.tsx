@@ -66,7 +66,7 @@ export function MessageMedia({ m, local }: { m: Message; local?: File }) {
   const kind = m.message_type === 'video' ? 'video' : 'image'
   return <>
     <button type="button" className="kc-media" aria-label={`Open ${name}`} onClick={(e) => { e.stopPropagation(); setOpen(true) }}>
-      {kind === 'image' ? <img src={url} alt={name} loading="lazy" /> : <><video src={url} preload="metadata" muted playsInline /><Play className="kc-media-play" size={34} fill="currentColor" /></>}
+      {kind === 'image' ? <img src={url} alt={name} loading="lazy" /> : <><video src={`${url}#t=0.1`} preload="metadata" muted playsInline /><Play className="kc-media-play" size={34} fill="currentColor" /></>}
     </button>
     {open && <Lightbox url={url} kind={kind} name={name} close={() => setOpen(false)} />}
   </>

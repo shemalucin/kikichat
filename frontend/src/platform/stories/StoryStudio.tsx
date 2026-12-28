@@ -1,3 +1,4 @@
+import { fastStart } from '../../lib/media'
 import { EmojiField } from '../../emoji/EmojiField'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -160,7 +161,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
     try {
       if (file) {
         path = `${me}/${crypto.randomUUID()}.${file.type.split('/')[1]}`
-        const up = await supabase.storage.from('stories-media').upload(path, file, { contentType: file.type })
+        const up = await supabase.storage.from('stories-media').upload(path, await fastStart(file), { contentType: file.type, cacheControl: '31536000' })
         if (up.error) { path = null; throw up.error }
       }
       const { error } = await supabase.from('stories').insert({ user_id: me, media_type: kind, media_url: path, background_style: style, music_data: music, sticker_data: stickers, audience })

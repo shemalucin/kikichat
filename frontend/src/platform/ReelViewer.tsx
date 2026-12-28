@@ -63,7 +63,7 @@ export function ReelViewer({ reels, start, me, close }: { reels: Reels; start: s
   return createPortal(
     <div className={`rv ${sheet ? 'chat' : ''}`} role="dialog" aria-modal="true" aria-label="Reels" onClick={(e) => { if ((e.target as Element).closest('a')) close() }}>
       <div className="rv-scroll" ref={box}>
-        {list.map((p, i) => <Slide key={p.id} post={p} me={me} active={p.id === active} near={Math.abs(i - index) <= 1} muted={muted} setMuted={setMuted}
+        {list.map((p, i) => <Slide key={p.id} post={p} me={me} active={p.id === active} near={Math.abs(i - index) <= 1} ahead={i === index + 1} muted={muted} setMuted={setMuted}
           next={() => go(1)} chat={sheet} comment={() => setSheet(true)} update={update} />)}
       </div>
       <button className="rv-close" aria-label="Close" onClick={close}><X /></button>
@@ -73,13 +73,14 @@ export function ReelViewer({ reels, start, me, close }: { reels: Reels; start: s
     </div>, document.body)
 }
 
-type SlideProps = { post: Post; me: string; active: boolean; near: boolean; muted: boolean; setMuted: (m: boolean) => void; next: () => void; chat: boolean; comment: () => void; update: Reels['update'] }
+type SlideProps = { post: Post; me: string; active: boolean; near: boolean; ahead: boolean; muted: boolean; setMuted: (m: boolean) => void; next: () => void; chat: boolean; comment: () => void; update: Reels['update'] }
 
-function Slide({ post, me, active, near, muted, setMuted, next, chat, comment, update }: SlideProps) {
+function Slide({ post, me, active, near, ahead, muted, setMuted, next, chat, comment, update }: SlideProps) {
   const toast = useToast()
   const media = mediaOf(post)
   const video = useRef<HTMLVideoElement>(null)
   const [paused, setPaused] = useState(false)
+  const [buffering, setBuffering] = useState(false)
   const liked = post.likes.some((l) => l.user_id === me)
 
   useEffect(() => {
@@ -116,11 +117,12 @@ function Slide({ post, me, active, near, muted, setMuted, next, chat, comment, u
   return (
     <section className="rv-slide" data-id={post.id}>
       <div className="rv-stage">
-        {near && media.kind === 'video' && <video ref={video} src={media.src} poster={media.poster ?? undefined} muted={muted} playsInline preload="auto" onEnded={(e) => { if (chat) void e.currentTarget.play(); else next() }}
+        {near && media.kind === 'video' && <video ref={video} src={media.src} poster={media.poster ?? undefined} muted={muted} playsInline preload={active || ahead ? 'auto' : 'metadata'} onWaiting={() => setBuffering(true)} onCanPlay={() => setBuffering(false)} onEnded={(e) => { if (chat) void e.currentTarget.play(); else next() }}
           onClick={(e) => { const v = e.currentTarget; if (v.paused) void v.play(); else v.pause() }}
-          onPlay={() => setPaused(false)} onPause={() => setPaused(active)} onPlaying={() => { if (active) recordView(post.id) }} />}
+          onPlay={() => setPaused(false)} onPause={() => setPaused(active)} onPlaying={() => { setBuffering(false); if (active) recordView(post.id) }} />}
         {active && media.kind === 'embed' && <iframe src={`${media.src}${muted ? '&mute=1&muted=1' : ''}`} title="Reel" allow="autoplay; encrypted-media; fullscreen" allowFullScreen />}
         {near && media.kind === 'video' && <ReelProgress videoRef={video} active={active} />}
+        {buffering && active && !paused && <span className="rv-buffer" role="status" aria-label="Loading video" />}
         {paused && active && <span className="sp-play"><Play fill="currentColor" /></span>}
         <div className="rv-side">
           <a href={href('u', post.profiles.username)} aria-label="Creator profile"><img src={avatarOf(post.profiles)} alt="" /></a>
