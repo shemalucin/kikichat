@@ -10,7 +10,8 @@ type PostRow = { id:string; user_id:string; caption?:string; media_type?:string;
 type RequestRow = { id:string; action:string; recommendation:string; priority:string; evidence:Record<string,unknown>; target_user_id:string; created_at:string; ticket_id?:string }
 type LogRow = { id:number; action:string; target?:string; created_at:string }
 type TicketRow = { id:string; category:string; subject:string; status:string; priority:string; contact_email?:string; created_at:string; details:Record<string,unknown> }
-type Tab = 'overview'|'users'|'content'|'requests'|'logs'|'announcements'|'tickets'
+type SettingRow = { key:string; value:boolean; description:string }
+type Tab = 'overview'|'users'|'content'|'requests'|'logs'|'announcements'|'tickets'|'settings'
 
 async function adminFetch<T>(path:string, init:RequestInit = {}):Promise<T> {
   const {data:{session}} = await supabase.auth.getSession()
@@ -29,6 +30,7 @@ export function AdminDashboard({ onWebsite }: { onWebsite:()=>void }) {
   const [requests,setRequests]=useState<RequestRow[]>([])
   const [logs,setLogs]=useState<LogRow[]>([])
   const [tickets,setTickets]=useState<TicketRow[]>([])
+  const [settings,setSettings]=useState<SettingRow[]>([])
   const [search,setSearch]=useState('')
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
@@ -43,6 +45,7 @@ export function AdminDashboard({ onWebsite }: { onWebsite:()=>void }) {
       if(tab==='requests') setRequests(await adminFetch<RequestRow[]>('/requests'))
       if(tab==='logs') setLogs(await adminFetch<LogRow[]>('/logs'))
       if(tab==='tickets') setTickets(await adminFetch<TicketRow[]>('/help-tickets'))
+      if(tab==='settings') setSettings(await adminFetch<SettingRow[]>('/settings'))
     } catch(e) { setError((e as Error).message) } finally { setBusy(false) }
   },[tab])
   useEffect(()=>{void load();if(tab!=='overview')return;const timer=window.setInterval(()=>void load(),30000);return()=>window.clearInterval(timer)},[load,tab])
@@ -61,6 +64,9 @@ export function AdminDashboard({ onWebsite }: { onWebsite:()=>void }) {
     if(!window.confirm('Permanently delete this post?'))return
     try {await adminFetch(`/posts/${id}`,{method:'DELETE'});await load()}catch(e){setError((e as Error).message)}
   }
+  const changeSetting=async(key:string,value:boolean)=>{
+    try { await adminFetch('/settings/'+key,{method:'PUT',body:JSON.stringify({value})}); setSettings(all=>all.map(s=>s.key===key?{...s,value}:s)); setError('Platform setting updated.') } catch(e) { setError((e as Error).message) }
+  }
   const publish=async(e:React.FormEvent)=>{
     e.preventDefault()
     try {await adminFetch('/announcements',{method:'POST',body:JSON.stringify({...announcement,is_published:true})});setAnnouncement({title:'',body:'',severity:'info'});setError('Announcement published.')}catch(e){setError((e as Error).message)}
@@ -68,7 +74,7 @@ export function AdminDashboard({ onWebsite }: { onWebsite:()=>void }) {
   const nav: {id:Tab;label:string;icon:typeof LayoutDashboard}[]=[
     {id:'overview',label:'Overview',icon:LayoutDashboard},{id:'users',label:'Users',icon:Users},
     {id:'content',label:'Content',icon:FileImage},{id:'requests',label:'AI Requests',icon:ShieldCheck},
-    {id:'logs',label:'Activity logs',icon:CircleAlert},{id:'tickets',label:'Help tickets',icon:UserRound},{id:'announcements',label:'Announcements',icon:Megaphone},
+    {id:'logs',label:'Activity logs',icon:CircleAlert},{id:'tickets',label:'Help tickets',icon:UserRound},{id:'announcements',label:'Announcements',icon:Megaphone},{id:'settings',label:'Site settings',icon:LayoutDashboard},
   ]
   return <div className="admin-shell">
     <aside className="admin-nav"><div className="admin-brand"><span className="admin-brand-mark">K</span><div><b>KikiChat</b><small>Administration</small></div></div>
@@ -83,6 +89,7 @@ export function AdminDashboard({ onWebsite }: { onWebsite:()=>void }) {
       {tab==='requests'&&<section className="admin-panel"><h2>Human approval required</h2>{requests.length===0&&<p className="admin-empty">No pending AI requests.</p>}{requests.map(r=><article className="admin-request" key={r.id}><div className="admin-request-top"><span className={r.priority==='high'?'status-bad':'status-good'}>{r.priority} priority</span><small>{new Date(r.created_at).toLocaleString()}</small></div><h3>{r.action.toUpperCase()} · {r.target_user_id}</h3><p>{r.recommendation}</p><details><summary>Review submitted evidence <ChevronDown size={15}/></summary><pre>{JSON.stringify(r.evidence,null,2)}</pre></details><div className="admin-actions"><button className="admin-primary" onClick={()=>void decide(r.id,'approve')}><Check size={15}/> Approve</button><button className="danger" onClick={()=>void decide(r.id,'reject')}><X size={15}/> Reject</button></div></article>)}</section>}
       {tab==='tickets'&&<section className="admin-panel"><h2>Help Center cases</h2>{tickets.length===0&&<p className="admin-empty">No support tickets yet.</p>}{tickets.map(t=><article className="admin-request" key={t.id}><div className="admin-request-top"><span className={t.priority==='urgent'?'status-bad':'status-good'}>{t.priority}</span><small>{new Date(t.created_at).toLocaleString()}</small></div><h3>{t.subject}</h3><p>{t.category.replaceAll('_',' ')} · {t.status}</p><small>{t.contact_email||'No contact email'}</small><details><summary>Case details <ChevronDown size={15}/></summary><pre>{JSON.stringify(t.details,null,2)}</pre></details></article>)}</section>}
       {tab==='logs'&&<section className="admin-panel"><h2>Recent administrator activity</h2>{logs.map(l=><div className="admin-log" key={l.id}><b>{l.action}</b><span>{l.target||'—'}</span><small>{new Date(l.created_at).toLocaleString()}</small></div>)}</section>}
+      {tab==='settings'&&<section className="admin-panel"><h2>Platform controls</h2><p>Changes are saved immediately and recorded in the administrator activity log.</p>{settings.map(s=><label className="admin-setting" key={s.key}><span><b>{s.key.replaceAll('_',' ')}</b><small>{s.description}</small></span><input type="checkbox" role="switch" checked={s.value===true} onChange={e=>void changeSetting(s.key,e.target.checked)}/></label>)}</section>}
       {tab==='announcements'&&<section className="admin-panel"><h2>Publish a platform announcement</h2><form className="admin-announcement" onSubmit={publish}><label>Title<input required minLength={3} maxLength={120} value={announcement.title} onChange={e=>setAnnouncement({...announcement,title:e.target.value})}/></label><label>Message<textarea required maxLength={4000} value={announcement.body} onChange={e=>setAnnouncement({...announcement,body:e.target.value})}/></label><label>Severity<select value={announcement.severity} onChange={e=>setAnnouncement({...announcement,severity:e.target.value})}><option value="info">Information</option><option value="success">Success</option><option value="warning">Warning</option><option value="critical">Critical</option></select></label><button className="admin-primary">Publish announcement</button></form></section>}
     </main>
   </div>
