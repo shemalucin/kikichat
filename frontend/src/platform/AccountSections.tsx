@@ -13,10 +13,12 @@ export function AccountSections({ section, me, email }: { section: string; me: s
   const [blocked, setBlocked] = useState<Profile[]>([])
   const [query, setQuery] = useState('')
   const [password, setPassword] = useState('')
+  const [noticePrefs,setNoticePrefs]=useState<Record<string,boolean>>({})
 
   useEffect(() => {
     supabase.from('user_settings').select('*').eq('user_id', me).maybeSingle()
       .then(({ data, error }) => { if (!error) setRow(data ?? {}) })
+    supabase.from('notification_preferences').select('*').eq('user_id',me).maybeSingle().then(({data})=>setNoticePrefs({likes:data?.likes??true,comments:data?.comments??true,follows:data?.follows??true,mentions:data?.mentions??true,stories:data?.stories??false,reels:data?.reels??true}))
     supabase.from('blocks').select('person:profiles!blocks_blocked_id_fkey(*)').eq('blocker_id', me)
       .then(({ data }) => setBlocked(((data ?? []) as unknown as { person: Profile }[]).map((b) => b.person)))
   }, [me])
@@ -67,9 +69,9 @@ export function AccountSections({ section, me, email }: { section: string; me: s
         {!blocked.length && <p className="muted">You haven’t blocked anyone. You can block people from their profile.</p>}
       </>}
       {section === 'Notifications' && <>
-        {toggle('notify_follows', 'New followers')}
-        {toggle('notify_likes', 'Likes')}
-        {toggle('notify_comments', 'Comments, replies and mentions')}
+        <p className="muted">Choose which social updates appear in your notification centre. Security and AI moderation warnings are always enabled.</p>
+        {([['follows','New followers'],['likes','Likes'],['comments','Comments and replies'],['mentions','Mentions'],['stories','New stories (off by default)'],['reels','New reels']] as const).map(([key,label])=><label className="setting-row" key={key}>{label}<input type="checkbox" role="switch" className="switch" checked={noticePrefs[key]??true} onChange={async(e)=>{const next={...noticePrefs,[key]:e.target.checked};setNoticePrefs(next);const {error}=await supabase.from('notification_preferences').upsert({user_id:me,...next});if(error){setNoticePrefs(noticePrefs);toast('error','Could not save notification preferences.')}else toast('success','Notification preferences saved.')}} /></label>)}
+        <div className="setting-row"><span>System & AI warnings</span><strong>Always on</strong></div>
       </>}
       {section === 'Delete account' && <>
         <p className="muted">This removes your profile, posts and messages permanently.</p>
