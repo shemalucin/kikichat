@@ -1,0 +1,93 @@
+import { Router, type RequestHandler } from 'express'
+import { ApiError } from '../lib/errors.js'
+import { admin } from '../lib/supabase.js'
+import { requireAuth, type AuthedRequest } from '../middleware/auth.js'
+
+export const adminRouter = Router()
+
+const isAdmin = async (id: string) => Boolean((await admin.from('admin_users').select('user_id').eq('user_id', id).maybeSingle()).data)
+const requireAdmin: RequestHandler = async (req, _res, next) =>
+  (await isAdmin((req as AuthedRequest).user.id)) ? next() : next(new ApiError(403, 'forbidden', 'Admins only.'))
+const check = <T extends { error: { message: string } | null }>(result: T) => {
+  if (result.error) throw new Error(result.error.message)
+  return result
+}
+const uuid = (value: unknown) => {
+  if (typeof value !== 'string' || !/^[0-9a-f-]{36}$/i.test(value)) throw new ApiError(400, 'bad_request', 'Invalid id.')
+  return value
+}
+const log = async (adminId: string, action: string, target: string) => check(await admin.from('admin_audit_log').insert({ admin_id: adminId, action, target }))
+const DURATION = { suspend: '720h', ban: '876000h', restore: 'none' } as const
+
+async function act(adminId: string, userId: string, action: string) {
+  if (action === 'verify') check(await admin.from('verified_badges').upsert({ user_id: userId, kind: 'verified' }))
+  else if (action in DURATION) {
+    if (await isAdmin(userId)) throw new ApiError(400, 'bad_request', 'Admin accounts cannot be suspended.')
+    check(await admin.auth.admin.updateUserById(userId, { ban_duration: DURATION[action as keyof typeof DURATION] }))
+  } else throw new ApiError(400, 'bad_request', 'Unknown action.')
+  await log(adminId, action, userId)
+}
+
+adminRouter.use(requireAuth)
+adminRouter.get('/me', async (req, res) => { res.json({ admin: await isAdmin((req as AuthedRequest).user.id) }) })
+adminRouter.use(requireAdmin)
+
+const count = async (table: string, since?: string) => {
+  let query = admin.from(table).select('*', { count: 'exact', head: true })
+  if (since) query = query.gte('created_at', since)
+  return check(await query).count ?? 0
+}
+const allUsers = async () => check(await admin.auth.admin.listUsers({ page: 1, perPage: 1000 })).data.users
+
+adminRouter.get('/overview', async (_req, res) => {
+  const day = new Date(Date.now() - 864e5).toISOString()
+  const users = await allUsers()
+  res.json({
+    'Users': users.length,
+    'Active (7 days)': users.filter((u) => Date.parse(u.last_sign_in_at ?? '') > Date.now() - 6048e5).length,
+    'Posts': await count('posts'),
+    'Messages (24h)': await count('messages', day),
+    'Story reports': await count('story_reports'),
+    'AI requests': check(await admin.from('ai_action_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending')).count ?? 0,
+  })
+})
+adminRouter.get('/users', async (_req, res) => {
+  const users = await allUsers()
+  const profiles = check(await admin.from('profiles').select('id, username, full_name').in('id', users.map((u) => u.id))).data ?? []
+  res.json(users.map((u) => ({ ...profiles.find((p) => p.id === u.id), id: u.id, email: u.email, banned: Date.parse(u.banned_until ?? '') > Date.now() })))
+})
+adminRouter.post('/users/:id/:action', async (req, res) => {
+  await act((req as unknown as AuthedRequest).user.id, uuid(req.params.id), String(req.params.action))
+  res.json({ ok: true })
+})
+adminRouter.get('/posts', async (_req, res) => {
+  res.json(check(await admin.from('posts').select('id, user_id, caption, media_type, media_url, created_at').order('created_at', { ascending: false }).limit(200)).data)
+})
+adminRouter.delete('/posts/:id', async (req, res) => {
+  const id = uuid(req.params.id)
+  check(await admin.from('posts').delete().eq('id', id))
+  await log((req as unknown as AuthedRequest).user.id, 'delete_post', id)
+  res.json({ ok: true })
+})
+adminRouter.get('/requests', async (_req, res) => {
+  res.json(check(await admin.from('ai_action_requests').select('*').eq('status', 'pending').order('priority').order('created_at')).data)
+})
+adminRouter.post('/requests/:id/:decision', async (req, res) => {
+  const me = (req as unknown as AuthedRequest).user.id
+  const status = req.params.decision === 'approve' ? 'approved' : req.params.decision === 'reject' ? 'rejected' : null
+  if (!status) throw new ApiError(400, 'bad_request', 'Unknown decision.')
+  // Claim the request first so two clicks cannot run it twice.
+  const { data } = check(await admin.from('ai_action_requests').update({ status, decided_by: me, decided_at: new Date().toISOString() }).eq('id', uuid(req.params.id)).eq('status', 'pending').select().maybeSingle())
+  if (!data) throw new ApiError(409, 'conflict', 'This request was already decided.')
+  try {
+    if (status === 'approved') await act(me, data.target_user_id, data.action)
+    else await log(me, 'reject_request', data.id)
+  } catch (error) {
+    await admin.from('ai_action_requests').update({ status: 'pending', decided_by: null, decided_at: null }).eq('id', data.id)
+    throw error
+  }
+  res.json({ ok: true })
+})
+adminRouter.get('/logs', async (_req, res) => {
+  res.json(check(await admin.from('admin_audit_log').select('*').order('created_at', { ascending: false }).limit(100)).data)
+})
