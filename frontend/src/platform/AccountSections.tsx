@@ -41,7 +41,7 @@ export function AccountSections({ section, me, email }: { section: string; me: s
   async function loadPeople(table: 'blocks'|'muted_accounts'|'restricted_accounts', key: string) {
     const owner = table === 'blocks' ? 'blocker_id' : 'user_id'
     const { data } = await supabase.from(table).select(key).eq(owner, me)
-    const ids = (data ?? []).map((item: Record<string,string>) => item[key]).filter(Boolean)
+    const ids = ((data ?? []) as unknown as Record<string,string>[]).map((item) => item[key]).filter(Boolean)
     if (!ids.length) return []
     const { data: people } = await supabase.from('profiles').select('*').in('id', ids)
     return (people ?? []) as Profile[]
