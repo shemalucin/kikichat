@@ -218,8 +218,11 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
         onDone={(file, project) => { setPicked([edited(picked[0], file)]); setVideoProject(project); setVideoOpen(false); setError('') }} />}
       {editorOpen && picked.length > 0 && <PhotoStudio photos={picked.map(item => ({ id: item.id, ...source(item) }))} edits={photoEdits} onBack={() => setEditorOpen(false)} onDone={acceptEditedPhotos} />}
       {tab === 'image' && imagesEdited && audioStep ? (
-        <NewPostAudio photos={picked} caption={caption} onCaptionChange={setCaption} onBack={() => setEditorOpen(true)}
-          onShare={audio => publish(audio)} sharing={publishing} progress={progress} shareError={error} />
+        <div className="create-audio-step">
+          <WallpaperStrip selected={wallpaper} onSelect={setWallpaper as (id: import("./wallpaperLibrary").WallpaperId) => void} />
+          <NewPostAudio photos={picked} caption={caption} onCaptionChange={setCaption} onBack={() => setEditorOpen(true)}
+            onShare={audio => publish(audio)} sharing={publishing} progress={progress} shareError={error} />
+        </div>
       ) : (
       <section className={"card create-card wallpaper-surface wp-" + wallpaper}>
         <header><strong>Create Post</strong><button className="icon-button" aria-label="Close" onClick={() => go('home')}><X size={19} /></button></header>
