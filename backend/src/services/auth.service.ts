@@ -33,6 +33,8 @@ async function emailExists(email: string) {
 type NewAccount = { fullName: string; username: string; email: string; password: string }
 
 export async function register(account: NewAccount, avatar?: Buffer) {
+  const setting = await admin.from('platform_settings').select('value').eq('key', 'registration_enabled').maybeSingle()
+  if (!setting.error && setting.data?.value === false) throw new ApiError(403, 'registration_closed', 'New registrations are temporarily disabled.')
   const image = avatar ? detectImage(avatar) : null
 
   if (!(await isUsernameAvailable(account.username))) throw usernameTaken()
