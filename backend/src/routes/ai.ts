@@ -51,3 +51,32 @@ aiRouter.get('/account-status',async(req,res)=>{
  if(error)return res.status(503).json({message:'Could not check account status.'})
  res.json(data)
 })
+
+const requireAdmin = (req: any, res: any, next: any) => {
+ const role = req.user?.app_metadata?.role
+ if (role !== 'admin' && role !== 'moderator') return res.status(403).json({ message: 'You do not have permission to review accounts.' })
+ next()
+}
+aiRouter.get('/admin/reviews', requireAdmin, async (_req,res) => {
+ const {data,error}=await admin.from('profiles').select('id,username,full_name,account_status,warning_count,suspended_until').eq('account_status','suspended_review').order('suspended_until')
+ if(error)return res.status(503).json({message:'Could not load review cases.'})
+ const ids=(data||[]).map(p=>p.id)
+ const cases=ids.length?await admin.from('user_violations').select('*').in('user_id',ids).order('created_at',{ascending:false}):{data:[],error:null}
+ if(cases.error)return res.status(503).json({message:'Could not load review history.'})
+ res.json({accounts:data||[],violations:cases.data||[]})
+})
+aiRouter.post('/admin/reviews/:userId', requireAdmin, async(req,res) => {
+ const parsed=z.object({decision:z.enum(['restore','ban_forever']),note:z.string().trim().min(5).max(1000)}).safeParse(req.body)
+ if(!parsed.success)return res.status(400).json({message:'Choose a review outcome and provide a short explanation.'})
+ const userId=String(req.params.userId)
+ const status=parsed.data.decision==='restore'?'active':'banned_forever'
+ if(status==='banned_forever'){
+  const authResult=await admin.auth.admin.updateUserById(userId,{ban_duration:'876000h'})
+  if(authResult.error)return res.status(503).json({message:'Could not apply the account ban.'})
+ }
+ const update=await admin.from('profiles').update({account_status:status,warning_count:status==='active'?0:3,suspended_until:null,moderation_note:parsed.data.note}).eq('id',userId)
+ if(update.error)return res.status(503).json({message:'Could not update the account review status.'})
+ await admin.from('user_violations').update({review_status:parsed.data.decision==='restore'?'dismissed':'confirmed',reviewed_at:new Date().toISOString(),reviewed_by:(req as AuthedRequest).user.id,review_note:parsed.data.note}).eq('user_id',userId)
+ await admin.from('moderation_logs').insert({user_id:userId,event_type:'account_review',decision:status,details:{note:parsed.data.note,reviewer:(req as AuthedRequest).user.id}})
+ res.json({status})
+})
