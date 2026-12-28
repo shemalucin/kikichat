@@ -25,11 +25,19 @@ export function ResetPassword({ onDone }: { onDone: () => void }) {
     setErrors(found)
     if (found.password || found.confirm) return
     setBusy(true)
-    const { error } = await supabase.auth.updateUser({ password })
-    setBusy(false)
-    if (error) return setErrors({ form: error.message })
-    toast('success', 'Password changed.')
-    onDone()
+    try {
+      const { error } = await supabase.auth.updateUser({ password })
+      if (error) {
+        setErrors({ form: 'We couldn’t update your password right now. Please wait a moment and try again.' })
+        return
+      }
+      toast('success', 'Password changed.')
+      onDone()
+    } catch {
+      setErrors({ form: 'Please check your internet connection and try again.' })
+    } finally {
+      setBusy(false)
+    }
   }
 
   const focus = { onFocus: () => setFocused(true), onBlur: () => setFocused(false) }
