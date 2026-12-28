@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, ChevronUp, Heart, MessageCircle, Play, Share2, Volume2, VolumeX, X } from 'lucide-react'
+import { Bookmark, ChevronDown, ChevronUp, Heart, MessageCircle, Play, Share2, Volume2, VolumeX, X } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { suspendAutoplay } from './AutoplayVideo'
@@ -10,6 +10,7 @@ import { avatarOf, mediaOf, POST_FIELDS, recordView, type Post } from './data'
 import { suspendPostAudioAutoplay } from './postAudioAutoplay'
 import { postUrl } from './PostCard'
 import { href } from './route'
+import { FollowButton } from './ui'
 import type { useReels } from './reels'
 
 type Reels = ReturnType<typeof useReels>
@@ -82,6 +83,7 @@ function Slide({ post, me, active, near, ahead, muted, setMuted, next, chat, com
   const [paused, setPaused] = useState(false)
   const [buffering, setBuffering] = useState(false)
   const liked = post.likes.some((l) => l.user_id === me)
+  const saved = Boolean(post.saved_posts?.some((item) => item.user_id === me))
 
   useEffect(() => {
     const v = video.current
@@ -108,6 +110,14 @@ function Slide({ post, me, active, near, ahead, muted, setMuted, next, chat, com
     const { error } = liked ? await supabase.from('likes').delete().match({ post_id: post.id, user_id: me }) : await supabase.from('likes').insert({ post_id: post.id, user_id: me })
     if (error) { flip(liked); toast('error', 'Could not save your like.') }
   }
+  const save = async () => {
+    const { error } = saved
+      ? await supabase.from('saved_posts').delete().match({ post_id: post.id, user_id: me })
+      : await supabase.from('saved_posts').insert({ post_id: post.id, user_id: me })
+    if (error) return toast('error', 'Could not update your saved posts.')
+    update(post.id, (p) => ({ ...p, saved_posts: [...(p.saved_posts ?? []).filter((item) => item.user_id !== me), ...(!saved ? [{ user_id: me }] : [])] }))
+    toast('success', saved ? 'Removed from saved posts.' : 'Saved for later.')
+  }
   const share = async () => {
     const url = postUrl(post.id)
     if (navigator.share) await navigator.share({ title: 'KikiChat', url }).catch(() => {})
@@ -126,9 +136,11 @@ function Slide({ post, me, active, near, ahead, muted, setMuted, next, chat, com
         {paused && active && <span className="sp-play"><Play fill="currentColor" /></span>}
         <div className="rv-side">
           <a href={href('u', post.profiles.username)} aria-label="Creator profile"><img src={avatarOf(post.profiles)} alt="" /></a>
+          <FollowButton me={me} userId={post.user_id} />
           <button aria-label="Like" aria-pressed={liked} onClick={() => void like()}><Heart size={30} fill={liked ? 'currentColor' : 'none'} />{post.likes.length}</button>
           <button aria-label="Comments" onClick={comment}><MessageCircle size={30} />{post.comments.length + post.replies.length}</button>
           <button aria-label="Share" onClick={() => void share()}><Share2 size={28} />Share</button>
+          <button aria-label={saved ? "Unsave" : "Save"} aria-pressed={saved} onClick={() => void save()}><Bookmark size={26} fill={saved ? "currentColor" : "none"} />{saved ? "Saved" : "Save"}</button>
         </div>
         <div className="rv-info"><a href={href('u', post.profiles.username)}>@{post.profiles.username}</a><p>{post.caption}</p></div>
       </div>
