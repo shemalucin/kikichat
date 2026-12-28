@@ -13,7 +13,7 @@ import { href, openPost } from './route'
 import { FollowButton } from './ui'
 
 /** Like Instagram: the frame follows the media's shape, between 4:5 portrait and 1.91:1 landscape. */
-const frameRatio = (width: number, height: number) => Math.min(1.91, Math.max(0.8, width / height || 1))
+const frameRatio = (width: number, height: number) => width > 0 && height > 0 ? width / height : 1
 
 export function PostMedia({ post, inModal }: { post: Post; inModal?: boolean }) {
   const media = mediaOf(post)
@@ -185,7 +185,7 @@ export function PostActions({ post, me, onComment }: { post: Post; me: string; o
 export function PostCard({ post, me }: { post: Post; me: string }) {
   const comments = (post.comments?.length || 0) + (post.replies?.length || 0)
   return (
-    <article className="post-card">
+    <article className={"post-card wallpaper-surface wp-" + (post.wallpaper_id || "black")}>
       <PostHeader post={post} me={me} />
       <div className="post-media-audio-stage">
         <PostMedia post={post} />
