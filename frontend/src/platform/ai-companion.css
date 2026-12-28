@@ -97,3 +97,38 @@
 .kc-ai-panel .kc-ai-message-tools button{padding:4px 7px;border-radius:7px}
 .kc-ai-panel .kc-ai-message-tools button:hover{background:#ffffff12}
 @media(max-width:650px){.kc-ai-panel .kc-ai-compose-wrap{padding:10px 11px calc(12px + env(safe-area-inset-bottom))}.kc-ai-panel .kc-ai-compose{min-height:60px;padding:7px 8px 7px 14px;border-radius:19px}.kc-ai-panel .kc-ai-compose textarea{font-size:16px;min-height:42px}.kc-ai-panel .kc-ai-compose .kc-ai-send,.kc-ai-panel .kc-ai-compose .kc-ai-stop{width:43px;height:43px;border-radius:14px}.kc-ai-panel .kc-ai-compose-hint{font-size:9px}.kc-ai-panel .kc-ai-compose-hint span:last-child{display:none}}
+
+
+/* Match the live KikiChat theme and the user's selected accent colour. */
+.kc-ai-backdrop{background:rgba(0,0,0,.82);backdrop-filter:blur(12px)}
+.kc-ai-panel{background:linear-gradient(155deg,#101010 0%,#080808 58%,#111 100%);border-color:color-mix(in srgb,var(--accent,#f26a0d) 28%,#292929);box-shadow:0 32px 100px #000c,0 0 55px color-mix(in srgb,var(--accent,#f26a0d) 9%,transparent)}
+.kc-ai-panel:before{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent,#f26a0d) 85%,white),transparent)}
+.kc-ai-head-avatar{border-color:color-mix(in srgb,var(--accent,#f26a0d) 65%,white);background:linear-gradient(135deg,var(--accent,#f26a0d),color-mix(in srgb,var(--accent,#f26a0d) 55%,#111));box-shadow:0 0 22px color-mix(in srgb,var(--accent,#f26a0d) 22%,transparent)}
+.kc-ai-orb{border-color:color-mix(in srgb,var(--accent,#f26a0d) 42%,transparent);color:color-mix(in srgb,var(--accent,#f26a0d) 68%,white);background:radial-gradient(circle at 35% 25%,color-mix(in srgb,var(--accent,#f26a0d) 34%,transparent),#151515 70%);box-shadow:0 0 38px color-mix(in srgb,var(--accent,#f26a0d) 16%,transparent),inset 0 0 20px #ffffff0a}
+.kc-ai-eyebrow,.kc-ai-message-label,.kc-ai-compose-hint span:first-child{color:color-mix(in srgb,var(--accent,#f26a0d) 62%,white)}
+.kc-ai-panel .kc-ai-new{border-color:color-mix(in srgb,var(--accent,#f26a0d) 34%,transparent);background:color-mix(in srgb,var(--accent,#f26a0d) 12%,#111);color:#fff}
+.kc-ai-panel .kc-ai-new:hover{background:color-mix(in srgb,var(--accent,#f26a0d) 22%,#111);border-color:var(--accent,#f26a0d)}
+.kc-ai-panel .kc-ai-suggestions button{border-color:#ffffff1c;background:linear-gradient(130deg,#ffffff0b,#ffffff04);color:#ededed}
+.kc-ai-panel .kc-ai-suggestions button:hover{border-color:color-mix(in srgb,var(--accent,#f26a0d) 60%,transparent);background:color-mix(in srgb,var(--accent,#f26a0d) 12%,#111)}
+.kc-ai-suggestions button span{background:color-mix(in srgb,var(--accent,#f26a0d) 17%,#111);color:color-mix(in srgb,var(--accent,#f26a0d) 70%,white)}
+.kc-ai-bubble{border-color:#ffffff17;background:linear-gradient(145deg,#202020,#151515)}
+.kc-ai-message.user .kc-ai-bubble{border-color:color-mix(in srgb,var(--accent,#f26a0d) 55%,transparent);background:linear-gradient(135deg,var(--accent,#f26a0d),color-mix(in srgb,var(--accent,#f26a0d) 72%,#111))}
+.kc-ai-message-avatar{border-color:color-mix(in srgb,var(--accent,#f26a0d) 55%,transparent)}
+.kc-ai-compose-wrap{background:linear-gradient(0deg,#080808 70%,transparent);border-color:#ffffff12}
+.kc-ai-panel .kc-ai-compose{border-color:color-mix(in srgb,var(--accent,#f26a0d) 34%,#333);background:linear-gradient(135deg,#1b1b1b,#101010);box-shadow:0 12px 34px #0006,inset 0 1px #ffffff09}
+.kc-ai-panel .kc-ai-compose:focus-within{border-color:var(--accent,#f26a0d);box-shadow:0 12px 34px #0007,0 0 0 4px color-mix(in srgb,var(--accent,#f26a0d) 14%,transparent)}
+.kc-ai-panel .kc-ai-compose .kc-ai-send,.kc-ai-panel .kc-ai-compose .kc-ai-stop{background:linear-gradient(135deg,color-mix(in srgb,var(--accent,#f26a0d) 82%,white),var(--accent,#f26a0d))!important;box-shadow:0 7px 20px color-mix(in srgb,var(--accent,#f26a0d) 25%,transparent)}
+.kc-ai-panel .kc-ai-compose .kc-ai-send:disabled{background:#343434!important}
+.kc-ai-panel .kc-ai-onboard input:not([type=file]){border-color:#3a3a3a;background:#151515}
+.kc-ai-panel .kc-ai-onboard input:not([type=file]):focus{border-color:var(--accent,#f26a0d);outline-color:color-mix(in srgb,var(--accent,#f26a0d) 15%,transparent)}
+.kc-ai-presets button.selected{border-color:var(--accent,#f26a0d);background:color-mix(in srgb,var(--accent,#f26a0d) 12%,#111);box-shadow:0 0 18px color-mix(in srgb,var(--accent,#f26a0d) 15%,transparent)}
+.kc-ai-onboard .kc-ai-primary{background:linear-gradient(110deg,var(--accent,#f26a0d),color-mix(in srgb,var(--accent,#f26a0d) 72%,#111))!important;box-shadow:0 8px 22px color-mix(in srgb,var(--accent,#f26a0d) 22%,transparent)}
+.kc-ai-panel :is(button,input,textarea):focus-visible{outline-color:color-mix(in srgb,var(--accent,#f26a0d) 70%,white)}
+@media(max-width:650px){
+ .kc-ai-backdrop{padding:0;align-items:stretch}
+ .kc-ai-panel{width:100%;height:100dvh;height:100svh;max-height:none;min-height:0;border-radius:0}
+ .kc-ai-panel .kc-ai-messages{min-height:0;overscroll-behavior:contain}
+ .kc-ai-panel .kc-ai-compose-wrap{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+ .kc-ai-panel .kc-ai-onboard{width:100%;max-height:100%;overflow-y:auto}
+}
+@media(min-width:651px) and (max-width:900px){.kc-ai-panel{width:min(94vw,820px);height:min(88dvh,820px)}}
