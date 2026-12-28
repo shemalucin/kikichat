@@ -5,78 +5,131 @@ import { supabase } from '../lib/supabase'
 import { CountryInput } from './CountryInput'
 import { nameOf, type Profile } from './data'
 
-type Row = Record<string, string | boolean | null>
+type Row = Record<string, string | boolean | string[] | null>
 
 export function AccountSections({ section, me, email }: { section: string; me: string; email: string }) {
   const toast = useToast()
   const [row, setRow] = useState<Row | null>(null)
   const [blocked, setBlocked] = useState<Profile[]>([])
+  const [muted, setMuted] = useState<Profile[]>([])
+  const [restricted, setRestricted] = useState<Profile[]>([])
   const [query, setQuery] = useState('')
   const [password, setPassword] = useState('')
   const [noticePrefs,setNoticePrefs]=useState<Record<string,boolean>>({})
+  const [saving,setSaving]=useState(false)
+  const [hiddenWords,setHiddenWords]=useState('')
 
   useEffect(() => {
-    supabase.from('user_settings').select('*').eq('user_id', me).maybeSingle()
-      .then(({ data, error }) => { if (!error) setRow(data ?? {}) })
-    supabase.from('notification_preferences').select('*').eq('user_id',me).maybeSingle().then(({data})=>setNoticePrefs({likes:data?.likes??true,comments:data?.comments??true,follows:data?.follows??true,mentions:data?.mentions??true,stories:data?.stories??false,reels:data?.reels??true}))
-    supabase.from('blocks').select('person:profiles!blocks_blocked_id_fkey(*)').eq('blocker_id', me)
-      .then(({ data }) => setBlocked(((data ?? []) as unknown as { person: Profile }[]).map((b) => b.person)))
+    let live = true
+    void supabase.from('user_settings').select('*').eq('user_id', me).maybeSingle()
+      .then(({ data, error }) => { if (live && !error) { setRow(data ?? {}); setHiddenWords((data?.hidden_words ?? []).join(', ')) } })
+    void supabase.from('notification_preferences').select('*').eq('user_id',me).maybeSingle()
+      .then(({data})=>{ if(live) setNoticePrefs({
+        likes:data?.likes??true,comments:data?.comments??true,follows:data?.follows??true,
+        mentions:data?.mentions??true,stories:data?.stories??false,reels:data?.reels??true,
+        messages:data?.messages??true,replies:data?.replies??true,follow_backs:data?.follow_backs??true,
+        email_enabled:data?.email_enabled??true,push_enabled:data?.push_enabled??true,in_app_enabled:data?.in_app_enabled??true,
+        system_updates:data?.system_updates??true
+      }) })
+    void loadPeople('blocks','blocked_id').then((items)=>{if(live)setBlocked(items)})
+    void loadPeople('muted_accounts','muted_user_id').then((items)=>{if(live)setMuted(items)})
+    void loadPeople('restricted_accounts','restricted_user_id').then((items)=>{if(live)setRestricted(items)})
+    return () => { live = false }
   }, [me])
-  if (!row) return <p className="muted">Loading… (needs the settings database migration)</p>
+
+  async function loadPeople(table: 'blocks'|'muted_accounts'|'restricted_accounts', key: string) {
+    const owner = table === 'blocks' ? 'blocker_id' : 'user_id'
+    const { data } = await supabase.from(table).select(key).eq(owner, me)
+    const ids = (data ?? []).map((item: Record<string,string>) => item[key]).filter(Boolean)
+    if (!ids.length) return []
+    const { data: people } = await supabase.from('profiles').select('*').in('id', ids)
+    return (people ?? []) as Profile[]
+  }
+
+  if (!row) return <p className="muted">Loading your settings…</p>
 
   const save = async (change: Row) => {
+    setSaving(true)
+    const next = { ...row, ...change }
     const { error } = await supabase.from('user_settings').upsert({ user_id: me, ...change })
-    if (error) return toast('error', 'Could not save.')
-    setRow((old) => ({ ...old, ...change }))
-    toast('success', 'Settings saved')
+    setSaving(false)
+    if (error) return toast('error', 'Could not save this setting. Please try again.')
+    setRow(next)
+    toast('success', 'Changes saved.')
   }
-  const toggle = (key: string, label: string) => (
-    <label className="setting-row">{label}<input type="checkbox" role="switch" className="switch" checked={row[key] !== false} onChange={(e) => save({ [key]: e.target.checked })} /></label>
+  const toggle = (key: string, label: string, hint?: string) => (
+    <label className="setting-row"><span>{label}{hint && <small>{hint}</small>}</span><input type="checkbox" role="switch" className="switch" checked={row[key] !== false} disabled={saving} onChange={(e) => void save({ [key]: e.target.checked })} /></label>
+  )
+  const select = (key: string, label: string, options: [string,string][], fallback: string) => (
+    <label className="setting-row"><span>{label}</span><select className="field" value={String(row[key] ?? fallback)} disabled={saving} onChange={(e)=>void save({[key]:e.target.value})}>{options.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
   )
   const unblock = async (id: string) => {
     const { error } = await supabase.from('blocks').delete().eq('blocker_id', me).eq('blocked_id', id)
-    if (error) return toast('error', 'Could not unblock.')
-    setBlocked((list) => list.filter((p) => p.id !== id))
+    if (error) return toast('error', 'Could not unblock this account.')
+    setBlocked((list) => list.filter((p) => p.id !== id)); toast('success','Account unblocked.')
+  }
+  const removePerson = async (kind: 'muted_accounts'|'restricted_accounts', id: string) => {
+    const key = kind === 'muted_accounts' ? 'muted_user_id' : 'restricted_user_id'
+    const { error } = await supabase.from(kind).delete().eq('user_id',me).eq(key,id)
+    if(error) return toast('error','Could not update this account.')
+    if(kind==='muted_accounts')setMuted((all)=>all.filter((p)=>p.id!==id));else setRestricted((all)=>all.filter((p)=>p.id!==id))
+    toast('success','Changes saved.')
+  }
+  const saveNotices = async (change: Record<string,boolean>) => {
+    const before=noticePrefs, next={...before,...change}; setNoticePrefs(next)
+    const {error}=await supabase.from('notification_preferences').upsert({user_id:me,...next})
+    if(error){setNoticePrefs(before);toast('error','Could not save notification preferences.')}else toast('success','Changes saved.')
   }
   const destroy = async () => {
     const check = await supabase.auth.signInWithPassword({ email, password })
     if (check.error) return toast('error', 'That password is not correct.')
-    if (!window.confirm('Permanently delete your account? This cannot be undone.')) return
+    if (!window.confirm('Permanently delete your account and its content? This cannot be undone.')) return
     const { error } = await supabase.rpc('delete_my_account')
     if (error) return toast('error', 'Could not delete your account.')
     await supabase.auth.signOut({ scope: 'local' })
   }
+  const listPeople = (items: Profile[], kind: 'blocked'|'muted'|'restricted') => (
+    <div className="setting-list">
+      <EmojiField><input className="field" placeholder={`Search ${kind} accounts`} value={query} onChange={(e)=>setQuery(e.target.value)} /></EmojiField>
+      {items.filter((p)=>`${p.username} ${nameOf(p)}`.toLowerCase().includes(query.toLowerCase())).map((p)=><div className="setting-row" key={p.id}><span>@{p.username}</span><button className="secondary-button" onClick={()=>kind==='blocked'?void unblock(p.id):void removePerson(kind==='muted'?'muted_accounts':'restricted_accounts',p.id)}>{kind==='blocked'?'Unblock':'Remove'}</button></div>)}
+      {!items.length&&<p className="muted">No {kind} accounts yet.</p>}
+    </div>
+  )
 
   return (
     <div className="setting-list">
       {section === 'Personal info' && <>
-        <label>Date of birth<input className="field" type="date" defaultValue={String(row.date_of_birth ?? '')} onBlur={(e) => e.target.value && save({ date_of_birth: e.target.value })} /></label>
-        <label>Country or region<CountryInput value={String(row.region ?? '')} onChange={(region) => save({ region })} /></label>
-        <label>Phone number<input className="field" type="tel" maxLength={20} defaultValue={String(row.phone ?? '')} onBlur={(e) => e.target.value !== String(row.phone ?? '') && save({ phone: e.target.value })} /></label>
+        <label>Date of birth<input className="field" type="date" value={String(row.date_of_birth ?? '')} onChange={(e)=>void save({date_of_birth:e.target.value||null})} /></label>
+        <label>Country or region<CountryInput value={String(row.region ?? '')} onChange={(region) => void save({ region })} /></label>
+        <label>Phone number<input className="field" type="tel" maxLength={20} value={String(row.phone ?? '')} onChange={(e)=>setRow((old)=>({...old!,phone:e.target.value}))} onBlur={(e)=>void save({phone:e.target.value.trim()||null})} /></label>
       </>}
       {section === 'Privacy' && <>
-        <fieldset className="setting-row"><legend>Who can message me</legend>
-          {[['mutual', 'People who follow me'], ['everyone', 'Everyone'], ['none', 'No one']].map(([value, label]) => (
-            <label key={value}><input type="radio" name="who" checked={(row.who_can_message === 'following' ? 'mutual' : row.who_can_message ?? 'mutual') === value} onChange={() => save({ who_can_message: value })} /> {label}</label>
-          ))}
-        </fieldset>
-        {toggle('read_receipts', 'Send read receipts')}
-        <h3>Blocked users</h3>
-        <EmojiField><input className="field" placeholder="Search blocked users" value={query} onChange={(e) => setQuery(e.target.value)} /></EmojiField>
-        {blocked.filter((p) => `${p.username} ${nameOf(p)}`.toLowerCase().includes(query.toLowerCase())).map((p) => (
-          <div className="setting-row" key={p.id}>@{p.username}<button className="secondary-button" onClick={() => unblock(p.id)}>Unblock</button></div>
-        ))}
-        {!blocked.length && <p className="muted">You haven’t blocked anyone. You can block people from their profile.</p>}
+        {toggle('private_account','Private account','Only approved followers can see your private content.')}
+        {toggle('show_activity_status','Show activity status','Let people you message see when you are active.')}
+        {select('who_can_message','Who can message me',[['mutual','People I follow / mutual connections'],['following','People who follow me'],['everyone','Everyone'],['none','No one']],'mutual')}
+        {toggle('read_receipts','Send read receipts')}
+        <h3>Blocked accounts</h3>{listPeople(blocked,'blocked')}
+      </>}
+      {section === 'Blocked accounts' && listPeople(blocked,'blocked')}
+      {section === 'Muted & restricted' && <>
+        <h3>Muted accounts</h3>{listPeople(muted,'muted')}
+        <h3>Restricted accounts</h3>{listPeople(restricted,'restricted')}
+        <p className="muted">Mute and restrict controls are available from account interaction menus. These lists are private to you.</p>
+      </>}
+      {section === 'Interactions' && <>
+        {select('allow_comments','Who can comment',[['everyone','Everyone'],['following','People I follow'],['mutual','Mutual connections'],['none','No one']],'everyone')}
+        {select('allow_tags','Who can tag or mention me',[['everyone','Everyone'],['following','People I follow'],['mutual','Mutual connections'],['none','No one']],'everyone')}
+        <label>Hidden words and phrases<small className="muted">Separate words with commas. Matching terms can be filtered from supported comment and message surfaces.</small><textarea className="field" rows={3} value={hiddenWords} onChange={(e)=>setHiddenWords(e.target.value)} onBlur={()=>void save({hidden_words:hiddenWords.split(',').map((x)=>x.trim().toLowerCase()).filter(Boolean).slice(0,100)})}/></label>
       </>}
       {section === 'Notifications' && <>
-        <p className="muted">Choose which social updates appear in your notification centre. Security and AI moderation warnings are always enabled.</p>
-        {([['follows','New followers'],['likes','Likes'],['comments','Comments and replies'],['mentions','Mentions'],['stories','New stories (off by default)'],['reels','New reels']] as const).map(([key,label])=><label className="setting-row" key={key}>{label}<input type="checkbox" role="switch" className="switch" checked={noticePrefs[key]??true} onChange={async(e)=>{const next={...noticePrefs,[key]:e.target.checked};setNoticePrefs(next);const {error}=await supabase.from('notification_preferences').upsert({user_id:me,...next});if(error){setNoticePrefs(noticePrefs);toast('error','Could not save notification preferences.')}else toast('success','Notification preferences saved.')}} /></label>)}
-        <div className="setting-row"><span>System & AI warnings</span><strong>Always on</strong></div>
+        <p className="muted">Choose which channels and social updates you want. Security and moderation notices remain enabled.</p>
+        {([['push_enabled','Push notifications'],['email_enabled','Email notifications'],['in_app_enabled','In-app notifications'],['likes','Likes'],['comments','Comments'],['replies','Replies'],['follows','New followers'],['follow_backs','Follow backs'],['messages','Direct messages'],['mentions','Mentions'],['system_updates','System updates']] as const).map(([key,label])=><label className="setting-row" key={key}>{label}<input type="checkbox" role="switch" className="switch" checked={noticePrefs[key]??true} onChange={(e)=>void saveNotices({[key]:e.target.checked})}/></label>)}
       </>}
-      {section === 'Delete account' && <>
-        <p className="muted">This removes your profile, posts and messages permanently.</p>
+      {section === 'Deactivate or delete' && <>
+        <p className="muted">For permanent deletion, confirm your password. Deletion removes your account and associated content and cannot be undone.</p>
         <input className="field" type="password" autoComplete="current-password" placeholder="Your password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        <button className="secondary-button" disabled={!password} onClick={destroy}>Delete my account</button>
+        <button className="secondary-button" disabled={!password} onClick={()=>void destroy()}>Permanently delete my account</button>
+        <p className="muted">Temporary deactivation is not available yet; contact support if you need your account disabled.</p>
       </>}
     </div>
   )
