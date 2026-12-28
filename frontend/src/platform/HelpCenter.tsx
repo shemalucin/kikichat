@@ -24,6 +24,9 @@ export function HelpCenter({onBack}:{onBack:()=>void}) {
  const [originalPhone,setOriginalPhone]=useState('')
  const [lastKnownLogin,setLastKnownLogin]=useState('')
  const [suspiciousChanges,setSuspiciousChanges]=useState('')
+ const [desiredUsername,setDesiredUsername]=useState('')
+ const [newEmail,setNewEmail]=useState('')
+ const [newPhone,setNewPhone]=useState('')
  const [evidence,setEvidence]=useState('')
  const [busy,setBusy]=useState(false)
  const [result,setResult]=useState<{id:string;reply:string;queued:boolean}|null>(null)
@@ -34,7 +37,11 @@ export function HelpCenter({onBack}:{onBack:()=>void}) {
   setBusy(true);setError('')
   try{
    const {data:{session}}=await supabase.auth.getSession()
-   const response=await fetch(`${API_URL}/api/help/tickets`,{method:'POST',headers:{'Content-Type':'application/json',...(session?{Authorization:`Bearer ${session.access_token}`}:{})},body:JSON.stringify({category,subject,message,contactEmail,targetUsername,accountEmail,originalPhone,lastKnownLogin,suspiciousChanges,evidence:evidence.split(/\\s+/).filter(Boolean)})})
+   if(category==='forgot_password') {
+    const reset=await fetch(`${API_URL}/api/auth/forgot-password`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:contactEmail})})
+    if(!reset.ok)throw new Error('Could not start password recovery. Please try again shortly.')
+   }
+   const response=await fetch(`${API_URL}/api/help/tickets`,{method:'POST',headers:{'Content-Type':'application/json',...(session?{Authorization:`Bearer ${session.access_token}`}:{})},body:JSON.stringify({category,subject,message,contactEmail,targetUsername,accountEmail,originalPhone,lastKnownLogin,suspiciousChanges,desiredUsername,newEmail,newPhone,evidence:evidence.split(/\\s+/).filter(Boolean)})})
    const body=await response.json().catch(()=>null)
    if(!response.ok)throw new Error(body?.message||'Support is temporarily unavailable.')
    setResult({id:body.ticket.id,reply:body.assistantReply,queued:body.actionQueued})
@@ -47,11 +54,15 @@ export function HelpCenter({onBack}:{onBack:()=>void}) {
   :<form className="help-form" onSubmit={submit}><button type="button" className="help-back" onClick={()=>setCategory(null)}><ArrowLeft size={16}/> All categories</button><h2>{selected?.[1]}</h2><p>{selected?.[2]}</p>
    <label>Subject<input required minLength={3} maxLength={160} value={subject} onChange={e=>setSubject(e.target.value)} placeholder="Briefly describe the issue"/></label>
    {category==='report_account'&&<label>Reported username<input required value={targetUsername} onChange={e=>setTargetUsername(e.target.value.replace(/^@/,''))} placeholder="@username"/></label>}
+   {category==='help_someone_else'&&<label>Person’s username (if known)<input value={targetUsername} onChange={e=>setTargetUsername(e.target.value.replace(/^@/,''))} placeholder="@username"/></label>}
+   {category==='change_username'&&<><label>Current account email<input type="email" value={accountEmail} onChange={e=>setAccountEmail(e.target.value)} required/></label><label>Desired username<input required value={desiredUsername} onChange={e=>setDesiredUsername(e.target.value.replace(/^@/,''))} placeholder="new_username"/></label></>}
+   {category==='change_contacts'&&<><label>New email address<input type="email" value={newEmail} onChange={e=>setNewEmail(e.target.value)} /></label><label>New phone number<input value={newPhone} onChange={e=>setNewPhone(e.target.value)} /></label><small className="help-safety">At least one new contact method is required. Verification is always required.</small></>}
    {category==='hacked_account'&&<><label>Original account email<input type="email" required value={accountEmail} onChange={e=>setAccountEmail(e.target.value)} /></label><label>Original phone (if available)<input value={originalPhone} onChange={e=>setOriginalPhone(e.target.value)} /></label><label>Last known successful login<input value={lastKnownLogin} onChange={e=>setLastKnownLogin(e.target.value)} placeholder="Approximate date, device or location"/></label><label>What changed or looks suspicious?<textarea required minLength={10} value={suspiciousChanges} onChange={e=>setSuspiciousChanges(e.target.value)} /></label></>}
-   {!sessionStorage.getItem('kikichat.authenticated')&&<label>Contact email<input type="email" value={contactEmail} onChange={e=>setContactEmail(e.target.value)} placeholder="Where support can reach you"/></label>}
+   {(category==='forgot_password'||category==='personal_issue'||category==='help_someone_else'||category==='report_account'||category==='hacked_account')&&<label>{category==='forgot_password'?'Account email':'Contact email'}<input type="email" required={category==='forgot_password'||category==='hacked_account'} value={contactEmail} onChange={e=>setContactEmail(e.target.value)} placeholder="name@example.com"/></label>}
    <label>Describe what happened<textarea required minLength={10} maxLength={8000} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Include the steps, dates and details. Never include passwords or one-time codes."/></label>
    {category==='report_account'&&<label>Evidence links (one URL per line)<textarea value={evidence} onChange={e=>setEvidence(e.target.value)} placeholder="https://..."/></label>}
-   {error&&<p className="help-error" role="alert">{error}</p>}<button className="help-submit" disabled={busy}>{busy?'Submitting securely…':'Send to AI Support'} <ArrowRight size={17}/></button>
+   {category==='change_contacts'&&!newEmail.trim()&&!newPhone.trim()&&<p className="help-error">Enter a new email or phone number to continue.</p>}
+   {error&&<p className="help-error" role="alert">{error}</p>}<button className="help-submit" disabled={busy||(category==='change_contacts'&&!newEmail.trim()&&!newPhone.trim())}>{busy?'Submitting securely…':'Send to AI Support'} <ArrowRight size={17}/></button>
    <small className="help-safety">KikiChat support will never ask for your password, OTP or recovery codes.</small>
   </form>}
  </div>
