@@ -15,6 +15,7 @@ export type Post = {
   caption: string
   media_url: string | null
   media_type: 'image' | 'video' | 'link' | 'text'
+  wallpaper_id?: string | null
   thumbnail_url: string | null
   external_url: string | null
   media_urls: string[] | null
