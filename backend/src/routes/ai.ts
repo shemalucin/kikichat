@@ -76,7 +76,7 @@ aiRouter.post('/admin/reviews/:userId', requireAdmin, async(req,res) => {
  }
  const update=await admin.from('profiles').update({account_status:status,warning_count:status==='active'?0:3,suspended_until:null,moderation_note:parsed.data.note}).eq('id',userId)
  if(update.error)return res.status(503).json({message:'Could not update the account review status.'})
- await admin.from('user_violations').update({review_status:parsed.data.decision==='restore'?'dismissed':'confirmed',reviewed_at:new Date().toISOString(),reviewed_by:(req as AuthedRequest).user.id,review_note:parsed.data.note}).eq('user_id',userId)
- await admin.from('moderation_logs').insert({user_id:userId,event_type:'account_review',decision:status,details:{note:parsed.data.note,reviewer:(req as AuthedRequest).user.id}})
+ await admin.from('user_violations').update({review_status:parsed.data.decision==='restore'?'dismissed':'confirmed',reviewed_at:new Date().toISOString(),reviewed_by:(req as unknown as AuthedRequest).user.id,review_note:parsed.data.note}).eq('user_id',userId)
+ await admin.from('moderation_logs').insert({user_id:userId,event_type:'account_review',decision:status,details:{note:parsed.data.note,reviewer:(req as unknown as AuthedRequest).user.id}})
  res.json({status})
 })
