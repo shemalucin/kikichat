@@ -80,6 +80,10 @@ export function HeaderNotifications({ me, count }: { me: string; count: number }
     const url = destination(n)
     window.location.hash = url.startsWith('#') ? url : '#/notifications'
   }
+  const markOnly = async (n: Notice) => {
+    const { error } = await supabase.from('notifications').update({ read: true }).eq('id', n.id).eq('recipient_id', me)
+    if (!error) setItems((old) => old?.map((item) => item.id === n.id ? { ...item, read: true } : item) ?? null)
+  }
   const markAll = async () => {
     const { error } = await supabase.from('notifications').update({ read: true }).eq('recipient_id', me).eq('read', false)
     if (!error) setItems((old) => old?.map((n) => ({ ...n, read: true })) ?? null)
@@ -95,11 +99,14 @@ export function HeaderNotifications({ me, count }: { me: string; count: number }
         <header><div><strong>Notifications</strong><small>{count ? count + ' unread' : 'You’re all caught up'}</small></div><button type="button" aria-label="Close notifications" onClick={() => setOpen(false)}><X size={18}/></button></header>
         {loading && !items ? <p className="header-notice-state">Loading notifications…</p> : failed ? <p className="header-notice-state">Could not load notifications.<button onClick={() => void load()}>Try again</button></p> : !items?.length ? <div className="header-notice-empty"><Bell size={26}/><strong>No notifications yet</strong><span>When something happens, you’ll see it here.</span></div> : <>
           <div className="header-notice-tools"><button onClick={() => void markAll()} disabled={!items.some((n) => !n.read)}><CheckCheck size={14}/> Mark all as read</button></div>
-          <div className="header-notice-list">{items.map((n) => <button className={'header-notice-row' + (n.read ? '' : ' unread')} key={n.id} onClick={() => void markRead(n)}>
-            {n.actor ? <img src={avatarOf(n.actor)} alt=""/> : <span className="header-notice-system"><Heart size={17}/></span>}
-            <span className="header-notice-copy"><strong>{actorLabel(n)}</strong> {actionText[n.type] || 'sent you an update'}{n.body ? <small>{n.body}</small> : null}<time>{ago(n.created_at)}</time></span>
-            {!n.read && <i aria-label="Unread"/>}
-          </button>)}</div>
+          <div className="header-notice-list">{items.map((n) => <div className={'header-notice-row' + (n.read ? '' : ' unread')} key={n.id}>
+            <button className="header-notice-open" onClick={() => void markRead(n)}>
+              {n.actor ? <img src={avatarOf(n.actor)} alt=""/> : <span className="header-notice-system"><Heart size={17}/></span>}
+              <span className="header-notice-copy"><strong>{actorLabel(n)}</strong> {actionText[n.type] || 'sent you an update'}{n.body ? <small>{n.body}</small> : null}<time>{ago(n.created_at)}</time></span>
+              {!n.read && <i aria-label="Unread"/>}
+            </button>
+            {!n.read && <button className="header-notice-mark" onClick={() => void markOnly(n)}>Mark as read</button>}
+          </div>)}</div>
         </>}
         <button className="header-notice-all" onClick={() => { setOpen(false); go('notifications') }}>View all notifications <ExternalLink size={14}/></button>
       </section>}
