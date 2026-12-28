@@ -28,15 +28,23 @@ const schema = z.object({
 
 const parsed = schema.safeParse(process.env)
 if (!parsed.success) {
-  console.error('\nThe backend cannot start. Set these environment variables in Render:')
+  console.error('\\nThe backend cannot start. Set these environment variables in Render:')
   for (const issue of parsed.error.issues) console.error(`  - ${issue.message}`)
   console.error('')
   process.exit(1)
 }
 
+const productionOrigins = [
+  'https://kikichat.site.je',
+  'http://kikichat.site.je',
+  'https://www.kikichat.site.je',
+  'https://kikichat.onrender.com',
+]
+
 export const env = {
   ...parsed.data,
-  // The live site is always allowed, so a mistyped CLIENT_ORIGINS cannot lock it out.
-  clientOrigins: [...new Set([...parsed.data.CLIENT_ORIGINS.split(','), 'https://kikichat.site.je', 'http://kikichat.site.je']
-    .map((origin) => origin.trim().replace(/\/+$/, '')).filter(Boolean))],
+  // Keep both the custom domain and Render's deployed frontend allowed.
+  // CLIENT_ORIGINS can add preview/staging domains without removing production origins.
+  clientOrigins: [...new Set([...parsed.data.CLIENT_ORIGINS.split(','), ...productionOrigins]
+    .map((origin) => origin.trim().replace(/\\/+$/, '')).filter(Boolean))],
 }
