@@ -118,7 +118,8 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
     const map = new Map<string, Row>()
     for (const { person } of f.data as unknown as { person: Person | null }[]) if (person) map.set(person.id, { person, at: '', unread: 0, followed: true })
     const chats = inbox.data as Inbox[]
-    const unknown = chats.filter((c) => c.last_message && !map.has(c.person_id)).map((c) => c.person_id)
+    // Include brand-new follow-created conversations even before the first message.
+    const unknown = chats.filter((c) => !map.has(c.person_id)).map((c) => c.person_id)
     const others = unknown.length ? (await supabase.from('profiles').select('*').in('id', unknown)).data as Person[] | null : null
     for (const c of chats) {
       const known = map.get(c.person_id), person = known?.person ?? others?.find((p) => p.id === c.person_id)
@@ -416,7 +417,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
           {visible.map((r) => (
             <button key={r.person.id} className={`${r.person.id === peer ? 'active' : ''} ${unreadOf(r) ? 'unread' : ''}`} onClick={() => setPeer(r.person.id)}>
               {face(r.person)}
-              <span className="kc-who"><strong>{nameOf(r.person)} <PremiumBadge userId={r.person.id} /></strong><small>{r.last?.sender_id === me && !r.last.is_deleted ? 'You: ' : ''}{listPreview(r.last)}</small></span>
+              <span className="kc-who"><strong>{nameOf(r.person)} <PremiumBadge userId={r.person.id} /></strong><small>{r.last?.sender_id === me && !r.last.is_deleted ? 'You: ' : ''}{r.last ? listPreview(r.last) : 'Say hello 👋'}</small></span>
               <span className="kc-meta">{r.at && <small>{shortAgo(r.at)}</small>}{unreadOf(r) > 0 && <span className="kc-new"><b>{unreadOf(r) > 99 ? '99+' : unreadOf(r)}</b><i aria-label="Unread" /></span>}</span>
             </button>
           ))}
