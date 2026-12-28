@@ -2,7 +2,7 @@ import { EmojiField } from '../emoji/EmojiField'
 import { AICompanion } from './AICompanion'
 import { PremiumBadge } from './PremiumBadge'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowLeft, Check, CheckCheck, Clock, Copy, Images, MessageCircle, MoreHorizontal, MoreVertical, Palette, Pencil, Reply, Search, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, Check, CheckCheck, Clock, Copy, Images, MessageCircle, MoreHorizontal, MoreVertical, Palette, Pencil, Reply, Search, Sparkles, Trash2, X } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { avatarOf, nameOf, notifyChange, onChange } from './data'
@@ -455,6 +455,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
           {dropping && <div className="kc-drop">Drop to attach</div>}
         </>}
       </section>
+      {showAI && <AICompanion onClose={() => setShowAI(false)} />}
     </div>
   )
 }
