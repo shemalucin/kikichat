@@ -29,9 +29,6 @@ jobs:
       - name: Build production frontend
         working-directory: frontend
         run: npm run build
-        env:
-          VITE_SUPABASE_URL: https://nhfbhnfpkfmnrbvfmaad.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
 
       - name: Prepare InfinityFree htdocs
         run: |
