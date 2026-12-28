@@ -15,6 +15,9 @@ const ticketSchema = z.object({
   originalPhone: z.string().trim().max(40).optional(),
   lastKnownLogin: z.string().trim().max(200).optional(),
   suspiciousChanges: z.string().trim().max(2000).optional(),
+  desiredUsername: z.string().trim().max(30).optional(),
+  newEmail: z.string().email().max(254).optional().or(z.literal('')),
+  newPhone: z.string().trim().max(40).optional(),
   evidence: z.array(z.string().url()).max(8).optional(),
 })
 const messages: Record<(typeof categories)[number], string> = {
@@ -51,7 +54,7 @@ helpRouter.post('/tickets', async (req, res) => {
     category: input.category, subject: input.subject, priority, target_user_id: targetUserId,
     details: { targetUsername: input.targetUsername ?? null, accountEmail: input.accountEmail ?? null,
       originalPhone: input.originalPhone ?? null, lastKnownLogin: input.lastKnownLogin ?? null,
-      suspiciousChanges: input.suspiciousChanges ?? null, evidence: input.evidence ?? [] },
+      suspiciousChanges: input.suspiciousChanges ?? null, desiredUsername: input.desiredUsername ?? null, newEmail: input.newEmail ?? null, newPhone: input.newPhone ?? null, evidence: input.evidence ?? [] },
   }).select('id,status,priority,created_at').single()
   if (created.error || !created.data) return res.status(503).json({ message: 'Support is temporarily unavailable. Please try again.' })
   const ticket = created.data
@@ -77,17 +80,15 @@ helpRouter.post('/tickets', async (req, res) => {
   await admin.from('help_center_messages').insert({ ticket_id: ticket.id, sender_type: 'assistant', body: assistantReply })
   // High-impact recommendations are queued for human review only. No action is executed here.
   if (['hacked_account','report_account'].includes(input.category) && targetUserId) {
-    const action = input.category === 'hacked_account' ? 'restore' : 'ban'
-    const recommendation = input.category === 'hacked_account'
-      ? 'Review the submitted ownership evidence and, if verified, authorize account restoration.'
-      : 'Review the submitted report and evidence before deciding whether enforcement is warranted.'
-    const request = await admin.from('ai_action_requests').insert({
-      requester_id: userId, target_user_id: targetUserId, action, recommendation,
-      priority: input.category === 'hacked_account' ? 'high' : 'normal', status: 'pending', ticket_id: ticket.id,
-      evidence: { source: 'help_center_user_submission', category: input.category, subject: input.subject,
-        message: input.message, details: input.suspiciousChanges ?? null, links: input.evidence ?? [],
-        originalPhoneProvided: Boolean(input.originalPhone), lastKnownLogin: input.lastKnownLogin ?? null },
-    })
+    const common = { requester_id: userId, target_user_id: targetUserId, priority: input.category === 'hacked_account' ? 'high' : 'normal', status: 'pending', ticket_id: ticket.id,
+      evidence: { source: 'help_center_user_submission', category: input.category, subject: input.subject, message: input.message,
+        details: input.suspiciousChanges ?? null, links: input.evidence ?? [], originalPhoneProvided: Boolean(input.originalPhone),
+        lastKnownLogin: input.lastKnownLogin ?? null } }
+    const actions = input.category === 'hacked_account'
+      ? [{ ...common, action: 'suspend', recommendation: 'Consider temporarily suspending this account while ownership and recent activity are investigated.' },
+         { ...common, action: 'restore', recommendation: 'After independently verifying ownership, review and authorize restoration of the account.' }]
+      : [{ ...common, action: 'ban', recommendation: 'Review the submitted report and evidence before deciding whether enforcement is warranted.' }]
+    const request = await admin.from('ai_action_requests').insert(actions)
     if (request.error) console.error('Could not queue AI action request:', request.error.message)
   }
   res.status(201).json({ ticket, assistantReply, actionQueued: ['hacked_account','report_account'].includes(input.category) && Boolean(targetUserId) })
