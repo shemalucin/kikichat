@@ -53,4 +53,8 @@ alter table public.notification_preferences
   add column if not exists follow_backs boolean not null default true,
   add column if not exists system_updates boolean not null default true;
 
+alter table public.user_settings drop constraint if exists user_settings_text_scale_check;
+alter table public.user_settings add constraint user_settings_text_scale_check
+  check (text_scale in ('small','normal','large','largest'));
+
 commit;
