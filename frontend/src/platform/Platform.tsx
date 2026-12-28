@@ -1,4 +1,3 @@
-import { InstallButton } from '../components/InstallButton'
 import { API_URL } from '../config'
 import { usePresence } from './presence'
 import { lazy, Suspense } from 'react'
@@ -15,6 +14,7 @@ import { go, href, useRoute } from './route'
 import { SearchBox, SearchPage } from './Search'
 import { Onboarding } from './Onboarding'
 import { HeaderMenu } from './HeaderMenu'
+import { HeaderNotifications } from './HeaderNotifications'
 import { useUnreadTotal } from './unread'
 import { useActivityBadge } from './activity'
 import './platform.css'
@@ -88,12 +88,8 @@ export function Platform({ session }: { session: Session }) {
         <div className="topbar-search">{base.page !== 'search' && <SearchBox />}</div>
         <div className="header-actions">
           <button className="icon-button search-toggle" aria-label="Search" onClick={() => go('search')}><Search size={21} /></button>
-          <button className="icon-button header-activity" aria-label={unreadActivity ? `Notifications, ${unreadActivity} unread` : 'Notifications'} onClick={() => go('notifications')}>
-            <Heart size={21} />
-            {unreadActivity > 0 && <b className="nav-badge" aria-hidden="true">{unreadActivity > 99 ? '99+' : unreadActivity}</b>}
-          </button>
+          <HeaderNotifications me={me} count={unreadActivity} />
           <a href={href('profile')} aria-label="Your profile"><img src={avatarOf(profile)} alt="" /></a>
-          <span className="header-install"><InstallButton /></span>
           <HeaderMenu onLogout={logout} admin={adminAccess} />
         </div>
       </header>
@@ -116,7 +112,6 @@ export function Platform({ session }: { session: Session }) {
             <span>Discover trending Reels from the community</span>
             <button onClick={() => go('spotlight')}>Explore <ChevronRight size={14} /></button>
           </div>
-          <InstallButton />
         </div>
       </aside>
       <main className="main-content">
