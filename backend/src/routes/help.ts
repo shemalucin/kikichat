@@ -60,7 +60,8 @@ helpRouter.post('/tickets', async (req, res) => {
   const ticket = created.data
   await admin.from('help_center_messages').insert({ ticket_id: ticket.id, sender_id: userId, sender_type: 'user', body: input.message })
   let assistantReply = 'Thank you. Your support case has been created. Keep your email secure and never share your password or one-time codes with anyone.'
-  const groqKey = process.env.GROQ_API_KEY
+  const aiSetting = await admin.from('platform_settings').select('value').eq('key', 'ai_support_enabled').maybeSingle()
+  const groqKey = aiSetting.data?.value === false ? '' : process.env.GROQ_API_KEY
   if (groqKey) {
     try {
       const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
