@@ -183,8 +183,12 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
   })
 
   const changeEmail = run(async () => {
+    if (!form.emailPassword) throw new Error('Enter your current password to confirm this change.')
+    const check = await supabase.auth.signInWithPassword({ email, password: form.emailPassword })
+    if (check.error) throw new Error('Your current password is not correct.')
     const { error } = await supabase.auth.updateUser({ email: form.email?.trim() }, { emailRedirectTo: window.location.origin })
     if (error) throw error
+    setForm((old) => ({ ...old, emailPassword: '' }))
     return 'Check your email to confirm the change.'
   })
 
@@ -338,7 +342,8 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
           <form onSubmit={changeEmail}>
             <p className="muted">Current email: {email}</p>
             {field('email', 'New email', 'email', 'email')}
-            <button className="primary-button" disabled={busy || !form.email}>Change email</button>
+            {field('emailPassword', 'Current password', 'password', 'current-password')}
+            <button className="primary-button" disabled={busy || !form.email || !form.emailPassword}>Change email</button>
           </form>
         )}
         {section === 'Password' && (
