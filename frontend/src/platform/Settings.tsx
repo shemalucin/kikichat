@@ -13,6 +13,7 @@ const GROUPS = [
   { title: 'Account', items: [
     { name: 'Edit profile', icon: UserRound, about: 'Name, username, bio, avatar and links' },
     { name: 'Personal info', icon: UserRound, about: 'Private contact and personal details' },
+    { name: 'Email', icon: Mail, about: 'Change and confirm your email address' },
     { name: 'Password', icon: KeyRound, about: 'Password and login protection' },
     { name: 'Account status', icon: ShieldCheck, about: 'Verification and account standing' },
     { name: 'Sessions', icon: MonitorSmartphone, about: 'Current login and sign out everywhere' },
@@ -104,7 +105,8 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
     setPrefs(next); setState(next)
     void supabase.from('user_settings').upsert({
       user_id: me, theme: next.theme, language: next.language,
-      reduce_motion: !next.motion, text_scale: next.text === 'large' ? 'large' : 'normal',
+      reduce_motion: !next.motion, text_scale: next.text,
+      accent_color: next.accent, feed_width: next.feed,
       autoplay_videos: next.autoplay
     }).then(({ error }) => {
       if (error) { setPrefs(previous); setState(previous); toast('error', 'Could not save your preferences.') }
@@ -117,11 +119,12 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
 
   useEffect(() => {
     let live = true
-    void supabase.from('user_settings').select('theme,language,reduce_motion,text_scale,autoplay_videos').eq('user_id', me).maybeSingle().then(({ data }) => {
+    void supabase.from('user_settings').select('theme,language,reduce_motion,text_scale,autoplay_videos,accent_color,feed_width').eq('user_id', me).maybeSingle().then(({ data }) => {
       if (!live || !data) return
       const next = { ...getPrefs(), theme: data.theme ?? 'dark', language: data.language ?? 'English',
-        motion: !(data.reduce_motion ?? false), text: data.text_scale ?? 'normal', autoplay: data.autoplay_videos ?? true }
-      setPrefs(next); setState(next); setPrefs(next)
+        motion: !(data.reduce_motion ?? false), text: data.text_scale ?? 'normal', autoplay: data.autoplay_videos ?? true,
+        accent: data.accent_color ?? 'orange', feed: data.feed_width ?? 'standard' }
+      setPrefs(next); setState(next)
     })
     return () => { live = false }
   }, [me])
@@ -286,8 +289,6 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
           <p className="muted">Use an authenticator app to add a second sign-in step. If MFA is not configured for this project, Supabase will report that when you start setup.</p>
           <TwoFactorSettings />
         </div>}
-        {section === 'Muted & restricted' && <AccountSections key={section} section={section} me={me} email={email} />}
-        {section === 'Blocked accounts' && <AccountSections key={section} section="Privacy" me={me} email={email} />}
         {section === 'Help Center' && <div className="setting-list"><p className="muted">Get guided help for account access, security, reports and app issues.</p><button type="button" className="primary-button" onClick={() => go('help')}>Open Help Center</button></div>}
         {section === 'Edit profile' && (
           <form onSubmit={saveProfile}>
