@@ -111,7 +111,7 @@ adminRouter.post('/announcements', async (req, res) => {
   const severity = req.body?.severity
   if (title.length < 3 || title.length > 120 || body.length < 1 || body.length > 4000 || !['info','success','warning','critical'].includes(severity)) throw new ApiError(400, 'bad_request', 'Enter a valid announcement title, message and severity.')
   const result = check(await admin.from('system_announcements').insert({ title, body, severity, is_published: req.body?.is_published === true, created_by: (req as unknown as AuthedRequest).user.id }).select().single())
-  await log((req as unknown as AuthedRequest).user.id, 'publish_announcement', result.id)
+  await log((req as unknown as AuthedRequest).user.id, 'publish_announcement', String(result.data.id))
   res.status(201).json(result)
 })
 adminRouter.get('/settings', async (_req, res) => {
