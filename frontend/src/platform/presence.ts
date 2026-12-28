@@ -12,7 +12,7 @@ export const useOnlineIds = () => useSyncExternalStore(subscribe, () => online)
 export function usePresence(me: string) {
   useEffect(() => {
     let room: ReturnType<typeof supabase.channel> | undefined
-    let showActivity = true
+    let showActivity = false
     const startPresence = () => {
       if (room || !showActivity) return
       const next = supabase.channel('online', { config: { presence: { key: me } } })
