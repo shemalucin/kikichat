@@ -375,7 +375,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
           {visible.map((r) => (
             <button key={r.person.id} className={`${r.person.id === peer ? 'active' : ''} ${unreadOf(r) ? 'unread' : ''}`} onClick={() => setPeer(r.person.id)}>
               {face(r.person)}
-              <span className="kc-who"><strong>{nameOf(r.person)}</strong><small>{r.last?.sender_id === me && !r.last.is_deleted ? 'You: ' : ''}{listPreview(r.last)}</small></span>
+              <span className="kc-who"><strong>{nameOf(r.person)} <PremiumBadge userId={r.person.id} /></strong><small>{r.last?.sender_id === me && !r.last.is_deleted ? 'You: ' : ''}{listPreview(r.last)}</small></span>
               <span className="kc-meta">{r.at && <small>{shortAgo(r.at)}</small>}{unreadOf(r) > 0 && <span className="kc-new"><b>{unreadOf(r) > 99 ? '99+' : unreadOf(r)}</b><i aria-label="Unread" /></span>}</span>
             </button>
           ))}
