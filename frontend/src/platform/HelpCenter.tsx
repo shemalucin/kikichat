@@ -16,6 +16,7 @@ const categories=[
 type Category=(typeof categories)[number][0]
 export function HelpCenter({onBack}:{onBack:()=>void}) {
  const [category,setCategory]=useState<Category|null>(null)
+ const [questionSearch,setQuestionSearch]=useState('')
  const [subject,setSubject]=useState('')
  const [message,setMessage]=useState('')
  const [contactEmail,setContactEmail]=useState('')
@@ -32,6 +33,7 @@ export function HelpCenter({onBack}:{onBack:()=>void}) {
  const [result,setResult]=useState<{id:string;reply:string;queued:boolean}|null>(null)
  const [error,setError]=useState('')
  const selected=categories.find(c=>c[0]===category)
+ const visibleCategories=categories.filter(([,label,desc])=>(label+' '+desc).toLowerCase().includes(questionSearch.toLowerCase().trim()))
  const submit=async(e:React.FormEvent)=>{
   e.preventDefault();if(!category)return
   setBusy(true);setError('')
@@ -49,7 +51,7 @@ export function HelpCenter({onBack}:{onBack:()=>void}) {
  }
  return <div className="help-center">
   <header className="help-header"><button onClick={onBack} aria-label="Back"><ArrowLeft/></button><div><small>KIKICHAT SUPPORT</small><h1>Help Center</h1></div><LifeBuoy size={25}/></header>
-  {!category?<><div className="help-intro"><span><Bot size={22}/></span><div><h2>How can we help?</h2><p>Choose the issue that best describes what you need. Our AI support assistant will guide you.</p></div></div><div className="help-category-list">{categories.map(([id,label,desc])=><button key={id} onClick={()=>setCategory(id)} className={id==='hacked_account'?'urgent':''}><span className="help-category-icon">{id==='hacked_account'?<ShieldAlert/>:<LifeBuoy/>}</span><span><b>{label}</b><small>{desc}</small></span><ArrowRight size={18}/></button>)}</div></>
+  {!category?<><div className="help-intro"><span><Bot size={22}/></span><div><h2>How can we help?</h2><p>Search common questions or choose a topic. KikiChat AI Support will help you find the right next step.</p></div></div><label className="help-search"><span>Search help topics</span><input value={questionSearch} onChange={e=>setQuestionSearch(e.target.value)} placeholder="Try password, hacked account or username…" aria-label="Search help topics" /></label><div className="help-section-heading"><h3>Browse support topics</h3><span>{visibleCategories.length} topics</span></div><div className="help-category-list">{visibleCategories.map(([id,label,desc])=><button key={id} onClick={()=>setCategory(id)} className={id==='hacked_account'?'urgent':''}><span className="help-category-icon">{id==='hacked_account'?<ShieldAlert/>:<LifeBuoy/>}</span><span><b>{label}</b><small>{desc}</small></span><ArrowRight size={18}/></button>)}{visibleCategories.length===0&&<p className="help-empty">No matching topic found. Try another keyword or choose Personal Issue to contact support.</p>}</div></>
   :result?<section className="help-result"><span className="help-success"><Bot size={25}/></span><h2>Your support case is submitted</h2><p>Reference: <b>{result.id}</b></p><div className="help-ai-reply">{result.reply}</div>{result.queued&&<p className="help-queued">A high-priority recommendation has been sent to the Admin AI Requests queue. No account action will happen until an administrator approves it.</p>}<button onClick={()=>{setResult(null);setCategory(null);setSubject('');setMessage('')}}>Start another request</button></section>
   :<form className="help-form" onSubmit={submit}><button type="button" className="help-back" onClick={()=>setCategory(null)}><ArrowLeft size={16}/> All categories</button><h2>{selected?.[1]}</h2><p>{selected?.[2]}</p>
    <label>Subject<input required minLength={3} maxLength={160} value={subject} onChange={e=>setSubject(e.target.value)} placeholder="Briefly describe the issue"/></label>
