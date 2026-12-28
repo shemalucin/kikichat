@@ -6,6 +6,7 @@ import { admin } from './lib/supabase.js'
 import { errorHandler, notFound } from './middleware/error.js'
 import { authRouter } from './routes/auth.js'
 import { musicRouter } from './routes/music.js'
+import { aiRouter } from './routes/ai.js'
 
 export const app = express()
 
@@ -53,5 +54,6 @@ app.get('/api/health', async (_req, res) => {
 
 app.use('/api/auth', authRouter)
 app.use('/api/music', musicRouter)
+app.use('/api/ai', aiRouter)
 app.use(notFound)
 app.use(errorHandler)
