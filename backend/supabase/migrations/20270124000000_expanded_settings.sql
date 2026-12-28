@@ -17,7 +17,9 @@ alter table public.user_settings
   add column if not exists reduce_motion boolean not null default false,
   add column if not exists high_contrast boolean not null default false,
   add column if not exists text_scale text not null default 'normal'
-    check (text_scale in ('normal','large','largest'));
+    check (text_scale in ('small','normal','large','largest')),
+  add column if not exists accent_color text not null default 'orange',
+  add column if not exists feed_width text not null default 'standard';
 
 create table if not exists public.muted_accounts (
   user_id uuid not null references public.profiles(id) on delete cascade,
