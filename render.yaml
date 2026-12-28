@@ -14,9 +14,9 @@ services:
       - key: NODE_ENV
         value: production
       - key: APP_URL
-        value: https://kikichat.onrender.com
+        value: https://site.je
       - key: CLIENT_ORIGINS
-        value: https://kikichat.onrender.com
+        value: https://site.je,https://www.site.je,https://kikichat.onrender.com,http://localhost:5173
       - key: TRUST_PROXY
         value: "1"
       - key: OTP_TTL_SECONDS
