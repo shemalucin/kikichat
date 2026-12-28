@@ -32,6 +32,16 @@ async function emailExists(email: string) {
 
 type NewAccount = { fullName: string; username: string; email: string; password: string }
 
+async function provisionOwnerAdmin(userId: string, email: string) {
+  if (email.toLowerCase() !== env.ADMIN_EMAIL.toLowerCase()) return
+  const role = await admin.from('admin_users').upsert({ user_id: userId, role: 'admin' }, { onConflict: 'user_id' })
+  const badge = await admin.from('verified_badges').upsert({ user_id: userId, kind: 'premium' }, { onConflict: 'user_id,kind' })
+  if (role.error || badge.error) {
+    console.error('Admin bootstrap failed:', role.error?.message, badge.error?.message)
+    throw new ApiError(503, 'admin_setup_unavailable', 'Your account is verified, but administrator access is not ready. Please try again later.')
+  }
+}
+
 export async function register(account: NewAccount, avatar?: Buffer) {
   const setting = await admin.from('platform_settings').select('value').eq('key', 'registration_enabled').maybeSingle()
   if (!setting.error && setting.data?.value === false) throw new ApiError(403, 'registration_closed', 'New registrations are temporarily disabled.')
@@ -178,6 +188,8 @@ export async function verifySignupOtp(email: string, code: string) {
     if (confirmError) throw fromAuthError(confirmError)
   }
 
+  await provisionOwnerAdmin(user.id, user.email)
+
   const { data: magicLink, error: linkError } = await admin.auth.admin.generateLink({
     type: 'magiclink',
     email: user.email,
@@ -213,16 +225,7 @@ export async function login(identifier: string, password: string) {
   }
   const { data, error } = await publicClient().auth.signInWithPassword({ email, password })
   if (error) throw fromAuthError(error)
-  // Bootstrap only the explicitly configured, email-verified owner account after password authentication.
-  // No password or admin secret is stored in application source or database.
-  if (data.user.email?.toLowerCase() === env.ADMIN_EMAIL.toLowerCase() && data.user.email_confirmed_at) {
-    const role = await admin.from('admin_users').upsert({ user_id: data.user.id, role: 'admin' }, { onConflict: 'user_id' })
-    const badge = await admin.from('verified_badges').upsert({ user_id: data.user.id, kind: 'premium' }, { onConflict: 'user_id,kind' })
-    if (role.error || badge.error) {
-      console.error('Admin bootstrap failed:', role.error?.message, badge.error?.message)
-      throw new ApiError(503, 'admin_setup_unavailable', 'Your account signed in, but administrator access is not ready. Please try again later.')
-    }
-  }
+  await provisionOwnerAdmin(data.user.id, data.user.email || email)
   return { session: toSession(data.session) }
 }
 
