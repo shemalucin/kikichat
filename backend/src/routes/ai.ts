@@ -39,9 +39,9 @@ aiRouter.post('/companion',async(req,res)=>{
   const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':geminiKey},body:JSON.stringify({system_instruction:{parts:[{text:'You are '+companion.data.ai_name+', a friendly personal companion in KikiChat. Be warm, helpful, concise and respectful. Reply in the language the user uses; support English and Kinyarwanda. Never claim to be human. Do not encourage harm, exploitation, harassment or sexual content involving minors.'}]},contents,generationConfig:{temperature:0.75,maxOutputTokens:700}}),signal:AbortSignal.timeout(20000)})
   if(!response.ok)throw new Error('provider')
   const answer=extract(await response.json());if(!answer)throw new Error('empty')
-  const saved=await admin.from('ai_companion_messages').insert([{user_id:user.id,role:'user',content:parsed.data.message},{user_id:user.id,role:'assistant',content:answer}])
-  if(saved.error)return res.status(503).json({message:'Your reply was generated but could not be saved. Please retry.'})
-  res.json({message:{role:'assistant',content:answer}})
+  const saved=await admin.from('ai_companion_messages').insert([{user_id:user.id,role:'user',content:parsed.data.message},{user_id:user.id,role:'assistant',content:answer}]).select('id,role,content,created_at')
+  if(saved.error||!saved.data)return res.status(503).json({message:'Your reply was generated but could not be saved. Please retry.'})
+  res.json({messages:saved.data})
  }catch{return res.status(502).json({message:'Your AI is taking longer than usual. Please try again.'})}
 })
 aiRouter.get('/account-status',async(req,res)=>{
