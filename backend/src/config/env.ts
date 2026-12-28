@@ -21,8 +21,7 @@ const schema = z.object({
     .refine((value) => !value.includes('REPLACE'), 'OTP_HMAC_SECRET must be replaced with a random secret'),
   OTP_TTL_SECONDS: z.coerce.number().int().min(300).max(900).default(600),
   APP_URL: z.url().default('https://kikichat.site.je'),
-  CLIENT_ORIGINS: z.string().default('https://kikichat.site.je,http://kikichat.site.je,http://localhost:5173'),
-  // Set to the number of reverse proxies in front of the server when deployed.
+  CLIENT_ORIGINS: z.string().default('https://kikichat.site.je,https://www.kikichat.site.je,http://localhost:5173'),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 })
 
@@ -36,15 +35,12 @@ if (!parsed.success) {
 
 const productionOrigins = [
   'https://kikichat.site.je',
-  'http://kikichat.site.je',
   'https://www.kikichat.site.je',
-  'https://kikichat.onrender.com',
 ]
 
 export const env = {
   ...parsed.data,
-  // Keep both the custom domain and Render's deployed frontend allowed.
-  // CLIENT_ORIGINS can add preview/staging domains without removing production origins.
+  // The public frontend is hosted on InfinityFree; Render hosts only the API.
   clientOrigins: [...new Set([...parsed.data.CLIENT_ORIGINS.split(','), ...productionOrigins]
     .map((origin) => origin.trim().replace(/\\/+$/, '')).filter(Boolean))],
 }
