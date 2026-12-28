@@ -4,13 +4,8 @@ import { Check, X } from 'lucide-react'
 import { useToast } from '../../components/toast-context'
 import { supabase } from '../../lib/supabase'
 import './wallpapers.css'
-
-export const WALLPAPERS = [
-  ['black', 'Default black'], ['graphite', 'Graphite'], ['midnight', 'Midnight'], ['forest', 'Deep forest'],
-  ['plum', 'Plum dusk'], ['ember', 'Ember'], ['obsidian', 'Obsidian'], ['grid', 'Fine grid'],
-  ['stars', 'Cosmic glow'], ['aurora', 'Aurora'], ['glass', 'Soft glass'], ['arcs', 'Quiet arcs'], ['dunes', 'Night dunes'],
-] as const
-const nameOf = (id: string) => WALLPAPERS.find((w) => w[0] === id)?.[1]
+import { WALLPAPERS, wallpaperName } from '../wallpaperLibrary'
+export { WALLPAPERS } from '../wallpaperLibrary'
 
 /** Saved choices: "all" is the default, a person's id overrides it for that chat. */
 type Choices = Record<string, string>
@@ -63,10 +58,10 @@ export function WallpaperPicker({ current, onApply, onClose }: { current: string
     <div className="wp-shade" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="wp" role="dialog" aria-modal="true" aria-label="Chat theme and wallpaper">
         <header><h2>Chat theme / wallpaper</h2><button autoFocus aria-label="Close" onClick={onClose}><X size={20} /></button></header>
-        <div className={`wp-preview wp-${picked}`} aria-label={`Preview of ${nameOf(picked)}`}>
+        <div className={`wp-preview wp-${picked}`} aria-label={`Preview of ${wallpaperName(picked)}`}>
           <span>Have you seen the new wallpapers?</span>
           <span className="mine">Yes, trying this one now ✨</span>
-          <small>{nameOf(picked)}</small>
+          <small>{wallpaperName(picked)}</small>
         </div>
         <div className="wp-grid">
           {WALLPAPERS.map(([id, name]) => (
