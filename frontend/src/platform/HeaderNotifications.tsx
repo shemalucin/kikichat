@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bell, Check, CheckCheck, Heart, MessageCircle, UserPlus, X, ExternalLink } from 'lucide-react'
+import { Bell, CheckCheck, Heart, X, ExternalLink } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { avatarOf, type Profile } from './data'
 import { go, href } from './route'
