@@ -1,6 +1,6 @@
 import { EmojiField } from '../emoji/EmojiField'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Database, KeyRound, LifeBuoy, Mail, MonitorSmartphone, Palette, PlayCircle, UserRound } from 'lucide-react'
+import { Bell, ChevronRight, Database, FileText, KeyRound, Languages, LifeBuoy, LockKeyhole, Mail, MessageCircle, MonitorSmartphone, Palette, PlayCircle, ShieldBan, ShieldCheck, UserRound, VolumeX } from 'lucide-react'
 import { go } from './route'
 import { useToast } from '../components/toast-context'
 import { api } from '../lib/api'
@@ -9,20 +9,39 @@ import { AccountSections } from './AccountSections'
 import { avatarOf, safeUrl, type Profile } from './data'
 import { DEFAULTS, getPrefs, setPrefs, type Prefs } from './prefs'
 
-const SECTIONS = [
-  { name: 'Edit profile', icon: UserRound, about: 'How others see you' },
-  { name: 'Appearance', icon: Palette, about: 'Colour, text size and layout' },
-  { name: 'Playback', icon: PlayCircle, about: 'Video behaviour' },
-  { name: 'Email', icon: Mail, about: 'Where we reach you' },
-  { name: 'Password', icon: KeyRound, about: 'Keep your account safe' },
-  { name: 'Sessions', icon: MonitorSmartphone, about: 'Signed-in devices' },
-  { name: 'Your data', icon: Database, about: 'Download a copy' },
-  { name: 'Personal info', icon: UserRound, about: 'Private: only you can see this' },
-  { name: 'Privacy', icon: KeyRound, about: 'Messaging, read receipts and blocking' },
-  { name: 'Notifications', icon: Mail, about: 'Choose what you hear about' },
-  { name: 'Delete account', icon: Database, about: 'Permanent' },
-  { name: 'Help Center', icon: LifeBuoy, about: 'Get help from KikiChat support' },
+const GROUPS = [
+  { title: 'Account', items: [
+    { name: 'Edit profile', icon: UserRound, about: 'Name, username, bio, avatar and links' },
+    { name: 'Personal info', icon: UserRound, about: 'Private contact and personal details' },
+    { name: 'Password', icon: KeyRound, about: 'Password and login protection' },
+    { name: 'Account status', icon: ShieldCheck, about: 'Verification and account standing' },
+    { name: 'Sessions', icon: MonitorSmartphone, about: 'Current login and sign out everywhere' },
+    { name: 'Your data', icon: Database, about: 'Download a copy of your information' },
+    { name: 'Deactivate or delete', icon: Database, about: 'Take a break or permanently close your account' },
+  ] },
+  { title: 'Security & privacy', items: [
+    { name: 'Privacy', icon: LockKeyhole, about: 'Private account, activity status and message controls' },
+    { name: 'Blocked accounts', icon: ShieldBan, about: 'Review people you have blocked' },
+    { name: 'Muted & restricted', icon: VolumeX, about: 'Manage quieter interactions' },
+    { name: 'Two-factor authentication', icon: ShieldCheck, about: 'Add an extra sign-in verification step' },
+  ] },
+  { title: 'Notifications', items: [
+    { name: 'Notifications', icon: Bell, about: 'Push, email and in-app alerts' },
+  ] },
+  { title: 'Interactions & content', items: [
+    { name: 'Interactions', icon: MessageCircle, about: 'Comments, tags, mentions and hidden words' },
+    { name: 'Playback', icon: PlayCircle, about: 'Autoplay and data usage' },
+  ] },
+  { title: 'Preferences & display', items: [
+    { name: 'Appearance', icon: Palette, about: 'Theme, accent, text size and layout' },
+    { name: 'Language & accessibility', icon: Languages, about: 'Language, motion and readability' },
+  ] },
+  { title: 'Help, legal & about', items: [
+    { name: 'Help Center', icon: LifeBuoy, about: 'Get help from KikiChat support' },
+    { name: 'Legal & about', icon: FileText, about: 'Terms, privacy and app information' },
+  ] },
 ] as const
+const SECTIONS = GROUPS.flatMap((group) => group.items)
 function usernameProblem(name: string) {
   if (name.length < 3 || name.length > 30) return 'Use 3 to 30 characters.'
   if (!/^[a-z0-9_.]+$/.test(name)) return 'Only letters, numbers, periods and underscores.'
@@ -31,6 +50,49 @@ function usernameProblem(name: string) {
 }
 
 const COLOURS = ['orange', 'blue', 'pink', 'green', 'purple']
+
+function TwoFactorSettings() {
+  const toast = useToast()
+  const [factor, setFactor] = useState('')
+  const [qr, setQr] = useState('')
+  const [secret, setSecret] = useState('')
+  const [challenge, setChallenge] = useState('')
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { void supabase.auth.mfa.listFactors().then(({ data }) => { const item = data?.totp?.find((x) => x.status === 'verified'); if (item) setFactor(item.id) }) }, [])
+  const start = async () => {
+    setBusy(true)
+    const result = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'KikiChat authenticator' })
+    setBusy(false)
+    if (result.error) return toast('error', 'Could not start two-factor setup.')
+    setFactor(result.data.id); setQr(result.data.totp.qr_code); setSecret(result.data.totp.secret)
+    const next = await supabase.auth.mfa.challenge({ factorId: result.data.id })
+    if (next.error) return toast('error', 'Could not create a verification challenge.')
+    setChallenge(next.data.id)
+  }
+  const verify = async () => {
+    if (!factor || !challenge || !code.trim()) return
+    setBusy(true)
+    const result = await supabase.auth.mfa.verify({ factorId: factor, challengeId: challenge, code: code.trim() })
+    setBusy(false)
+    if (result.error) return toast('error', 'That verification code was not accepted.')
+    setQr(''); setSecret(''); setChallenge(''); setCode('')
+    toast('success', 'Two-factor authentication enabled.')
+  }
+  const disable = async () => {
+    if (!factor) return
+    setBusy(true)
+    const result = await supabase.auth.mfa.unenroll({ factorId: factor })
+    setBusy(false)
+    if (result.error) return toast('error', 'Could not disable two-factor authentication.')
+    setFactor(''); toast('success', 'Two-factor authentication disabled.')
+  }
+  return <div className="setting-list">
+    {factor && !qr ? <><div className="setting-row"><span>Authenticator app</span><strong>Enabled</strong></div><button className="secondary-button" disabled={busy} onClick={() => void disable()}>Turn off 2FA</button></>
+      : qr ? <><img className="settings-qr" src={qr.startsWith('data:') ? qr : undefined} alt="Scan this QR code with your authenticator app" /><p className="muted">If you cannot scan it, enter this secret manually: <strong>{secret}</strong></p><input className="field" inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit verification code" value={code} onChange={(e) => setCode(e.target.value.replace(/\\D/g, '').slice(0, 6))}/><button className="primary-button" disabled={busy || code.length < 6} onClick={() => void verify()}>Verify and enable</button></>
+      : <><p className="muted">Two-factor authentication is currently off.</p><button className="primary-button" disabled={busy} onClick={() => void start()}>Set up authenticator</button></>}
+  </div>
+}
 
 export function Settings({ me, email, profile, onChanged }: { me: string; email: string; profile: Profile | null; onChanged: () => Promise<void> }) {
   const toast = useToast()
@@ -163,12 +225,46 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
     <div className="settings settings-v2">
       <nav className={mobileDetail ? "settings-nav mobile-hidden" : "settings-nav"} aria-label="Settings">
         <h1>Settings</h1>
-        {SECTIONS.map(({ name, icon: Icon }) => <button key={name} className={section === name ? 'active' : ''} onClick={() => { if (name === 'Help Center') go('help'); else { setSection(name); setMobileDetail(true) } }}><Icon size={18} />{name}</button>)}
+        <p className="settings-nav-subtitle">Manage your KikiChat experience</p>
+        {GROUPS.map((group) => <div className="settings-group" key={group.title}>
+          <h3>{group.title}</h3>
+          {group.items.map(({ name, icon: Icon, about }) => <button key={name} className={section === name ? 'active' : ''} onClick={() => { if (name === 'Help Center') go('help'); else { setSection(name); setMobileDetail(true) } }}>
+            <Icon size={18} /><span><strong>{name}</strong><small>{about}</small></span><ChevronRight size={16} className="settings-chevron" />
+          </button>)}
+        </div>)}
+        <button className="settings-logout" onClick={async () => { const { error } = await supabase.auth.signOut({ scope: 'local' }); if (error) toast('error', 'Could not sign out. Try again.'); else toast('success', 'Signed out.') }}>Log out</button>
       </nav>
       <section className={mobileDetail ? "settings-detail mobile-detail" : "settings-detail"}>
         <button type="button" className="settings-mobile-back" onClick={() => setMobileDetail(false)}>← All settings</button>
         <h2>{section}</h2>
         <p className="muted">{SECTIONS.find((item) => item.name === section)!.about}</p>
+        {section === 'Account status' && <div className="setting-list">
+          <div className="setting-row"><span>Account standing<small>Your account's current platform status</small></span><strong>{profile?.account_status ?? 'Active'}</strong></div>
+          <div className="setting-row"><span>Moderation warnings<small>Warnings currently associated with your account</small></span><strong>{(profile as (Profile & { warning_count?: number }) | null)?.warning_count ?? 0}</strong></div>
+          <p className="muted">Verification badges are issued by KikiChat after review. Contact support through the Help Center if you believe your status is incorrect.</p>
+        </div>}
+        {section === 'Interactions' && <div className="setting-list">
+          <p className="muted">Choose who can interact with your posts and profile. These controls are stored with your account.</p>
+          <AccountSections key="interaction-controls" section="Interactions" me={me} email={email} />
+        </div>}
+        {section === 'Language & accessibility' && <div className="setting-list">
+          <label>Language<select className="field" value={prefs.language ?? 'English'} onChange={(e) => save({ language: e.target.value } as Partial<Prefs>)}><option>English</option><option>Kinyarwanda</option><option>French</option><option>Swahili</option><option>Spanish</option><option>German</option></select></label>
+          <label className="setting-row">Reduce motion<input type="checkbox" role="switch" className="switch" checked={!prefs.motion} onChange={(e) => save({ motion: !e.target.checked })} /></label>
+          <label className="setting-row">Larger text<input type="checkbox" role="switch" className="switch" checked={prefs.text === 'large'} onChange={(e) => save({ text: e.target.checked ? 'large' : 'normal' })} /></label>
+          <p className="muted">Accessibility preferences are saved to this account and applied on this device.</p>
+        </div>}
+        {section === 'Legal & about' && <div className="setting-list">
+          <a className="settings-link-row" href="/terms" target="_blank" rel="noreferrer"><span>Terms of Service</span><ChevronRight size={17}/></a>
+          <a className="settings-link-row" href="/privacy" target="_blank" rel="noreferrer"><span>Privacy Policy</span><ChevronRight size={17}/></a>
+          <div className="setting-row"><span>KikiChat</span><strong>Community platform</strong></div>
+          <button className="secondary-button" type="button" onClick={() => go('help')}>Report a problem / Help Center</button>
+        </div>}
+        {section === 'Two-factor authentication' && <div className="setting-list">
+          <p className="muted">Use an authenticator app to add a second sign-in step. If MFA is not configured for this project, Supabase will report that when you start setup.</p>
+          <TwoFactorSettings />
+        </div>}
+        {section === 'Muted & restricted' && <AccountSections key={section} section={section} me={me} email={email} />}
+        {section === 'Blocked accounts' && <AccountSections key={section} section="Privacy" me={me} email={email} />}
         {section === 'Help Center' && <div className="setting-list"><p className="muted">Get guided help for account access, security, reports and app issues.</p><button type="button" className="primary-button" onClick={() => go('help')}>Open Help Center</button></div>}
         {section === 'Edit profile' && (
           <form onSubmit={saveProfile}>
@@ -190,7 +286,7 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
             <button className="primary-button" disabled={busy || !profile || !usernameOk}>Save changes</button>
           </form>
         )}
-        {['Personal info', 'Privacy', 'Notifications', 'Delete account'].includes(section) && <AccountSections key={section} section={section} me={me} email={email} />}
+        {['Personal info', 'Privacy', 'Notifications', 'Blocked accounts', 'Muted & restricted', 'Deactivate or delete'].includes(section) && <AccountSections key={section} section={section} me={me} email={email} />}
         {section === 'Appearance' && (
           <div className="setting-list">
             <div className="setting-row"><span>Accent colour</span>
