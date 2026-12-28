@@ -9,31 +9,54 @@ import { href } from './route'
 export function FollowButton({ me, userId, label = 'Follow', className = '' }: { me: string; userId: string; label?: string; className?: string }) {
   const toast = useToast()
   const [following, setFollowing] = useState<boolean | null>(null)
+  const [followsMe, setFollowsMe] = useState(false)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     let live = true
-    const load = () => supabase.from('follows').select('follower_id').eq('follower_id', me).eq('following_id', userId).maybeSingle()
-      .then(({ data }) => { if (live) setFollowing(Boolean(data)) })
-    load()
-    const stop = onChange(load)
-    return () => { live = false; stop() }
+    const load = async () => {
+      const { data, error } = await supabase.from('follows').select('follower_id,following_id')
+        .or(`and(follower_id.eq.${me},following_id.eq.${userId}),and(follower_id.eq.${userId},following_id.eq.${me})`)
+      if (error || !live) return
+      setFollowing(Boolean(data?.some((row) => row.follower_id === me && row.following_id === userId)))
+      setFollowsMe(Boolean(data?.some((row) => row.follower_id === userId && row.following_id === me)))
+    }
+    void load()
+    const stop = onChange(() => void load())
+    const channel = supabase.channel(`follow-state-${me}-${userId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'follows' }, () => void load()).subscribe()
+    return () => { live = false; stop(); void supabase.removeChannel(channel) }
   }, [me, userId])
 
   if (userId === me) return null
   const toggle = async () => {
+    if (following === null || busy) return
+    const previous = following
+    setFollowing(!previous)
     setBusy(true)
-    const { error, data } = following
+    const result = previous
       ? await supabase.from('follows').delete().eq('follower_id', me).eq('following_id', userId)
       : await supabase.from('follows').insert({ follower_id: me, following_id: userId }).select('follower_id').maybeSingle()
     setBusy(false)
-    if (error || (!following && !data)) return toast('error', error?.message === 'daily_follow_limit' || error?.code === 'P0001' || !data ? 'You are not allowed to follow more than 10 users per day.' : 'Could not update follow.')
-    setFollowing(!following)
+    if (result.error || (!previous && !result.data)) {
+      setFollowing(previous)
+      const message = result.error?.message || ''
+      if (message.includes('DAILY_FOLLOW_LIMIT_EXCEEDED') || result.error?.code === 'P0001') {
+        toast('error', "You've reached the daily limit of 20 follows. Please try again tomorrow.")
+      } else if (result.error?.code === '23514' && message.includes('cannot_follow_self')) {
+        toast('error', "You can't follow your own account.")
+      } else {
+        toast('error', 'Could not update your follow. Please try again.')
+      }
+      return
+    }
     notifyChange()
   }
+  const text = following ? (followsMe ? 'Friends' : 'Following') : (followsMe ? 'Follow Back' : label)
   return (
-    <button className={`follow-button ${className} ${following ? 'following' : ''}`} disabled={busy || following === null} onClick={toggle}>
-      {following ? 'Following' : label}
+    <button className={`follow-button ${className} ${following ? 'following' : ''} ${followsMe && !following ? 'follow-back' : ''}`}
+      disabled={busy || following === null} aria-busy={busy} onClick={toggle}>
+      {text}
     </button>
   )
 }
