@@ -3,7 +3,7 @@ import { usePresence } from './presence'
 import { lazy, Suspense } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { BarChart3, Bell, ChevronRight, Home, MessageCircle, Plus, Search, Settings as Gear, ShieldCheck, Sparkles, User } from 'lucide-react'
+import { BarChart3, Bell, ChevronRight, Compass, FileText, Home, LifeBuoy, MessageCircle, Plus, Search, Settings as Gear, ShieldCheck, Sparkles, User } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { avatarOf, type Profile } from './data'
@@ -21,6 +21,7 @@ import { getPrefs, setPrefs, usePrefs } from './prefs'
 import { translate } from './i18n'
 import './platform.css'
 import './refined-ui.css'
+import './platform-completion.css'
 
 const ChatPage = lazy(() => import('./ChatPage').then((m) => ({ default: m.ChatPage })))
 const Settings = lazy(() => import('./Settings').then((m) => ({ default: m.Settings })))
@@ -30,10 +31,13 @@ const AdminDashboard = lazy(() => import('./AdminDashboard').then((m) => ({ defa
 const HelpCenter = lazy(() => import('./HelpCenter').then((m) => ({ default: m.HelpCenter })))
 const CreatePost = lazy(() => import('./CreatePost').then((m) => ({ default: m.CreatePost })))
 const CreatorInsights = lazy(() => import('./CreatorInsights').then((m) => ({ default: m.CreatorInsights })))
+const ExplorePage = lazy(() => import('./ExplorePage').then((m) => ({ default: m.ExplorePage })))
+const DraftsPage = lazy(() => import('./DraftsPage').then((m) => ({ default: m.DraftsPage })))
 
 const NAV_GROUPS = [
   { label: 'MAIN', items: [
     { name: 'Home', page: 'home', icon: Home },
+    { name: 'Explore', page: 'explore', icon: Compass },
     { name: 'Chat', page: 'chat', icon: MessageCircle, hasPreview: true },
     { name: 'Notifications', page: 'notifications', icon: Bell },
   ] },
@@ -43,10 +47,14 @@ const NAV_GROUPS = [
   ] },
   { label: 'CREATOR TOOLS', items: [
     { name: 'Insights', page: 'insights', icon: BarChart3 },
+    { name: 'Drafts', page: 'drafts', icon: FileText },
   ] },
   { label: 'YOUR ACCOUNT', items: [
     { name: 'Profile', page: 'profile', icon: User },
     { name: 'Settings', page: 'settings', icon: Gear },
+  ] },
+  { label: 'SUPPORT', items: [
+    { name: 'Help Center', page: 'help', icon: LifeBuoy },
   ] },
 ]
 
@@ -153,6 +161,8 @@ export function Platform({ session }: { session: Session }) {
           : base.page === 'chat' ? <ChatPage me={me} open={base.arg} />
           : base.page === 'spotlight' ? <Spotlight me={me} />
           : base.page === 'insights' ? <CreatorInsights />
+          : base.page === 'explore' ? <ExplorePage me={me} />
+          : base.page === 'drafts' ? <DraftsPage />
           : base.page === 'notifications' ? <NotificationsPage me={me} active={route.page !== 'p'} />
           : base.page === 'profile' ? <ProfilePage key={`me-${base.arg}`} me={me} initialTab={base.arg || 'Posts'} onChanged={loadProfile} />
           : base.page === 'settings' ? <Settings me={me} email={session.user.email ?? ''} profile={profile} onChanged={loadProfile} />
