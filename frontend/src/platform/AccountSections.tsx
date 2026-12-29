@@ -131,7 +131,11 @@ export function AccountSections({ section, me, email }: { section: string; me: s
   return (
     <div className="setting-list">
       {section === 'Personal info' && <>
-        <label>{t('Date of birth')}<input className="field" type="date" min={minBirthDate} max={maxBirthDate} value={String(row.date_of_birth ?? '')} onChange={(e)=>void save({date_of_birth:e.target.value||null})} /></label>
+        <label>{t('Date of birth')}<input className="field" type="date" min={minBirthDate} max={maxBirthDate} value={String(row.date_of_birth ?? '')} onChange={(e) => {
+          const value = e.target.value
+          if (value && (value < minBirthDate || value > maxBirthDate)) return toast('error', 'Enter a valid date. You must be at least 13 and born in 1900 or later.')
+          void save({ date_of_birth: value || null })
+        }} /></label>
         <label>{t('Country of birth')}<CountryInput value={String(row.country_of_birth ?? row.region ?? '')} onChange={(country) => void save({ country_of_birth: country, region: country })} /></label>
         <label>{t('Phone number')}<input className="field" type="tel" maxLength={20} value={String(row.phone ?? '')} onChange={(e)=>setRow((old)=>({...old!,phone:e.target.value}))} onBlur={(e)=>void save({phone:e.target.value.trim()||null})} /></label>
       </>}
