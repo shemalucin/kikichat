@@ -1,8 +1,7 @@
 import { EmojiField } from '../emoji/EmojiField'
-import { AICompanion } from './AICompanion'
 import { PremiumBadge } from './PremiumBadge'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type TouchEvent } from 'react'
-import { ArrowDown, ArrowLeft, Check, CheckCheck, Clock, Copy, Images, MessageCircle, MoreHorizontal, MoreVertical, Palette, Pencil, Reply, Search, Sparkles, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, Check, CheckCheck, Clock, Copy, Images, MessageCircle, MoreHorizontal, MoreVertical, Palette, Pencil, Reply, Search, Trash2, X } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { avatarOf, nameOf, notifyChange, onChange } from './data'
@@ -43,15 +42,14 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   const [limit, setLimit] = useState(40)
   const [files, setFiles] = useState<File[]>([])
   const [unreadOnly, setUnreadOnly] = useState(false)
-  const [showAI, setShowAI] = useState(false)
-  const [safetyWarning, setSafetyWarning] = useState(false)
-  const [accountStatus, setAccountStatus] = useState<{account_status:string;warning_count:number;suspended_until:string|null}|null>(null)
   const [away, setAway] = useState(false)
   const [confirm, setConfirm] = useState('')
   const [shared, setShared] = useState<Message[] | null>(null)
   const [dropping, setDropping] = useState(false)
   const wallpaper = useWallpaper(me, peer)
   const [menu, setMenu] = useState(false)
+  const [activeTab, setActiveTab] = useState<'primary'|'general'|'requests'>('primary')
+  const [accountMenu, setAccountMenu] = useState(false)
   const [picking, setPicking] = useState(false)
   const room = useRef<ReturnType<typeof supabase.channel> | null>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -140,22 +138,6 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
     const timer = window.setInterval(soon, 10000)
     return () => { off(); window.clearTimeout(wait); window.clearInterval(timer); void supabase.removeChannel(ch) }
   }, [loadList])
-
-  useEffect(() => {
-    let live = true
-    const check = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session) return
-      try {
-        const apiBase = (window.KIKICHAT_API_URL || import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
-        const response = await fetch(`${apiBase}/api/ai/account-status`, { headers: { Authorization: `Bearer ${session.access_token}` } })
-        if (response.ok && live) { const status = await response.json(); setAccountStatus(status); setSafetyWarning(status.warning_count > 0 && status.account_status === 'active') }
-      } catch { /* Status is checked again on the next interval. */ }
-    }
-    void check()
-    const timer = window.setInterval(() => void check(), 30000)
-    return () => { live = false; window.clearInterval(timer) }
-  }, [me])
 
   const current = rows?.find((r) => r.person.id === peer)
   const conv = current?.conv
@@ -405,7 +387,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   const q = query.trim().toLowerCase().replace(/^@/, '')
   // Define this before filtering: the Unread filter invokes it while rendering.
   const unreadOf = (r: Row) => r.person.id === peer ? 0 : r.unread
-  const visible = (rows ?? []).filter((r) => (!unreadOnly || unreadOf(r) > 0) && `${r.person.full_name} ${r.person.username}`.toLowerCase().includes(q))
+  const visible = (rows ?? []).filter((r) => { const tabMatch = activeTab === 'primary' ? Boolean(r.conv && r.last) && r.followed : activeTab === 'general' ? r.followed && (!r.conv || !r.last) : !r.followed; return tabMatch && (!unreadOnly || unreadOf(r) > 0) && `${r.person.full_name} ${r.person.username}`.toLowerCase().includes(q) })
   const live = (rows ?? []).filter((r) => online.has(r.person.id))
   const totalUnread = (rows ?? []).reduce((n, r) => n + unreadOf(r), 0)
   const lastActive = (p: Person) => Math.max(p.last_seen_at ? Date.parse(p.last_seen_at) : 0, leftAt.get(p.id) ?? 0)
@@ -414,15 +396,11 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   return (
     <div className={`page chat-page kchat ${peer ? 'open' : ''}`}>
       <aside>
-        <div className="kc-title-row"><h1>Messages</h1><button className="kc-groups-link" onClick={() => { window.location.hash = '#/groups' }}>👥 Groups <span>→</span></button></div>
-        {safetyWarning && accountStatus && <div className="kc-safety-warning" role="status"><strong>Community reminder</strong><span>{accountStatus.warning_count === 1 ? 'Please keep KikiChat safe and respectful. Repeated violations may lead to account restrictions.' : 'Your account has received a second warning. One more confirmed violation may result in suspension.'}</span><button onClick={() => setSafetyWarning(false)} aria-label="Dismiss warning">×</button></div>}
+        <div className="kc-inbox-head"><div className="kc-account-wrap"><button className="kc-account-trigger" onClick={() => setAccountMenu(v => !v)} aria-expanded={accountMenu}><strong>Messages</strong><span>⌄</span></button>{accountMenu && <div className="kc-account-menu"><button onClick={() => { setAccountMenu(false); window.location.hash = '#/profile' }}>Your profile</button><button onClick={() => { setAccountMenu(false); window.location.hash = '#/settings' }}>Settings</button></div>}</div><button className="kc-new-message" aria-label="New message" title="New message" onClick={() => { setQuery(''); document.querySelector<HTMLInputElement>('.kc-search input')?.focus() }}><MessageCircle size={20}/><span>+</span></button></div>
+        <div className="kc-tabs" role="tablist" aria-label="Message folders">{([['primary','Primary'],['general','General'],['requests','Requests']] as const).map(([key,label])=><button key={key} role="tab" aria-selected={activeTab===key} className={activeTab===key?'active':''} onClick={()=>setActiveTab(key)}>{label}{key==='requests' && (rows??[]).filter(r=>!r.followed).length>0 && <i>{(rows??[]).filter(r=>!r.followed).length}</i>}</button>)}</div>
         <label className="kc-search"><Search size={16} /><EmojiField grow><input aria-label="Search chats" placeholder="Search people" value={query} onChange={(e) => setQuery(e.target.value)} /></EmojiField></label>
-        {live.length > 0 && <div className="kc-strip" aria-label="Online now">{live.map((r) => <button key={r.person.id} onClick={() => setPeer(r.person.id)}>{face(r.person)}<small>{r.person.username}</small></button>)}</div>}
-        <div className="kc-filters">
-          <button aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>All</button>
-          <button aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>Unread{totalUnread > 0 && ` (${totalUnread})`}</button>
-          <button className="kc-ai-tab" aria-label="Open your AI companion" onClick={() => setShowAI(true)}><Sparkles size={14}/> AI</button>
-        </div>
+        <div className="kc-notes-strip" aria-label="Notes and active stories"><button className="kc-note-own" onClick={() => { setActiveTab('primary'); setQuery('') }}><span className="kc-note-avatar">＋</span><small>Your note</small><i>Share a thought</i></button>{live.slice(0,12).map((r) => <button key={r.person.id} onClick={() => setPeer(r.person.id)}>{face(r.person)}<small>{r.person.username}</small><i>Active now</i></button>)}</div>
+        <div className="kc-filters"><button aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>All</button><button aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>Unread{totalUnread > 0 && ` (${totalUnread})`}</button></div>
         <div className="kc-rows">
           {!rows && [0, 1, 2, 3].map((i) => <div className="kc-ghost" key={i} />)}
           {rows && !visible.length && <p>{q ? 'No matches.' : unreadOnly ? 'You’re all caught up.' : 'Follow someone to start chatting.'}</p>}
@@ -439,7 +417,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
       <section onDragOver={(e) => { if (allowed && !edit && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDropping(true) } }}
         onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false) }}
         onDrop={(e) => { e.preventDefault(); setDropping(false); addFiles([...e.dataTransfer.files]) }}>
-        {!person ? <div className="kc-empty"><MessageCircle size={40} /><strong>Your messages</strong><span>Pick someone to start chatting.</span></div> : <>
+        {!person ? <div className="kc-empty"><span className="kc-empty-icon"><MessageCircle size={34}/></span><strong>Your messages</strong><span>Send a private message to a friend or start a conversation with someone in your community.</span><button onClick={() => { setQuery(''); document.querySelector<HTMLInputElement>('.kc-search input')?.focus() }}>Send message</button></div> : <>
           <header>
             <button className="kc-back" aria-label="Back to chats" onClick={() => setPeer('')}><ArrowLeft size={20} /></button>
             {face(person)}
@@ -509,7 +487,6 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
           {dropping && <div className="kc-drop">Drop to attach</div>}
         </>}
       </section>
-      {showAI && <AICompanion onClose={() => setShowAI(false)} />}
     </div>
   )
 }
