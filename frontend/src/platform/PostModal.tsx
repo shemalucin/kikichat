@@ -53,7 +53,7 @@ export function PostModal({ id, me, focus }: { id: string; me: string; focus?: s
         <div className="modal-card single">{post === null ? <Empty title="Post not found" text="It may have been deleted." /> : <p className="muted">Loading post…</p>}</div>
       ) : (
         <div className={"modal-card wallpaper-surface wp-" + (post.wallpaper_id || "black") + " " + (kind === "none" ? "single" : "") + (focus ? " to-comment" : "")} key={post.id}>
-          {kind !== 'none' && <div className="modal-media"><PostMedia post={post} inModal /></div>}
+          {kind !== 'none' && <div className="modal-media"><PostMedia post={post} inModal me={me} /></div>}
           <div className="modal-side">
             <PostHeader post={post} me={me} onDeleted={closePost} />
             {post.caption && <p className="post-caption">{post.caption}</p>}
