@@ -4,11 +4,15 @@ import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { CountryInput } from './CountryInput'
 import { nameOf, type Profile } from './data'
+import { translate } from './i18n'
+import { usePrefs } from './prefs'
 
 type Row = Record<string, string | boolean | string[] | null>
 
 export function AccountSections({ section, me, email }: { section: string; me: string; email: string }) {
   const toast = useToast()
+  const prefs = usePrefs()
+  const t = (value: string) => translate(value, prefs.language)
   const [row, setRow] = useState<Row | null>(null)
   const [blocked, setBlocked] = useState<Profile[]>([])
   const [muted, setMuted] = useState<Profile[]>([])
@@ -78,6 +82,11 @@ export function AccountSections({ section, me, email }: { section: string; me: s
   const select = (key: string, label: string, options: [string,string][], fallback: string) => (
     <label className="setting-row"><span>{label}</span><select className="field" value={String(row[key] ?? fallback)} disabled={saving} onChange={(e)=>void save({[key]:e.target.value})}>{options.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
   )
+  const youngest = new Date()
+  youngest.setFullYear(youngest.getFullYear() - 13)
+  const maxBirthDate = [youngest.getFullYear(), String(youngest.getMonth() + 1).padStart(2, '0'), String(youngest.getDate()).padStart(2, '0')].join('-')
+  const minBirthDate = '1900-01-01'
+
   const unblock = async (id: string) => {
     const { error } = await supabase.from('blocks').delete().eq('blocker_id', me).eq('blocked_id', id)
     if (error) return toast('error', 'Could not unblock this account.')
@@ -122,9 +131,9 @@ export function AccountSections({ section, me, email }: { section: string; me: s
   return (
     <div className="setting-list">
       {section === 'Personal info' && <>
-        <label>Date of birth<input className="field" type="date" value={String(row.date_of_birth ?? '')} onChange={(e)=>void save({date_of_birth:e.target.value||null})} /></label>
-        <label>Country or region<CountryInput value={String(row.region ?? '')} onChange={(region) => void save({ region })} /></label>
-        <label>Phone number<input className="field" type="tel" maxLength={20} value={String(row.phone ?? '')} onChange={(e)=>setRow((old)=>({...old!,phone:e.target.value}))} onBlur={(e)=>void save({phone:e.target.value.trim()||null})} /></label>
+        <label>{t('Date of birth')}<input className="field" type="date" min={minBirthDate} max={maxBirthDate} value={String(row.date_of_birth ?? '')} onChange={(e)=>void save({date_of_birth:e.target.value||null})} /></label>
+        <label>{t('Country of birth')}<CountryInput value={String(row.country_of_birth ?? row.region ?? '')} onChange={(country) => void save({ country_of_birth: country, region: country })} /></label>
+        <label>{t('Phone number')}<input className="field" type="tel" maxLength={20} value={String(row.phone ?? '')} onChange={(e)=>setRow((old)=>({...old!,phone:e.target.value}))} onBlur={(e)=>void save({phone:e.target.value.trim()||null})} /></label>
       </>}
       {section === 'Privacy' && <>
         {toggle('private_account','Private account','Only followers can see your private content.')}
