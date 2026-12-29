@@ -8,6 +8,7 @@ import './App.css'
 const AuthScreen = lazy(() => import('./auth/AuthScreen').then((m) => ({ default: m.AuthScreen })))
 const ResetPassword = lazy(() => import('./auth/ResetPassword').then((m) => ({ default: m.ResetPassword })))
 const Platform = lazy(() => import('./platform/Platform').then((m) => ({ default: m.Platform })))
+const AboutPage = lazy(() => import('./platform/AboutPage').then((m) => ({ default: m.AboutPage })))
 
 const RECOVERY_KEY = 'kikichat.recovery'
 if (openedFromRecoveryLink) sessionStorage.setItem(RECOVERY_KEY, '1')
@@ -57,6 +58,7 @@ export default function App() {
     window.history.replaceState(null, '', window.location.pathname)
   }, [toast])
 
+  if (window.location.pathname.replace(/\/$/, '') === '/about') return <Suspense fallback={<main className="loading-screen"><span>Loading About KikiChat…</span></main>}><AboutPage /></Suspense>
   if (loading) return (
     <main className="loading-screen" role="status" aria-live="polite" aria-busy="true">
       <Bunny mood="idle" />
