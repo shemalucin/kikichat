@@ -18,8 +18,8 @@ begin
     where (d.status='scheduled' and d.scheduled_at<=now())
        or (d.status='publishing' and d.updated_at<now()-interval '10 minutes')
     order by d.scheduled_at nulls first
-    for update skip locked
     limit 20
+    for update skip locked
   )
   update public.content_drafts d
   set status='publishing',updated_at=now(),last_error=null
