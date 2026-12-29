@@ -1,7 +1,7 @@
 import { Composer } from './Composer'
 import { StoriesBar } from './stories/Stories'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Image as ImageIcon, Link2, Video } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Image as ImageIcon, Link2, Video, Globe2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { asPosts, avatarOf, onChange, POST_FIELDS, searchPeople, type Post, type Profile } from './data'
 import { PostCard } from './PostCard'
@@ -64,17 +64,24 @@ export function HomeFeed({ me, profile }: { me: string; profile: Profile | null 
     <div className="feed-layout">
       <section className="feed-column">
         <StoriesBar me={me} />
-        <div className="composer-prompt">
-          <div>
-            <img src={avatarOf(profile)} alt="" />
-            <Composer me={me} />
+        <section className="composer-prompt feed-composer" aria-label="Create a post">
+          <header className="feed-composer-heading">
+            <div className="feed-composer-profile">
+              <img src={avatarOf(profile)} alt="" />
+              <div><strong>Create a post</strong><small>Share a moment with your community</small></div>
+            </div>
+            <span className="feed-composer-audience"><Globe2 size={13}/> Feed</span>
+          </header>
+          <Composer me={me} />
+          <div className="feed-composer-actions">
+            <span className="feed-composer-actions-label">ADD TO YOUR POST</span>
+            <div className="feed-composer-action-list">
+              <button type="button" onClick={() => go('create', 'video')}><Video size={17} /> <span>Video</span></button>
+              <button type="button" onClick={() => go('create', 'image')}><ImageIcon size={17} /> <span>Photo</span></button>
+              <button type="button" onClick={() => go('create', 'link')}><Link2 size={17} /> <span>Link</span></button>
+            </div>
           </div>
-          <div>
-            <button onClick={() => go('create', 'video')}><Video size={17} /> Upload Video</button>
-            <button onClick={() => go('create', 'image')}><ImageIcon size={17} /> Upload Image</button>
-            <button onClick={() => go('create', 'link')}><Link2 size={17} /> Share Link</button>
-          </div>
-        </div>
+        </section>
 
         {/* Reels Section */}
         {reels.posts.length > 0 && (
