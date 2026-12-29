@@ -136,6 +136,15 @@ export function GroupsPage({ me }: { me: string }) {
   }
 
   const roster = useMemo(() => members.filter((m) => m.group_id === selected), [members, selected])
+  useEffect(() => {
+    const missing = roster.map((m) => m.user_id).filter((id) => !profiles[id])
+    if (!missing.length) return
+    let live = true
+    void supabase.from('profiles').select('id,username,full_name,avatar_url').in('id', missing).then(({ data }) => {
+      if (live && data) setProfiles((old) => ({ ...old, ...Object.fromEntries(data.map((p) => [p.id, p])) }))
+    })
+    return () => { live = false }
+  }, [roster, profiles])
   const formatTime = (value: string) => new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   const initials = (value: string) => value.split(/\s+/).slice(0, 2).map((x) => x[0] ?? '').join('').toUpperCase()
 
