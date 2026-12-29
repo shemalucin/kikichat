@@ -25,7 +25,6 @@ import './platform-completion.css'
 
 const ChatPage = lazy(() => import('./ChatPage').then((m) => ({ default: m.ChatPage })))
 const GroupChatPage = lazy(() => import('./GroupChatPage').then((m) => ({ default: m.GroupChatPage })))
-const GroupChatPage = lazy(() => import('./GroupChatPage').then((m) => ({ default: m.GroupChatPage })))
 const Settings = lazy(() => import('./Settings').then((m) => ({ default: m.Settings })))
 const Spotlight = lazy(() => import('./Spotlight').then((m) => ({ default: m.Spotlight })))
 const NotificationsPage = lazy(() => import('./NotificationsPage').then((m) => ({ default: m.NotificationsPage })))
