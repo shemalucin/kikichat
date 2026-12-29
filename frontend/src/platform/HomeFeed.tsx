@@ -111,9 +111,18 @@ function Suggested({ me }: { me: string }) {
   const [all, setAll] = useState(false)
   useEffect(() => {
     let live = true
-    searchPeople('', all ? 30 : 5)
-      .then((found) => { if (live) setPeople(found.filter((person) => person.id !== me).slice(0, all ? 30 : 4)) })
-      .catch(() => {})
+    void (async () => {
+      try {
+        const [{ data: followed, error }, found] = await Promise.all([
+          supabase.from('follows').select('following_id').eq('follower_id', me),
+          searchPeople('', all ? 60 : 20),
+        ])
+        if (error) throw error
+        if (!live) return
+        const alreadyFollowing = new Set((followed ?? []).map((row) => row.following_id))
+        setPeople(found.filter((person) => person.id !== me && !alreadyFollowing.has(person.id)).slice(0, all ? 30 : 5))
+      } catch { if (live) setPeople([]) }
+    })()
     return () => { live = false }
   }, [me, all])
   return (
