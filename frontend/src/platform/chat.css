@@ -314,3 +314,5 @@
   .kchat .kc-input .kc-send { flex-basis: 32px; width: 32px !important; height: 32px !important; }
   .kchat .kc-line .kc-input textarea { padding-left: 8px !important; padding-right: 30px !important; }
 }
+
+.kc-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:18px 16px 12px}.kchat aside>.kc-title-row h1{margin:0}.kchat .kc-groups-link{display:flex;align-items:center;gap:5px;padding:7px 10px;border:1px solid #3b3029;border-radius:10px;background:#211913;color:#ffad76;font-size:11px;font-weight:800;white-space:nowrap}.kchat .kc-groups-link span{font-size:15px}@media(max-width:760px){.kc-title-row{margin:14px 12px 10px}}

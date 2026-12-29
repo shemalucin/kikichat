@@ -3,7 +3,7 @@ import { usePresence } from './presence'
 import { lazy, Suspense } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { BarChart3, Bell, ChevronRight, Compass, FileText, Home, LifeBuoy, MessageCircle, Plus, Search, Settings as Gear, ShieldCheck, Sparkles, User } from 'lucide-react'
+import { BarChart3, Bell, ChevronRight, Compass, FileText, Home, LifeBuoy, MessageCircle, Plus, Search, Settings as Gear, Users, ShieldCheck, Sparkles, User } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { avatarOf, type Profile } from './data'
@@ -24,6 +24,7 @@ import './refined-ui.css'
 import './platform-completion.css'
 
 const ChatPage = lazy(() => import('./ChatPage').then((m) => ({ default: m.ChatPage })))
+const GroupChatPage = lazy(() => import('./GroupChatPage').then((m) => ({ default: m.GroupChatPage })))
 const Settings = lazy(() => import('./Settings').then((m) => ({ default: m.Settings })))
 const Spotlight = lazy(() => import('./Spotlight').then((m) => ({ default: m.Spotlight })))
 const NotificationsPage = lazy(() => import('./NotificationsPage').then((m) => ({ default: m.NotificationsPage })))
@@ -39,6 +40,7 @@ const NAV_GROUPS = [
     { name: 'Home', page: 'home', icon: Home },
     { name: 'Explore', page: 'explore', icon: Compass },
     { name: 'Chat', page: 'chat', icon: MessageCircle, hasPreview: true },
+    { name: 'Groups', page: 'groups', icon: Users },
     { name: 'Notifications', page: 'notifications', icon: Bell },
   ] },
   { label: 'CREATE & DISCOVER', items: [
@@ -159,6 +161,7 @@ export function Platform({ session }: { session: Session }) {
           : base.page === 'search' ? <SearchPage query={base.arg} me={me} />
           : base.page === 'create' ? <CreatePost key={base.arg} me={me} initial={base.arg} />
           : base.page === 'chat' ? <ChatPage me={me} open={base.arg} />
+          : base.page === 'groups' ? <GroupChatPage me={me} />
           : base.page === 'spotlight' ? <Spotlight me={me} />
           : base.page === 'insights' ? <CreatorInsights />
           : base.page === 'explore' ? <ExplorePage me={me} />
