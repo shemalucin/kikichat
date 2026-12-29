@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft, ArrowRight, Bot, BookOpen, ShieldAlert, LifeBuoy, LockKeyhole, KeyRound,
   AtSign, ContactRound, Users, Search, X, Send, Sparkles, MessageCircle, ShieldCheck,
@@ -171,6 +171,26 @@ export function HelpCenter({ onBack }: { onBack: () => void }) {
     setBusy(null)
   }
 
+  useEffect(() => {
+    if (step === 'home') return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previousOverflow }
+  }, [step])
+
+  useEffect(() => {
+    if (step === 'home') return
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && busy === null) resetFlow()
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [step, busy])
+
+  useEffect(() => {
+    if (step !== 'home') endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }, [messages, busy, step])
+
   const activeCategory = categories.find((item) => item.id === category) || categories[0]
   const CategoryIcon = activeCategory.icon
 
@@ -187,7 +207,7 @@ export function HelpCenter({ onBack }: { onBack: () => void }) {
           </button>)}
         </nav>
         <div className="hc-top-actions">
-          <span className="hc-online"><i /> Gemini support</span>
+          <span className="hc-online"><i /> AI support online</span>
           <button className="hc-back-app" onClick={onBack}><ArrowLeft size={14} /> Back to KikiChat</button>
         </div>
       </header>
@@ -230,7 +250,7 @@ export function HelpCenter({ onBack }: { onBack: () => void }) {
         </section>
         <section className="hc-assurance-row">
           <div><ShieldCheck size={18} /><span><b>Private by design</b><small>Your support request is only shared with the support workflow.</small></span></div>
-          <div><MessageCircle size={18} /><span><b>One step at a time</b><small>Gemini clarifies your issue before asking for relevant details.</small></span></div>
+          <div><MessageCircle size={18} /><span><b>One step at a time</b><small>The assistant clarifies your issue before asking for relevant details.</small></span></div>
           <div><Clock3 size={18} /><span><b>Human review when needed</b><small>Reports and account-security actions are not automatic.</small></span></div>
         </section>
       </>}
@@ -238,47 +258,47 @@ export function HelpCenter({ onBack }: { onBack: () => void }) {
       {step === 'home' && activeTab === 'knowledge' && <section className="hc-info-page">
         <span className="hc-hero-kicker"><i /> KNOWLEDGE BASE</span><h1>Find a clear answer.</h1><p>Explore common KikiChat topics or start a guided support conversation.</p>
         <div className="hc-guide-grid">{guides.map(({ icon: Icon, title, text }, index) => <button key={title} onClick={() => void startFlow(index === 0 ? 'hacked_account' : index === 1 ? 'forgot_password' : index === 2 ? 'report_account' : 'personal_issue')}><span><Icon size={21} /></span><b>{title}</b><small>{text}</small><em>Get guided help <ArrowRight size={14} /></em></button>)}</div>
-        <div className="hc-info-callout"><CircleHelp size={20} /><div><b>Still have a question?</b><small>Tell Gemini what is happening. It will clarify the issue before requesting information.</small></div><button onClick={() => setActiveTab('home')}>Ask AI <ArrowRight size={15}/></button></div>
+        <div className="hc-info-callout"><CircleHelp size={20} /><div><b>Still have a question?</b><small>Tell the AI assistant what is happening. It will clarify the issue before requesting information.</small></div><button onClick={() => setActiveTab('home')}>Ask AI <ArrowRight size={15}/></button></div>
       </section>}
 
       {step === 'home' && activeTab === 'guides' && <section className="hc-info-page">
-        <span className="hc-hero-kicker"><i /> STEP-BY-STEP GUIDES</span><h1>Helpful steps, without the guesswork.</h1><p>Choose a guide and Gemini will personalize the steps to your situation.</p>
+        <span className="hc-hero-kicker"><i /> STEP-BY-STEP GUIDES</span><h1>Helpful steps, without the guesswork.</h1><p>Choose a guide and The assistant will personalize the steps to your situation.</p>
         <div className="hc-guide-grid">{guides.map(({ icon: Icon, title, text }, index) => <button key={title} onClick={() => void startFlow(index === 0 ? 'hacked_account' : index === 1 ? 'forgot_password' : index === 2 ? 'report_account' : 'personal_issue')}><span><Icon size={21} /></span><b>{title}</b><small>{text}</small><em>Open this guide <ArrowRight size={14} /></em></button>)}</div>
       </section>}
 
       {step === 'home' && activeTab === 'support' && <section className="hc-info-page hc-support-page">
-        <span className="hc-hero-kicker"><i /> KIKICHAT SUPPORT</span><h1>Let’s get this sorted.</h1><p>Start with the topic that best matches your situation. Gemini will ask for clarification and guide you through the correct details.</p>
+        <span className="hc-hero-kicker"><i /> KIKICHAT SUPPORT</span><h1>Let’s get this sorted.</h1><p>Start with the topic that best matches your situation. The assistant will ask for clarification and guide you through the correct details.</p>
         <div className="hc-support-options">{categories.map(({ id, title, description, icon: Icon }) => <button key={id} onClick={() => void startFlow(id)}><Icon size={18}/><span><b>{title}</b><small>{description}</small></span><ChevronRight size={17}/></button>)}</div>
       </section>}
 
-      {step !== 'home' && <section className="hc-flow-page">
-        <div className="hc-flow-heading">
-          <button onClick={resetFlow}><ArrowLeft size={16} /> All topics</button>
-          <div><span className="hc-flow-status"><i /> PRIVATE SUPPORT SESSION</span><b>{step === 'done' ? 'Request submitted' : activeCategory.title}</b></div>
-          <span className="hc-flow-progress">{step === 'clarify' ? 'STEP 1 / 3' : step === 'details' ? 'STEP 2 / 3' : 'STEP 3 / 3'}</span>
-        </div>
-        <div className="hc-flow-layout">
-          <aside className="hc-flow-aside">
-            <span className={`hc-aside-icon tone-${activeCategory.color}`}><CategoryIcon size={25}/></span>
-            <span className="hc-aside-kicker">YOUR SUPPORT PATH</span>
-            <h2>{activeCategory.title}</h2>
-            <p>{activeCategory.description}</p>
-            <div className="hc-step-list">
-              <div className={step === 'clarify' ? 'current' : 'complete'}><i>{step === 'clarify' ? '1' : <CheckCircle2 size={15}/>}</i><span><b>Clarify the issue</b><small>Understand the exact topic</small></span></div>
-              <div className={step === 'details' || step === 'done' ? step === 'done' ? 'complete' : 'current' : ''}><i>{step === 'done' ? <CheckCircle2 size={15}/> : '2'}</i><span><b>Share relevant details</b><small>Only information needed for this issue</small></span></div>
-              <div className={step === 'done' ? 'complete' : ''}><i>{step === 'done' ? <CheckCircle2 size={15}/> : '3'}</i><span><b>Get next steps</b><small>Receive guidance and a reference</small></span></div>
+      {step !== 'home' && <div className="hc-drawer-layer">
+        <button className="hc-drawer-backdrop" type="button" aria-label="Close support conversation" onClick={resetFlow}/>
+        <aside className="hc-chat-drawer" role="dialog" aria-modal="true" aria-label="KikiChat AI support conversation">
+          <header className="hc-drawer-heading">
+            <div className="hc-drawer-heading-top">
+              <button className="hc-drawer-back" onClick={resetFlow}><ArrowLeft size={15}/> All topics</button>
+              <span className="hc-flow-progress">{step === 'clarify' ? 'STEP 1 / 3' : step === 'details' ? 'STEP 2 / 3' : 'STEP 3 / 3'}</span>
+              <button className="hc-drawer-close" aria-label="Close support chat" onClick={resetFlow}><X size={18}/></button>
             </div>
-            <div className="hc-safety-note"><LockKeyhole size={17}/><p><b>Keep your account safe</b><small>We will never ask for your password, OTP, recovery code or session token.</small></p></div>
-          </aside>
+            <div className="hc-drawer-title">
+              <span className="hc-flow-status"><i/> PRIVATE SUPPORT SESSION</span>
+              <b>{step === 'done' ? 'Request submitted' : activeCategory.title}</b>
+            </div>
+            <div className="hc-drawer-stepbar" aria-label="Support steps">
+              <span className={step === 'clarify' ? 'current' : 'complete'}><i/> Clarify</span>
+              <span className={step === 'details' ? 'current' : step === 'done' ? 'complete' : ''}><i/> Details</span>
+              <span className={step === 'done' ? 'complete' : ''}><i/> Next steps</span>
+            </div>
+          </header>
 
           <main className="hc-conversation">
-            <div className="hc-convo-top"><span className="hc-gemini-avatar"><Bot size={19}/></span><span><b>KikiChat AI Support</b><small><i/> Gemini-powered guided help</small></span><span className="hc-encrypted"><ShieldCheck size={13}/> Private</span></div>
+            <div className="hc-convo-top"><span className="hc-support-avatar"><Bot size={19}/></span><span><b>KikiChat AI Support</b><small><i/> Here to help</small></span><span className="hc-encrypted"><ShieldCheck size={13}/> Private</span></div>
 
             {step === 'done' && result ? <div className="hc-ticket-success">
               <span className="hc-success-icon"><CheckCircle2 size={30}/></span><span className="hc-hero-kicker"><i/> REQUEST RECEIVED</span>
               <h2>Your support request is in.</h2><p>We’ve saved the information you shared. Keep this reference for follow-up.</p>
               <div className="hc-reference"><small>SUPPORT REFERENCE</small><b>{result.id}</b><button onClick={() => void navigator.clipboard?.writeText(result.id)}>Copy</button></div>
-              <div className="hc-ai-response"><span><Sparkles size={15}/> GEMINI'S GUIDANCE</span><p>{result.reply}</p></div>
+              <div className="hc-ai-response"><span><Sparkles size={15}/> AI SUPPORT RESPONSE</span><p>{result.reply}</p></div>
               {result.queued && <div className="hc-review-note"><ShieldCheck size={17}/> This request has been queued for administrator review. No account action is taken automatically.</div>}
               <button className="hc-primary-action" onClick={resetFlow}>Start another request <ArrowRight size={16}/></button>
             </div> : <>
@@ -303,7 +323,7 @@ export function HelpCenter({ onBack }: { onBack: () => void }) {
               </>}
 
               {step === 'details' && <form className="hc-details-form" onSubmit={submitTicket}>
-                <div className="hc-form-intro"><span><FileText size={17}/></span><div><b>Details for this request</b><small>Gemini selected these fields based on your clarification.</small></div></div>
+                <div className="hc-form-intro"><span><FileText size={17}/></span><div><b>Details for this request</b><small>The assistant selected these fields based on your clarification.</small></div></div>
                 <div className="hc-fields-grid">
                   {fields.map((field) => <label key={field.key} className={field.type === 'textarea' ? 'wide' : ''}>
                     <span>{field.label}{field.required && <i> REQUIRED</i>}</span>
@@ -316,8 +336,8 @@ export function HelpCenter({ onBack }: { onBack: () => void }) {
               </form>}
             </>}
           </main>
-        </div>
-      </section>}
+        </aside>
+      </div>}
 
       <footer className="hc-footer"><span>© KikiChat Support</span><span><ShieldCheck size={13}/> Safe, guided and private support</span><button onClick={onBack}>Return to KikiChat <ArrowRight size={13}/></button></footer>
     </div>
