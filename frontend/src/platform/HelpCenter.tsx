@@ -60,7 +60,7 @@ export function HelpCenter({ onBack }: { onBack: () => void }) {
           message,
           contactEmail,
           targetUsername: targetUsername.replace(/^@/, ''),
-          evidence: evidence.split(/\\s+/).filter(Boolean),
+          evidence: evidence.split(/\s+/).filter(Boolean),
         }),
       })
       const body = await response.json().catch(() => null)
