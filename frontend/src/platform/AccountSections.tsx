@@ -123,7 +123,7 @@ export function AccountSections({ section, me, email }: { section: string; me: s
     <div className="setting-list">
       <EmojiField><input className="field" placeholder={`Search ${kind} accounts`} value={query} onChange={(e)=>setQuery(e.target.value)} /></EmojiField>
       {items.filter((p)=>`${p.username} ${nameOf(p)}`.toLowerCase().includes(query.toLowerCase())).map((p)=><div className="setting-row" key={p.id}><span>@{p.username}</span><button className="secondary-button" onClick={()=>kind==='blocked'?void unblock(p.id):void removePerson(kind==='muted'?'muted_accounts':'restricted_accounts',p.id)}>{kind==='blocked'?t('Unblock'):t('Remove')}</button></div>)}
-      {kind !== 'blocked' && searchResults.filter((p)=>!items.some((item)=>item.id===p.id)).map((p)=><div className="setting-row" key={p.id}><span>@{p.username}</span><button className="secondary-button" onClick={()=>void addPerson(kind==='muted'?'muted_accounts':'restricted_accounts',p)}>{kind==='muted'?'Mute':'Restrict'}</button></div>)}
+      {kind !== 'blocked' && searchResults.filter((p)=>!items.some((item)=>item.id===p.id)).map((p)=><div className="setting-row" key={p.id}><span>@{p.username}</span><button className="secondary-button" onClick={()=>void addPerson(kind==='muted'?'muted_accounts':'restricted_accounts',p)}>{kind==='muted'?t('Mute'):t('Restrict')}</button></div>)}
       {!items.length&&<p className="muted">{t('No accounts yet')} ({t(kind)}).</p>}
     </div>
   )
@@ -163,7 +163,7 @@ export function AccountSections({ section, me, email }: { section: string; me: s
       {section === 'Deactivate or delete' && <>
         <p className="muted">{t('For permanent deletion, confirm your password. Deletion removes your account and associated content and cannot be undone.')}</p>
         <input className="field" type="password" autoComplete="current-password" placeholder={t('Your password')} value={password} onChange={(e) => setPassword(e.target.value)} />
-        <button className="secondary-button" disabled={!password} onClick={()=>void destroy()}{t('Permanently delete my account')}</button>
+        <button className="secondary-button" disabled={!password} onClick={()=>void destroy()}>{t('Permanently delete my account')}</button>
         <p className="muted">{t('Temporary deactivation is not available yet; contact support if you need your account disabled.')}</p>
       </>}
     </div>
