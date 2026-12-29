@@ -324,7 +324,7 @@
 .kchat .kc-inbox-head { display:flex; align-items:center; justify-content:space-between; padding:22px 20px 14px; }
 .kchat .kc-account-wrap { position:relative; }
 .kchat .kc-account-trigger { display:flex; align-items:center; gap:9px; font-size:21px; font-weight:800; }
-.kchat .kc-account-trigger span { color:#85858e; font-size:17px; }
+.kchat .kc-account-trigger span { color:#85858e; font-size:17px; }.kchat .kc-account-trigger img { width:30px;height:30px;border-radius:50%;object-fit:cover; }
 .kchat .kc-account-menu { position:absolute; top:calc(100% + 10px); left:0; z-index:20; min-width:170px; padding:6px; border:1px solid #292930; border-radius:12px; background:#151519; box-shadow:0 12px 30px #000b; }
 .kchat .kc-account-menu button { display:block; width:100%; text-align:left; padding:10px 12px; border-radius:8px; }
 .kchat .kc-account-menu button:hover { background:#ffffff10; }
