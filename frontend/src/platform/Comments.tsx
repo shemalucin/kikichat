@@ -8,7 +8,7 @@ import { avatarOf, notifyChange, timeAgo, type Post, type Profile } from './data
 import { href } from './route'
 import { PremiumBadge } from './PremiumBadge'
 
-type Reply = { id: string; comment_id: string; body: string; created_at: string; profiles: Profile }
+type Reply = { id: string; comment_id: string; user_id: string; body: string; created_at: string; profiles: Profile }
 type Comment = Omit<Reply, 'comment_id'> & { comment_likes: { user_id: string }[] }
 
 export function Comments({ post, me, autoFocus, focus }: { post: Post; me: string; autoFocus?: boolean; focus?: string }) {
