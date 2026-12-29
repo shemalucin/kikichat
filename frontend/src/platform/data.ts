@@ -201,7 +201,10 @@ export function recordView(postId: string) {
   if (viewed.has(postId)) return
   viewed.add(postId)
   // A missing migration or a network blip only means this view is not counted.
-  void supabase.rpc('record_view', { p_post_id: postId }).then(({ error }) => { if (error) viewed.delete(postId) })
+  void Promise.all([
+    supabase.rpc('record_view', { p_post_id: postId }),
+    supabase.rpc('record_creator_view', { p_post_id: postId }),
+  ]).then(([legacy, analytics]) => { if (legacy.error && analytics.error) viewed.delete(postId) })
 }
 
 /** A still frame from a video file, used as its thumbnail. Returns null if the browser cannot decode it. */
