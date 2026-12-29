@@ -1555,3 +1555,55 @@ textarea.field { min-height: 90px; resize: vertical; }
   .platform .profile-page .profile-card.is-liked-view .post-grid-thumb,
   .platform .profile-page .profile-card.is-liked-view .post-grid .thumb { border-radius: 6px; }
 }
+
+
+/* Search focus: animated rainbow edge with a soft, vibrant glow. */
+.platform .search-box-wrapper { border-radius: 18px; isolation: isolate; }
+.platform .search-box {
+  border-radius: 18px;
+  transition: background .25s ease, border-color .25s ease, box-shadow .3s ease;
+}
+.platform .search-box-wrapper::before {
+  inset: 0;
+  padding: 2px;
+  border-radius: 18px;
+  background: linear-gradient(110deg,
+    #ff3158 0%, #ff8a24 16%, #ffe34d 31%, #48df83 47%,
+    #32cfff 63%, #6375ff 78%, #c45bff 91%, #ff3158 100%);
+  background-size: 260% 260%;
+  animation: search-rainbow-flow 3.2s linear infinite;
+  opacity: 0;
+  transition: opacity .28s ease;
+  pointer-events: none;
+}
+.platform .search-box-wrapper::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  z-index: 0;
+  border-radius: 22px;
+  background: linear-gradient(110deg, #ff3158, #ff8a24, #ffe34d, #48df83, #32cfff, #6375ff, #c45bff, #ff3158);
+  background-size: 260% 260%;
+  filter: blur(13px);
+  opacity: 0;
+  transition: opacity .3s ease;
+  animation: search-rainbow-flow 3.2s linear infinite;
+  pointer-events: none;
+}
+.platform .search-box-wrapper:focus-within::before { opacity: 1; }
+.platform .search-box-wrapper:focus-within::after { opacity: .48; }
+.platform .search-box-wrapper:focus-within .search-box {
+  background: #111;
+  border-color: transparent;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.035), 0 0 22px rgba(120,90,255,.16);
+}
+.platform .search-box > * { position: relative; z-index: 1; }
+.platform .search-box button:hover { color: #fff; }
+@keyframes search-rainbow-flow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 260% 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .platform .search-box-wrapper::before,
+  .platform .search-box-wrapper::after { animation: none; }
+}
