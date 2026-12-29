@@ -125,10 +125,10 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
     let live = true
     void supabase.from('user_settings').select('theme,language,reduce_motion,text_scale,autoplay_videos,accent_color,feed_width').eq('user_id', me).maybeSingle().then(({ data }) => {
       if (!live || !data) return
-      const next = { ...getPrefs(), theme: data.theme ?? 'dark', language: normalizeLanguage(data.language ?? 'en'),
+      const next = { ...prefs, theme: data.theme ?? 'dark', language: normalizeLanguage(data.language ?? 'en'),
         motion: !(data.reduce_motion ?? false), text: data.text_scale ?? 'normal', autoplay: data.autoplay_videos ?? true,
         accent: data.accent_color ?? 'orange', feed: data.feed_width ?? 'standard' }
-      setPrefs(next); setState(next)
+      setPrefs(next)
     })
     return () => { live = false }
   }, [me])
