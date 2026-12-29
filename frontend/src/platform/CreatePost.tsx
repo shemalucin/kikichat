@@ -12,6 +12,7 @@ import { NewPostAudio } from './NewPostAudio'
 import type { AudioSelection } from './NewPostAudio'
 import { go } from './route'
 import { WallpaperStrip } from './wallpaperLibrary'
+import { AICaptionSuggest }
 
 type Kind = 'video' | 'image' | 'link'
 
@@ -280,6 +281,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
         {(tab !== 'image' || imagesEdited) && <>
           <WallpaperStrip selected={wallpaper} onSelect={setWallpaper as (id: import("./wallpaperLibrary").WallpaperId) => void} />
           <EmojiField><textarea className="field" aria-label="Caption" value={caption} onChange={(event) => setCaption(event.target.value)} placeholder="Add a caption. People can search for these words." maxLength={2000} /></EmojiField>
+          <AICaptionSuggest draft={caption} theme={wallpaper} mediaContext={tab === "video" ? "video" : tab === "image" ? "photo" : "none"} onInsert={(value) => setCaption(value.slice(0, 2000))} />
           <button className="primary-button" onClick={() => publish()} disabled={publishing}>{publishing ? progress || 'Publishing…' : 'Publish post'}</button>
         </>}
       </section>
