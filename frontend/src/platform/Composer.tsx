@@ -4,7 +4,6 @@ import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { notifyChange } from './data'
 import { WallpaperStrip, wallpaperName, type WallpaperId } from './wallpaperLibrary'
-import { AICaptionSuggest } from './AICaptionSuggest'
 import { Check, ChevronDown, Palette, Send, X } from 'lucide-react'
 
 export function Composer({ me }: { me: string }) {
@@ -64,7 +63,6 @@ export function Composer({ me }: { me: string }) {
             <span>{wallpaper === 'black' ? 'Background' : wallpaperName(wallpaper)}</span>
             <ChevronDown size={14} className={wallpaperOpen ? 'rotated' : ''}/>
           </button>
-          <AICaptionSuggest draft={text} theme={wallpaper} onInsert={(value) => setText(value.slice(0, 2000))} />
         </div>
         <button
           type="button"
