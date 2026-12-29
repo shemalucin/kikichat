@@ -80,9 +80,9 @@ export function PostMedia({ post, inModal, me }: { post: Post; inModal?: boolean
     },
   }
   return (
-    <div className="media-frame" style={{ aspectRatio: ratio }} onClick={mediaClick} onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); like() }} onTouchEnd={mediaTouchEnd}>
+    <div className="media-frame" style={{ aspectRatio: ratio }} onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); like() }} onTouchEnd={mediaTouchEnd}>
       {media.kind === 'image' ? (
-        <img src={media.src} alt={post.caption} loading="lazy"
+        <img src={media.src} alt={post.caption} loading="lazy" onClick={inModal ? undefined : mediaClick}
           onLoad={(event) => setRatio(frameRatio(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight))} />
       ) : media.kind === 'video' ? (
         inModal
