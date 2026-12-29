@@ -26,7 +26,7 @@ export function Spotlight({ me }: { me: string }) {
         </nav>
       </div>
       <div className="sp-grid">{posts.map((p) => <ReelTile key={p.id} post={p} open={setOpen} />)}</div>
-      {open && <ReelViewer reels={reels} start={open} me={me} close={() => setOpen('')} />}
+      {open && <ReelViewer reels={reels} start={open} me={me} close={() => setOpen('')} showScrollGuide />}
       <div ref={end} className="load-more-trigger">
         {state === 'loading' && <Loader2 className="sp-spin" />}
         {state === 'error' && <button className="secondary-button" onClick={() => void load()}>Could not load Reels. Try again</button>}
