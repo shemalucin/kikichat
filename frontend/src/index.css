@@ -2,14 +2,13 @@
 
 :root { --accent: #f26a0d; }
 :root[data-accent="purple"] { --accent: #8a4cf0; }
-:root[data-accent="blue"] { --accent: #2f7df6; }
 :root[data-accent="pink"] { --accent: #e0468f; }
 :root[data-accent="green"] { --accent: #16a36a; }
 
 :root {
   font-family: 'Manrope', system-ui, sans-serif;
   color: #172033;
-  background: #080d27;
+  background: #000;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
