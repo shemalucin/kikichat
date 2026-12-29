@@ -3,7 +3,7 @@ import { usePresence } from './presence'
 import { lazy, Suspense } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { BarChart3, Bell, ChevronRight, Compass, FileText, Home, LifeBuoy, MessageCircle, Plus, Search, Settings as Gear, Users, ShieldCheck, Sparkles, User } from 'lucide-react'
+import { BarChart3, Bell, ChevronRight, Compass, FileText, Home, MessageCircle, Plus, Search, Settings as Gear, Users, ShieldCheck, Sparkles, User } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { avatarOf, type Profile } from './data'
@@ -29,7 +29,6 @@ const Settings = lazy(() => import('./Settings').then((m) => ({ default: m.Setti
 const Spotlight = lazy(() => import('./Spotlight').then((m) => ({ default: m.Spotlight })))
 const NotificationsPage = lazy(() => import('./NotificationsPage').then((m) => ({ default: m.NotificationsPage })))
 const AdminDashboard = lazy(() => import('./AdminDashboard').then((m) => ({ default: m.AdminDashboard })))
-const HelpCenter = lazy(() => import('./HelpCenter').then((m) => ({ default: m.HelpCenter })))
 const CreatePost = lazy(() => import('./CreatePost').then((m) => ({ default: m.CreatePost })))
 const CreatorInsights = lazy(() => import('./CreatorInsights').then((m) => ({ default: m.CreatorInsights })))
 const ExplorePage = lazy(() => import('./ExplorePage').then((m) => ({ default: m.ExplorePage })))
@@ -54,9 +53,6 @@ const NAV_GROUPS = [
   { label: 'YOUR ACCOUNT', items: [
     { name: 'Profile', page: 'profile', icon: User },
     { name: 'Settings', page: 'settings', icon: Gear },
-  ] },
-  { label: 'SUPPORT', items: [
-    { name: 'Help Center', page: 'help', icon: LifeBuoy },
   ] },
 ]
 
@@ -157,7 +153,6 @@ export function Platform({ session }: { session: Session }) {
       <main className="main-content">
         <Suspense fallback={<p className="muted page">Loading…</p>}>
         {base.page === 'admin' && adminAccess ? <AdminDashboard onWebsite={() => go('home')} />
-          : base.page === 'help' ? <HelpCenter onBack={() => go('settings')} />
           : base.page === 'search' ? <SearchPage query={base.arg} me={me} />
           : base.page === 'create' ? <CreatePost key={base.arg} me={me} initial={base.arg} />
           : base.page === 'chat' ? <ChatPage me={me} open={base.arg} />
