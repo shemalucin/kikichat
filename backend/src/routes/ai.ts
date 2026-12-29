@@ -7,6 +7,48 @@ export const aiRouter = Router()
 const bodySchema = z.object({ message: z.string().trim().min(1).max(4000) })
 aiRouter.use(requireAuth)
 
+const captionRequests = new Map<string, number[]>()
+const captionSchema = z.object({
+ draft: z.string().max(2000).default(''),
+ theme: z.string().max(80).default(''),
+ mediaContext: z.enum(['none','photo','video','voice']).default('none')
+})
+aiRouter.post('/caption-suggest', async (req, res) => {
+ const user = (req as AuthedRequest).user
+ const parsed = captionSchema.safeParse(req.body)
+ if (!parsed.success) return res.status(400).json({ message: 'Please shorten your caption and try again.' })
+ const now = Date.now(), recent = (captionRequests.get(user.id) || []).filter(t => now - t < 60_000)
+ if (recent.length >= 8) return res.status(429).json({ message: 'You have reached the caption suggestion limit. Please wait a minute.' })
+ recent.push(now); captionRequests.set(user.id, recent)
+ const key = process.env.GEMINI_API_KEY?.trim()
+ if (!key) return res.status(503).json({ message: 'AI suggestions are temporarily unavailable. You can keep writing your caption.' })
+ const { draft, theme, mediaContext } = parsed.data
+ const prompt = 'Create 4 distinct social-media caption options for KikiChat. Return ONLY valid JSON: {"options":[{"tone":"Short","caption":"...","hashtags":["#tag"]}]}. Include exactly 4 options with tones Short, Hype, Reflective, Playful. Captions must be concise, natural, appropriate for a general audience, and in the same language as the draft when possible. Add 3-6 relevant hashtags per option. Never invent personal facts. Do not include markdown. User draft: '+(draft || '(No draft yet; suggest captions from the limited context.)')+'\nSelected visual theme: '+(theme || 'unspecified')+'\nMedia type: '+mediaContext+'. Do not infer image contents; media type is the only media context provided.'
+ try {
+  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash'
+  const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent?key='+encodeURIComponent(key), {
+   method:'POST', headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0.85,maxOutputTokens:1200,responseMimeType:'application/json'}}),
+   signal:AbortSignal.timeout(20000)
+  })
+  if (!response.ok) throw new Error('Gemini request failed ('+response.status+')')
+  const payload:any = await response.json()
+  const raw = payload.candidates?.[0]?.content?.parts?.map((part:any)=>part.text||'').join('') || ''
+  const result = JSON.parse(raw.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''))
+  const options = Array.isArray(result.options) ? result.options.slice(0,5).map((item:any)=>({
+   tone: String(item.tone||'Idea').slice(0,24),
+   caption: String(item.caption||'').trim().slice(0,500),
+   hashtags: Array.isArray(item.hashtags) ? item.hashtags.slice(0,6).map((tag:any)=>{const clean=String(tag).replace(/[^\p{L}\p{N}_#]/gu,'');return clean.startsWith('#')?clean:'#'+clean}).filter((tag:string)=>tag.length>1) : []
+  })).filter((item:any)=>item.caption) : []
+  if(options.length<3) throw new Error('Not enough suggestions')
+  res.set('Cache-Control','no-store').json({options})
+ } catch(error) {
+  console.error('Caption suggestion failed:', error)
+  res.status(502).json({message:'Could not generate caption ideas right now. Please try again.'})
+ }
+})
+
+
 aiRouter.get('/companion', async (req, res) => {
  const user = (req as AuthedRequest).user
  const [c,h] = await Promise.all([
