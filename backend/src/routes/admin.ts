@@ -51,6 +51,7 @@ adminRouter.get('/overview', async (_req, res) => {
     'Uploaded media': (await count('post_media')) + (await count('stories')),
     'Messages (24h)': await count('messages', day),
     'Story reports': await count('story_reports'),
+    'Content reports': await count('content_reports'),
     'AI requests': check(await admin.from('ai_action_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending')).count ?? 0,
   })
 })
@@ -121,6 +122,23 @@ adminRouter.put('/settings/:key', async (req, res) => {
   await log((req as unknown as AuthedRequest).user.id, 'update_setting_' + key, String(req.body.value))
   res.json(result)
 })
+
+adminRouter.get('/reports', async (_req, res) => {
+  res.json(check(await admin.from('content_reports').select('*').order('created_at', { ascending: false }).limit(200)).data)
+})
+adminRouter.patch('/reports/:id', async (req, res) => {
+  const id = uuid(req.params.id)
+  const status = req.body?.status
+  if (!['reviewed', 'actioned', 'dismissed'].includes(status)) throw new ApiError(400, 'bad_request', 'Invalid report status.')
+  const adminId = (req as unknown as AuthedRequest).user.id
+  const result = check(await admin.from('content_reports')
+    .update({ status, reviewed_by: adminId, reviewed_at: new Date().toISOString() })
+    .eq('id', id).eq('status', 'pending').select('id').maybeSingle())
+  if (!result.data) throw new ApiError(409, 'conflict', 'This report has already been reviewed.')
+  await log(adminId, 'review_report_' + status, id)
+  res.json({ ok: true })
+})
+
 adminRouter.get('/logs', async (_req, res) => {
   res.json(check(await admin.from('admin_audit_log').select('*').order('created_at', { ascending: false }).limit(100)).data)
 })
