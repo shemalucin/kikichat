@@ -199,3 +199,24 @@
 @media (prefers-reduced-motion: reduce) {
   .platform *, .platform *::before, .platform *::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
+
+
+/* Navigation is grouped by intent so each tool sits where users expect it. */
+.platform .sidebar nav { gap:18px; }
+.platform .sidebar-nav-group { display:flex; flex-direction:column; gap:3px; }
+.platform .sidebar-group-label {
+  margin:0 12px 5px;
+  color:#747b85;
+  font-size:9px;
+  font-weight:850;
+  letter-spacing:.12em;
+  line-height:1.4;
+}
+.platform .sidebar-nav-group + .sidebar-nav-group {
+  padding-top:12px;
+  border-top:1px solid var(--ui-border);
+}
+:root[data-theme="light"] .platform .sidebar-group-label { color:#8b929b; }
+@media (max-width:760px) {
+  .platform .sidebar { display:none; }
+}
