@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Crown, Gift, ImagePlus, Info, MessageCircle, Plus, Search, Send, Smile, Sparkles, Users, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { avatarOf, nameOf, searchPeople, type Profile } from './data'
+import { nameOf, searchPeople, type Profile } from './data'
 import { useToast } from '../components/toast-context'
 import './group-chat.css'
 
