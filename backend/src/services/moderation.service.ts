@@ -12,19 +12,50 @@ const ffmpeg = createRequire(import.meta.url)('ffmpeg-static') as string
 const must = <T>(r: { data: T; error: unknown }) => { if (r.error) throw r.error; return r.data }
 
 export async function moderate(input: unknown): Promise<Verdict> {
-  const key = process.env.OPENAI_API_KEY
-  if (!key) throw new Error('OPENAI_API_KEY is not set')
-  const r = await fetch('https://api.openai.com/v1/moderations', {
-    method: 'POST', signal: AbortSignal.timeout(15000),
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'omni-moderation-latest', input }),
+  const openAiKey = process.env.OPENAI_API_KEY?.trim()
+  if (openAiKey) {
+    const r = await fetch('https://api.openai.com/v1/moderations', {
+      method: 'POST', signal: AbortSignal.timeout(15000),
+      headers: { Authorization: `Bearer ${openAiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'omni-moderation-latest', input }),
+    })
+    if (!r.ok) throw new Error(`moderation ${r.status}`)
+    const { categories: c, category_scores: s } = ((await r.json()) as any).results[0]
+    // High thresholds limit false strikes. Self-harm never earns a strike.
+    const category = ['sexual/minors', 'sexual', 'harassment/threatening', 'hate/threatening', 'hate', 'violence/graphic']
+      .find((k) => c[k] && (k === 'sexual/minors' || s[k] > 0.7))
+    return { flagged: Boolean(category), category, score: category ? s[category] : 0 }
+  }
+
+  // Gemini is the configured fallback when the dedicated OpenAI moderation key is unavailable.
+  const geminiKey = process.env.GEMINI_API_KEY?.trim()
+  if (!geminiKey) throw new Error('No moderation provider is configured')
+  const parts: any[] = []
+  if (typeof input === 'string') parts.push({ text: input })
+  else if (Array.isArray(input)) for (const item of input as any[]) {
+    const url = item?.image_url?.url
+    const match = typeof url === 'string' ? url.match(/^data:([^;]+);base64,(.+)$/) : null
+    if (match) parts.push({ inline_data: { mime_type: match[1], data: match[2] } })
+    else if (typeof item?.text === 'string') parts.push({ text: item.text })
+  }
+  if (!parts.length) return { flagged: false }
+  parts.unshift({ text: 'You are a strict content-safety classifier for a social platform used by teenagers. Examine the supplied text or image only. Return only JSON with keys flagged (boolean), category (one of sexual/minors, sexual, harassment/threatening, hate/threatening, hate, violence/graphic, self-harm, none), score (0 to 1). Flag sexual content involving minors at any confidence. For other listed categories, flag only when clearly present with confidence above 0.7. Self-harm content must not trigger a punitive strike; mark flagged false and category self-harm. Do not treat educational, supportive, or news discussion as a violation without clear harmful content.' })
+  const model = process.env.GEMINI_VISION_MODEL?.trim() || process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash'
+  const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(geminiKey), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0, maxOutputTokens: 160 } }),
+    signal: AbortSignal.timeout(20000),
   })
-  if (!r.ok) throw new Error(`moderation ${r.status}`)
-  const { categories: c, category_scores: s } = ((await r.json()) as any).results[0]
-  // High thresholds limit false strikes. Self-harm never earns a strike.
-  const category = ['sexual/minors', 'sexual', 'harassment/threatening', 'hate/threatening', 'hate', 'violence/graphic']
-    .find((k) => c[k] && (k === 'sexual/minors' || s[k] > 0.7))
-  return { flagged: Boolean(category), category, score: category ? s[category] : 0 }
+  if (!response.ok) throw new Error(`Gemini moderation failed (${response.status})`)
+  const payload: any = await response.json()
+  const raw = payload.candidates?.[0]?.content?.parts?.map((part: any) => part.text || '').join('') || ''
+  const result = JSON.parse(raw)
+  const category = String(result.category || 'none')
+  const score = Math.max(0, Math.min(1, Number(result.score) || 0))
+  if (category === 'self-harm' || category === 'none') return { flagged: false, category, score }
+  const allowed = ['sexual/minors', 'sexual', 'harassment/threatening', 'hate/threatening', 'hate', 'violence/graphic']
+  const flagged = allowed.includes(category) && Boolean(result.flagged) && (category === 'sexual/minors' || score > 0.7)
+  return { flagged, category: flagged ? category : undefined, score }
 }
 const image = (buf: Buffer, type: string) => moderate([{ type: 'image_url', image_url: { url: `data:${type};base64,${buf.toString('base64')}` } }])
 
@@ -86,7 +117,7 @@ async function handle(job: Job) {
 
 let busy = false, reviewedAt = 0, moderationSettingCheckedAt = 0, moderationEnabled = true
 export async function runModerationBatch() {
-  if (busy || !process.env.OPENAI_API_KEY) return
+  if (busy || (!process.env.OPENAI_API_KEY && !process.env.GEMINI_API_KEY)) return
   if (Date.now() - moderationSettingCheckedAt > 30_000) {
     moderationSettingCheckedAt = Date.now()
     const setting = await admin.from('platform_settings').select('value').eq('key', 'content_moderation_enabled').maybeSingle()
