@@ -21,6 +21,7 @@ import './platform.css'
 import './refined-ui.css'
 import './platform-completion.css'
 
+const LegalPage = lazy(() => import('./LegalPage').then((m) => ({ default: m.LegalPage })))
 const HomeFeed = lazy(() => import('./HomeFeed').then((m) => ({ default: m.HomeFeed })))
 const PostModal = lazy(() => import('./PostModal').then((m) => ({ default: m.PostModal })))
 const ProfilePage = lazy(() => import('./ProfilePage').then((m) => ({ default: m.ProfilePage })))
@@ -155,7 +156,9 @@ export function Platform({ session }: { session: Session }) {
       </aside>
       <main className="main-content">
         <Suspense fallback={<p className="muted page">Loading…</p>}>
-        {base.page === 'admin' && adminAccess ? <AdminDashboard onWebsite={() => go('home')} />
+        {base.page === 'terms' ? <LegalPage kind="terms" />
+          : base.page === 'privacy' ? <LegalPage kind="privacy" />
+          : base.page === 'admin' && adminAccess ? <AdminDashboard onWebsite={() => go('home')} />
           : base.page === 'search' ? <SearchPage query={base.arg} me={me} />
           : base.page === 'create' ? <CreatePost key={base.arg} me={me} initial={base.arg} />
           : base.page === 'chat' ? <ChatPage me={me} open={base.arg} />
