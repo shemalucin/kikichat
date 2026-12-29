@@ -14,6 +14,7 @@ import { go, href, useRoute } from './route'
 import { SearchBox, SearchPage } from './Search'
 import { Onboarding } from './Onboarding'
 import { HeaderMenu } from './HeaderMenu'
+import { SidebarMoreMenu } from './SidebarMoreMenu'
 import { HeaderNotifications } from './HeaderNotifications'
 import { useUnreadTotal } from './unread'
 import { useActivityBadge } from './activity'
@@ -142,6 +143,7 @@ export function Platform({ session }: { session: Session }) {
           {adminAccess && <div className="nav-admin"><button className={base.page === 'admin' ? 'active' : ''} onClick={() => go('admin')}><ShieldCheck size={23}/><span>Admin Panel</span></button></div>}
         </nav>
         <div className="sidebar-bottom">
+          <SidebarMoreMenu onLogout={logout} />
           <div className="earn-card">
             <Sparkles size={22} />
             <strong>Spotlight</strong>
