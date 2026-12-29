@@ -27,11 +27,14 @@ create table if not exists public.community_members (
 create index if not exists community_members_user_idx on public.community_members(user_id,status);
 create index if not exists community_members_community_idx on public.community_members(community_id,status);
 
-create or replace function public.kc_is_community_member(p_community_id uuid)
+create schema if not exists private;
+revoke all on schema private from public,anon;
+grant usage on schema private to authenticated;
+create or replace function private.kc_is_community_member(p_community_id uuid)
 returns boolean language sql stable security definer set search_path = ''
 as $fn$ select exists(select 1 from public.community_members m where m.community_id=p_community_id and m.user_id=(select auth.uid()) and m.status='active') $fn$;
-revoke all on function public.kc_is_community_member(uuid) from public,anon;
-grant execute on function public.kc_is_community_member(uuid) to authenticated;
+revoke all on function private.kc_is_community_member(uuid) from public,anon,authenticated;
+grant execute on function private.kc_is_community_member(uuid) to authenticated;
 
 create or replace function public.kc_update_community_member_count()
 returns trigger language plpgsql security definer set search_path = ''
@@ -68,7 +71,7 @@ alter table public.communities enable row level security;
 alter table public.community_members enable row level security;
 drop policy if exists kc_communities_read on public.communities;
 create policy kc_communities_read on public.communities for select to authenticated
-using (privacy='public' or creator_id=(select auth.uid()) or public.kc_is_community_member(id));
+using (privacy='public' or creator_id=(select auth.uid()) or private.kc_is_community_member(id));
 drop policy if exists kc_communities_create on public.communities;
 create policy kc_communities_create on public.communities for insert to authenticated with check(creator_id=(select auth.uid()));
 drop policy if exists kc_communities_update on public.communities;
@@ -77,7 +80,7 @@ using (creator_id=(select auth.uid()))
 with check (creator_id=(select auth.uid()));
 drop policy if exists kc_community_members_read on public.community_members;
 create policy kc_community_members_read on public.community_members for select to authenticated
-using (user_id=(select auth.uid()) or public.kc_is_community_member(community_id) or exists(select 1 from public.communities c where c.id=community_members.community_id and c.privacy='public'));
+using (user_id=(select auth.uid()) or private.kc_is_community_member(community_id) or exists(select 1 from public.communities c where c.id=community_members.community_id and c.privacy='public'));
 drop policy if exists kc_community_members_join on public.community_members;
 create policy kc_community_members_join on public.community_members for insert to authenticated
 with check (user_id=(select auth.uid()) and role='member' and status in ('active','pending') and exists(select 1 from public.communities c where c.id=community_id and ((c.privacy='public' and status='active') or (c.privacy='private' and status='pending'))));
@@ -117,7 +120,7 @@ alter table public.platform_events enable row level security;
 alter table public.event_rsvps enable row level security;
 drop policy if exists kc_events_read on public.platform_events;
 create policy kc_events_read on public.platform_events for select to authenticated
-using(status='published' and (visibility='public' or public.kc_is_community_member(community_id)) or created_by=(select auth.uid()));
+using(status='published' and (visibility='public' or private.kc_is_community_member(community_id)) or created_by=(select auth.uid()));
 drop policy if exists kc_events_create on public.platform_events;
 create policy kc_events_create on public.platform_events for insert to authenticated
 with check(created_by=(select auth.uid()) and (community_id is null or exists(select 1 from public.community_members m where m.community_id=platform_events.community_id and m.user_id=(select auth.uid()) and m.role in ('admin','moderator') and m.status='active')));
