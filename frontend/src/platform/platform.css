@@ -954,3 +954,125 @@ textarea.field { min-height: 90px; resize: vertical; }
 .platform .create-card.wallpaper-surface textarea.field::placeholder { color:#ffffffd9; }
 .platform .create-card.wallpaper-surface > header,
 .platform .create-card.wallpaper-surface > .create-tabs { text-shadow:0 1px 3px #000; }
+
+
+/* Mobile header: one compact, vertically centered row with predictable spacing. */
+@media (max-width: 760px) {
+  .platform .topbar {
+    height: 54px;
+    min-height: 54px;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    column-gap: 8px;
+    padding: 0 9px 0 10px;
+    box-sizing: border-box;
+  }
+  .platform .topbar .brand {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 7px;
+    min-width: 0;
+    max-width: 100%;
+    height: 42px;
+    padding: 0;
+    margin: 0;
+    line-height: 1;
+    white-space: nowrap;
+    font-size: 16px;
+    font-weight: 850;
+  }
+  .platform .topbar .brand-mark {
+    display: inline-flex;
+    flex: 0 0 32px;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+  }
+  .platform .topbar .brand-mark img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .platform .topbar .brand > span:last-child {
+    display: inline-block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: clip;
+    font-size: 16px;
+    letter-spacing: -.45px;
+  }
+  .platform .header-actions {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  .platform .header-actions > .icon-button,
+  .platform .header-actions > .header-notifications .icon-button,
+  .platform .header-actions > .header-menu .icon-button {
+    display: grid;
+    flex: 0 0 34px;
+    place-items: center;
+    width: 34px;
+    min-width: 34px;
+    height: 38px;
+    padding: 0;
+    margin: 0;
+    border-radius: 10px;
+  }
+  .platform .header-actions > a {
+    display: flex;
+    flex: 0 0 32px;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 38px;
+    margin: 0;
+    padding: 0;
+  }
+  .platform .header-actions > a img {
+    display: block;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    margin: 0;
+    object-fit: cover;
+  }
+  .platform .header-notifications,
+  .platform .header-menu {
+    position: relative;
+    display: flex;
+    flex: 0 0 34px;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 38px;
+    margin: 0;
+    padding: 0;
+  }
+  .platform .header-actions svg { display: block; flex: none; }
+}
+@media (max-width: 380px) {
+  .platform .topbar { column-gap: 4px; padding-inline: 8px; }
+  .platform .topbar .brand { gap: 5px; font-size: 15px; }
+  .platform .topbar .brand-mark { flex-basis: 29px; width: 29px; height: 29px; }
+  .platform .topbar .brand > span:last-child { font-size: 15px; }
+  .platform .header-actions { gap: 2px; }
+  .platform .header-actions > .icon-button,
+  .platform .header-actions > .header-notifications .icon-button,
+  .platform .header-actions > .header-menu .icon-button,
+  .platform .header-notifications,
+  .platform .header-menu { flex-basis: 31px; width: 31px; min-width: 31px; }
+  .platform .header-actions > a { flex-basis: 30px; width: 30px; }
+  .platform .header-actions > a img { width: 28px; height: 28px; }
+}
