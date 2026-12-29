@@ -25,7 +25,7 @@ aiRouter.post('/caption-suggest', async (req, res) => {
  const { draft, theme, mediaContext } = parsed.data
  const prompt = 'Create 4 distinct social-media caption options for KikiChat. Return ONLY valid JSON: {"options":[{"tone":"Short","caption":"...","hashtags":["#tag"]}]}. Include exactly 4 options with tones Short, Hype, Reflective, Playful. Captions must be concise, natural, appropriate for a general audience, and in the same language as the draft when possible. Add 3-6 relevant hashtags per option. Never invent personal facts. Do not include markdown. User draft: '+(draft || '(No draft yet; suggest captions from the limited context.)')+'\nSelected visual theme: '+(theme || 'unspecified')+'\nMedia type: '+mediaContext+'. Do not infer image contents; media type is the only media context provided.'
  try {
-  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash'
+  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash'
   const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent?key='+encodeURIComponent(key), {
    method:'POST', headers:{'Content-Type':'application/json'},
    body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0.85,maxOutputTokens:1200,responseMimeType:'application/json'}}),
@@ -95,7 +95,7 @@ aiRouter.post('/companion',async(req,res)=>{
  const writePiece=(piece:string)=>{if(!piece)return;if(!answer)res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store, no-transform','X-Accel-Buffering':'no'});answer+=piece;res.write(piece)}
  if(geminiKey){
   try{
-   const model=process.env.GEMINI_MODEL?.trim()||'gemini-2.5-flash'
+   const model=process.env.GEMINI_MODEL?.trim()||'gemini-3.8-flash'
    const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse&key='+encodeURIComponent(geminiKey)
    const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system_instruction:{parts:[{text:systemInstruction}]},contents,generationConfig:{temperature:0.7,maxOutputTokens:2048,topP:0.92}}),signal:AbortSignal.timeout(45000)})
    if(!response.ok)throw new Error('Gemini request failed ('+response.status+')')
