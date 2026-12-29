@@ -258,3 +258,22 @@
 @media (prefers-reduced-motion: reduce) {
   .kchat .kc-actions { animation: none; }
 }
+
+
+/* Chat occupies the full content column; keep it flush beside the app sidebar. */
+.chat-page.page {
+  width:100%;max-width:none;margin:0;padding:0;
+  min-height:calc(100dvh - var(--top,72px));
+  grid-template-columns:minmax(300px,360px) minmax(0,1fr);
+  gap:0;border-left:0;border-right:0;
+}
+.chat-page.kchat>aside{border-right:1px solid #242428}
+.chat-page.kchat>section{min-width:0}
+.post-actions button{width:40px!important;height:40px!important}
+.post-actions button svg{width:21px;height:21px}
+.post-actions button[aria-label="Like"] svg{width:22px;height:22px}
+.post-actions button[aria-label="Share"] svg{width:20px;height:20px}
+.post-media-gesture{width:100%;min-width:0}
+@media(max-width:760px){
+ .chat-page.page{grid-template-columns:100%;grid-template-rows:100%;min-height:calc(100dvh - var(--top,56px))}
+}
