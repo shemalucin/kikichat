@@ -192,7 +192,6 @@ export function HelpCenter({ onBack }: { onBack: () => void }) {
   }, [messages, busy, step])
 
   const activeCategory = categories.find((item) => item.id === category) || categories[0]
-  const CategoryIcon = activeCategory.icon
 
   return (
     <div className="help-center">
@@ -262,7 +261,7 @@ export function HelpCenter({ onBack }: { onBack: () => void }) {
       </section>}
 
       {step === 'home' && activeTab === 'guides' && <section className="hc-info-page">
-        <span className="hc-hero-kicker"><i /> STEP-BY-STEP GUIDES</span><h1>Helpful steps, without the guesswork.</h1><p>Choose a guide and The assistant will personalize the steps to your situation.</p>
+        <span className="hc-hero-kicker"><i /> STEP-BY-STEP GUIDES</span><h1>Helpful steps, without the guesswork.</h1><p>Choose a guide and our AI assistant will personalize the steps to your situation.</p>
         <div className="hc-guide-grid">{guides.map(({ icon: Icon, title, text }, index) => <button key={title} onClick={() => void startFlow(index === 0 ? 'hacked_account' : index === 1 ? 'forgot_password' : index === 2 ? 'report_account' : 'personal_issue')}><span><Icon size={21} /></span><b>{title}</b><small>{text}</small><em>Open this guide <ArrowRight size={14} /></em></button>)}</div>
       </section>}
 
