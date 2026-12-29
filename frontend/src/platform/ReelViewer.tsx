@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Bookmark, ChevronDown, ChevronUp, Heart, MessageCircle, Play, Send, Volume2, VolumeX, X } from 'lucide-react'
+import { Bookmark, ChevronDown, ChevronUp, Heart, MessageCircle, Play, Send, Volume2, VolumeX, X, ArrowUp, ArrowDown, Hand } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { suspendAutoplay } from './AutoplayVideo'
@@ -15,13 +15,53 @@ import type { useReels } from './reels'
 
 type Reels = ReturnType<typeof useReels>
 
-export function ReelViewer({ reels, start, me, close }: { reels: Reels; start: string; me: string; close: () => void }) {
+export function ReelViewer({ reels, start, me, close, showScrollGuide = false }: { reels: Reels; start: string; me: string; close: () => void; showScrollGuide?: boolean }) {
   const { posts, more, state, load, update } = reels
   const [order, setOrder] = useState(() => posts.map((p) => p.id))
   const [active, setActive] = useState(start)
   const [muted, setMuted] = useState(false)
   const [sheet, setSheet] = useState(false)
+  const [guideStatus, setGuideStatus] = useState<'checking' | 'new' | 'seen'>('checking')
+  const [guideVisible, setGuideVisible] = useState(false)
+  const guidePlaybackPending = useRef(false)
   const box = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!showScrollGuide) { setGuideStatus('seen'); return }
+    let live = true
+    void supabase.auth.getUser().then(({ data, error }) => {
+      if (!live) return
+      const user = data.user
+      const seen = !error && user?.id === me && user.user_metadata?.spotlight_scroll_guide_seen === true
+      setGuideStatus(seen ? 'seen' : 'new')
+      if (!seen && guidePlaybackPending.current) setGuideVisible(true)
+    }).catch(() => {
+      if (!live) return
+      let seen = false
+      try { seen = localStorage.getItem(`kikichat.spotlight-guide.${me}`) === 'seen' } catch { /* storage may be disabled */ }
+      setGuideStatus(seen ? 'seen' : 'new')
+      if (!seen && guidePlaybackPending.current) setGuideVisible(true)
+    })
+    return () => { live = false }
+  }, [me, showScrollGuide])
+
+  const playbackStarted = () => {
+    if (!showScrollGuide) return
+    guidePlaybackPending.current = true
+    if (guideStatus === 'new') setGuideVisible(true)
+  }
+
+  const dismissScrollGuide = () => {
+    setGuideVisible(false)
+    setGuideStatus('seen')
+    try { localStorage.setItem(`kikichat.spotlight-guide.${me}`, 'seen') } catch { /* auth metadata remains the primary store */ }
+    void (async () => {
+      const { data, error } = await supabase.auth.getUser()
+      if (error || data.user?.id !== me) return
+      const metadata = data.user.user_metadata ?? {}
+      await supabase.auth.updateUser({ data: { ...metadata, spotlight_scroll_guide_seen: true } })
+    })()
+  }
 
   // Keep the order stable while watching: new arrivals join at the end.
   const added = posts.filter((p) => !order.includes(p.id))
@@ -65,8 +105,23 @@ export function ReelViewer({ reels, start, me, close }: { reels: Reels; start: s
     <div className={`rv ${sheet ? 'chat' : ''}`} role="dialog" aria-modal="true" aria-label="Reels" onClick={(e) => { if ((e.target as Element).closest('a')) close() }}>
       <div className="rv-scroll" ref={box}>
         {list.map((p, i) => <Slide key={p.id} post={p} me={me} active={p.id === active} near={Math.abs(i - index) <= 1} ahead={i === index + 1} muted={muted} setMuted={setMuted}
-          next={() => go(1)} chat={sheet} comment={() => setSheet(true)} update={update} />)}
+          next={() => go(1)} chat={sheet} comment={() => setSheet(true)} update={update} onPlaybackStarted={playbackStarted} />)}
       </div>
+      {guideVisible && showScrollGuide && <div className="rv-tutorial-layer" role="presentation" onClick={(event) => event.stopPropagation()}>
+        <section className="rv-scroll-guide" role="dialog" aria-modal="true" aria-labelledby="rv-scroll-guide-title">
+          <button type="button" className="rv-scroll-guide-close" aria-label="Dismiss guide" onClick={dismissScrollGuide}><X size={18}/></button>
+          <span className="rv-scroll-guide-icon"><Hand size={27}/></span>
+          <span className="rv-scroll-guide-kicker">QUICK SPOTLIGHT GUIDE</span>
+          <h2 id="rv-scroll-guide-title">Keep discovering</h2>
+          <p>Move vertically through videos to find your next favourite.</p>
+          <div className="rv-scroll-guide-directions">
+            <div><span className="rv-guide-arrow"><ArrowUp size={19}/></span><span><b>Swipe up</b><small>or scroll down for the next video</small></span></div>
+            <div><span className="rv-guide-arrow"><ArrowDown size={19}/></span><span><b>Swipe down</b><small>or scroll up to go back</small></span></div>
+          </div>
+          <div className="rv-guide-hint"><span className="rv-guide-motion"><i/><i/><i/></span>One video at a time. Enjoy the scroll.</div>
+          <button type="button" className="rv-guide-okay" onClick={dismissScrollGuide}>Got it <ChevronDown size={16}/></button>
+        </section>
+      </div>}
       <button className="rv-close" aria-label="Close" onClick={close}><X /></button>
       <button className="rv-mute" aria-label={muted ? 'Unmute' : 'Mute'} onClick={() => setMuted(!muted)}>{muted ? <VolumeX /> : <Volume2 />}</button>
       <nav><button aria-label="Previous Reel" disabled={index <= 0} onClick={() => go(-1)}><ChevronUp /></button><button aria-label="Next Reel" disabled={index >= list.length - 1} onClick={() => go(1)}><ChevronDown /></button></nav>
@@ -74,14 +129,15 @@ export function ReelViewer({ reels, start, me, close }: { reels: Reels; start: s
     </div>, document.body)
 }
 
-type SlideProps = { post: Post; me: string; active: boolean; near: boolean; ahead: boolean; muted: boolean; setMuted: (m: boolean) => void; next: () => void; chat: boolean; comment: () => void; update: Reels['update'] }
+type SlideProps = { post: Post; me: string; active: boolean; near: boolean; ahead: boolean; muted: boolean; setMuted: (m: boolean) => void; next: () => void; chat: boolean; comment: () => void; update: Reels['update']; onPlaybackStarted: () => void }
 
-function Slide({ post, me, active, near, ahead, muted, setMuted, next, chat, comment, update }: SlideProps) {
+function Slide({ post, me, active, near, ahead, muted, setMuted, next, chat, comment, update, onPlaybackStarted }: SlideProps) {
   const toast = useToast()
   const media = mediaOf(post)
   const video = useRef<HTMLVideoElement>(null)
   const [paused, setPaused] = useState(false)
   const [buffering, setBuffering] = useState(false)
+  const playbackNotified = useRef(false)
   const liked = post.likes.some((l) => l.user_id === me)
   const saved = Boolean(post.saved_posts?.some((item) => item.user_id === me))
 
@@ -133,8 +189,8 @@ function Slide({ post, me, active, near, ahead, muted, setMuted, next, chat, com
       <div className="rv-stage">
         {near && media.kind === 'video' && <video ref={video} src={media.src} poster={media.poster ?? undefined} muted={muted} playsInline preload={active || ahead ? 'auto' : 'metadata'} onWaiting={() => setBuffering(true)} onCanPlay={() => setBuffering(false)} onEnded={(e) => { if (chat) void e.currentTarget.play(); else next() }}
           onClick={(e) => { const v = e.currentTarget; if (v.paused) void v.play(); else v.pause() }}
-          onPlay={() => setPaused(false)} onPause={() => setPaused(active)} onPlaying={() => { setBuffering(false); if (active) recordView(post.id) }} />}
-        {active && media.kind === 'embed' && <iframe src={`${media.src}${muted ? '&mute=1&muted=1' : ''}`} title="Reel" allow="autoplay; encrypted-media; fullscreen" allowFullScreen />}
+          onPlay={() => setPaused(false)} onPause={() => setPaused(active)} onPlaying={() => { setBuffering(false); if (active) { recordView(post.id); if (!playbackNotified.current) { playbackNotified.current = true; onPlaybackStarted() } } }} />}
+        {active && media.kind === 'embed' && <iframe src={`${media.src}${muted ? '&mute=1&muted=1' : ''}`} title="Reel" allow="autoplay; encrypted-media; fullscreen" allowFullScreen onLoad={() => { if (!playbackNotified.current) { playbackNotified.current = true; onPlaybackStarted() } }} />}
         {near && media.kind === 'video' && <ReelProgress videoRef={video} active={active} />}
         {buffering && active && !paused && <span className="rv-buffer" role="status" aria-label="Loading video" />}
         {paused && active && <span className="sp-play"><Play fill="currentColor" /></span>}
