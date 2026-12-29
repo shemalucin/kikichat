@@ -11,7 +11,7 @@ export type Sticker = { id: string; type: 'text' | 'music' | 'poll' | 'qa' | 'mo
 export type Music = { id: string; title: string; artist: string; art: string | null; url: string; start: number }
 export type Story = { id: string; user_id: string; media_type: 'image' | 'video' | 'voice' | 'text'; media_url: string | null; caption: string; background_style: string; music_data: Music | null; sticker_data: Sticker[] | null; created_at: string; author: Profile }
 export type Group = { author: Profile; stories: Story[]; seen: boolean }
-export const mediaUrl = (path: string) => supabase.storage.from('stories-media').getPublicUrl(path).data.publicUrl
+export const mediaUrl = (path: string) => /^https?:\\/\\//i.test(path) ? path : supabase.storage.from('stories-media').getPublicUrl(path).data.publicUrl
 export const Bars = () => <span className="ks-bars" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ animationDelay: `${i * -0.13}s` }} />)}</span>
 
 function left(date?: string) {
