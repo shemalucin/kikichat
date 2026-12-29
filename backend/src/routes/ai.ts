@@ -108,7 +108,7 @@ aiRouter.post('/companion',async(req,res)=>{
   if(!response.ok)throw new Error('Gemini request failed ('+response.status+')')
   if(!response.body)throw new Error('Gemini did not return a response stream')
   const reader=response.body.getReader(),decoder=new TextDecoder();let pending=''
-  while(true){const {done,value}=await reader.read();if(done)break;pending+=decoder.decode(value,{stream:true});const lines=pending.split(/\\r?\\n/);pending=lines.pop()||'';for(const line of lines){if(!line.startsWith('data:'))continue;const raw=line.slice(5).trim();if(!raw)continue;const event=JSON.parse(raw);const piece=event.candidates?.[0]?.content?.parts?.map((p:any)=>p.text||'').join('')||'';writePiece(piece)}}
+  while(true){const {done,value}=await reader.read();if(done)break;pending+=decoder.decode(value,{stream:true});const lines=pending.split(/\r?\n/);pending=lines.pop()||'';for(const line of lines){if(!line.startsWith('data:'))continue;const raw=line.slice(5).trim();if(!raw)continue;const event=JSON.parse(raw);const piece=event.candidates?.[0]?.content?.parts?.map((p:any)=>p.text||'').join('')||'';writePiece(piece)}}
   if(!answer.trim())throw new Error('Gemini returned an empty response')
  }catch(error){console.error('Gemini companion request failed:',error);if(!answer)return res.status(502).json({message:'Your AI is having trouble responding right now. Please try again in a moment.'})}
 
