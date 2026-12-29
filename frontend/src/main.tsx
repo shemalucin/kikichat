@@ -8,6 +8,7 @@ import './components/SplashScreen.css'
 import App from './App.tsx'
 import { ToastProvider } from './components/Toast.tsx'
 import { SplashScreen } from './components/SplashScreen'
+import { PWAInstallPrompt } from './components/PWAInstallPrompt'
 
 startServiceWorker()
 
@@ -15,6 +16,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ToastProvider>
       <SplashScreen />
+      <PWAInstallPrompt />
       <ErrorBoundary><App /></ErrorBoundary>
     </ToastProvider>
   </StrictMode>,
