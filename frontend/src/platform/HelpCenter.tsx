@@ -1,118 +1,332 @@
-import { useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import {
+  ArrowLeft, ArrowRight, Bot, BookOpen, ShieldAlert, LifeBuoy, LockKeyhole, KeyRound,
+  AtSign, ContactRound, Users, Search, X, Send, Sparkles, MessageCircle, ShieldCheck,
+  CheckCircle2, ChevronRight, Zap, FileText, Smartphone, Mail, Headphones, CircleHelp,
+  Clock3, AlertTriangle, RotateCcw,
+} from 'lucide-react'
 import { API_URL } from '../config'
 import { supabase } from '../lib/supabase'
-import { ArrowLeft, ArrowRight, Bot, ShieldAlert, LifeBuoy, LockKeyhole, KeyRound, AtSign, ContactRound, Users, Search, X } from 'lucide-react'
-import { AICompanion } from './AICompanion'
 import './help-center.css'
 
 const categories = [
-  { id: 'personal_issue', title: 'Specific Personal Issue', description: 'Account or app bug', icon: LifeBuoy, prompt: 'I need help with a specific personal issue on KikiChat, such as an account problem or app bug. Please ask me one question at a time, help diagnose the issue, and guide me through safe troubleshooting before recommending escalation.' },
-  { id: 'help_someone_else', title: 'Help Someone Else', description: 'Support a friend or family member', icon: Users, prompt: 'I want to help a friend or family member with a KikiChat issue. Guide me through what I can safely do on their behalf, ask only for non-sensitive details, and explain when they need to take action themselves.' },
-  { id: 'report_account', title: 'Report Another Account', description: 'Spam, impersonation or abuse', icon: ShieldAlert },
-  { id: 'hacked_account', title: 'My Account Was Hacked', description: 'Urgent account security and recovery', icon: LockKeyhole, prompt: 'I think my KikiChat account was hacked. Treat this as urgent. Help me secure my email and account, check for suspicious access, recover access safely, and explain the next steps. Never ask me for a password, OTP, or recovery code.' },
-  { id: 'forgot_password', title: 'Forgot Password', description: 'Password reset and OTP help', icon: KeyRound, prompt: 'I forgot my KikiChat password or need help with the password reset and email OTP process. Walk me through the official recovery steps and troubleshoot common OTP delivery problems. Never ask me to share an OTP or password.' },
-  { id: 'change_username', title: 'Change Username', description: 'Availability and username rules', icon: AtSign, prompt: 'I want to change my KikiChat username. Explain username rules, how to check availability, and the safe steps to update it. Ask what username I have in mind if needed.' },
-  { id: 'change_contacts', title: 'Change Contacts', description: 'Verified email and phone changes', icon: ContactRound, prompt: 'I need to change the email address or phone number connected to my KikiChat account. Explain the verified change process, how ownership is confirmed, and what to do if I no longer have access to my old contact method.' },
+  { id: 'personal_issue', title: 'Something is not working', description: 'App errors, missing features and account issues', icon: LifeBuoy, color: 'orange', starter: 'I need help with a problem on KikiChat.' },
+  { id: 'help_someone_else', title: 'Help someone else', description: 'Guidance for a friend or family member', icon: Users, color: 'violet', starter: 'I want to help someone else with a KikiChat issue.' },
+  { id: 'report_account', title: 'Report an account', description: 'Spam, impersonation or harmful behaviour', icon: ShieldAlert, color: 'red', starter: 'I need to report an account or content.' },
+  { id: 'hacked_account', title: 'My account was hacked', description: 'Urgent access, security and recovery support', icon: LockKeyhole, color: 'red', starter: 'I think someone has accessed my account without permission.' },
+  { id: 'forgot_password', title: 'I cannot sign in', description: 'Password reset and verification email help', icon: KeyRound, color: 'blue', starter: 'I cannot sign in to my KikiChat account.' },
+  { id: 'change_username', title: 'Change my username', description: 'Username availability and account identity', icon: AtSign, color: 'gold', starter: 'I want to change my KikiChat username.' },
+  { id: 'change_contacts', title: 'Change my contact details', description: 'Verified email and phone number changes', icon: ContactRound, color: 'green', starter: 'I need to update the email or phone number on my account.' },
 ] as const
 
 type CategoryId = typeof categories[number]['id']
-type TicketResult = { id: string; reply: string; queued: boolean }
+type Field = { key: string; label: string; placeholder: string; type: 'text' | 'email' | 'url' | 'textarea'; required: boolean }
+type Message = { role: 'user' | 'assistant'; content: string }
+type IntakeReply = { stage: 'clarify' | 'details'; message: string; suggestedCategory?: CategoryId; topicOptions?: string[]; fields?: Field[] }
+type TicketResult = { id: string; reply: string; queued: boolean; priority?: string }
+type Step = 'home' | 'clarify' | 'details' | 'done'
+
+const guides = [
+  { icon: ShieldCheck, title: 'Secure your account', text: 'Recognize suspicious activity, secure your email and protect your sign-in.' },
+  { icon: KeyRound, title: 'Recover account access', text: 'Follow the verified password reset process and troubleshoot email delivery.' },
+  { icon: FileText, title: 'Make a useful report', text: 'Share public links, dates and factual details so reports can be reviewed fairly.' },
+  { icon: Smartphone, title: 'Fix an app issue', text: 'Describe your device, the screen involved and the steps that reproduce the problem.' },
+]
 
 export function HelpCenter({ onBack }: { onBack: () => void }) {
+  const [activeTab, setActiveTab] = useState<'home' | 'knowledge' | 'guides' | 'support'>('home')
   const [search, setSearch] = useState('')
-  const [activePrompt, setActivePrompt] = useState<string | null>(null)
-  const [reportOpen, setReportOpen] = useState(false)
-  const [subject, setSubject] = useState('')
-  const [message, setMessage] = useState('')
-  const [contactEmail, setContactEmail] = useState('')
-  const [targetUsername, setTargetUsername] = useState('')
-  const [evidence, setEvidence] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [query, setQuery] = useState('')
+  const [step, setStep] = useState<Step>('home')
+  const [category, setCategory] = useState<CategoryId>('personal_issue')
+  const [initialQuery, setInitialQuery] = useState('')
+  const [clarification, setClarification] = useState('')
+  const [messages, setMessages] = useState<Message[]>([])
+  const [topicOptions, setTopicOptions] = useState<string[]>([])
+  const [fields, setFields] = useState<Field[]>([])
+  const [answers, setAnswers] = useState<Record<string, string>>({})
   const [result, setResult] = useState<TicketResult | null>(null)
+  const [busy, setBusy] = useState<'clarify' | 'details' | 'submit' | null>(null)
   const [error, setError] = useState('')
+  const [flowSearch, setFlowSearch] = useState('')
+  const endRef = useRef<HTMLDivElement>(null)
 
-  const visible = categories.filter((item) => (item.title + ' ' + item.description).toLowerCase().includes(search.trim().toLowerCase()))
+  const visible = useMemo(() => categories.filter((item) =>
+    (item.title + ' ' + item.description).toLowerCase().includes(search.trim().toLowerCase())
+  ), [search])
 
-  const choose = (id: CategoryId) => {
-    const item = categories.find((category) => category.id === id)
-    if (!item) return
-    if (id === 'report_account') {
-      setReportOpen(true)
-      setResult(null)
-      setError('')
-      return
-    }
-    if (!('prompt' in item)) return
-    setActivePrompt(item.prompt)
+  const getAssistantStep = async (stage: 'clarify' | 'details', selected: CategoryId | null, issue: string, clarificationText = ''): Promise<IntakeReply> => {
+    const { data: { session } } = await supabase.auth.getSession()
+    const response = await fetch(`${API_URL}/api/help/assistant`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}) },
+      body: JSON.stringify({ stage, category: selected, query: issue, clarification: clarificationText }),
+    })
+    const body = await response.json().catch(() => null)
+    if (!response.ok) throw new Error(body?.message || 'The AI assistant is unavailable. Please try again.')
+    return body as IntakeReply
   }
 
-  const submitReport = async (event: React.FormEvent) => {
-    event.preventDefault()
-    setBusy(true)
+  const startFlow = async (selected: CategoryId | null, typedQuery = query.trim()) => {
+    const chosen = categories.find((item) => item.id === selected)
+    const firstMessage = typedQuery || chosen?.starter || 'I need help with something on KikiChat.'
+    setInitialQuery(firstMessage)
+    setCategory(selected || 'personal_issue')
+    setClarification('')
+    setFields([])
+    setAnswers({})
+    setResult(null)
+    setMessages([{ role: 'user', content: firstMessage }])
+    setTopicOptions([])
     setError('')
+    setStep('clarify')
+    setBusy('clarify')
+    try {
+      const response = await getAssistantStep('clarify', selected, firstMessage)
+      setCategory(response.suggestedCategory || selected || 'personal_issue')
+      setTopicOptions(response.topicOptions || [])
+      setMessages((old) => [...old, { role: 'assistant', content: response.message }])
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not start the support conversation.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const continueWithClarification = async (value = clarification) => {
+    const answer = value.trim()
+    if (!answer || busy) return
+    setClarification(answer)
+    setMessages((old) => [...old, { role: 'user', content: answer }])
+    setError('')
+    setBusy('details')
+    try {
+      const response = await getAssistantStep('details', category, initialQuery, answer)
+      const selected = response.suggestedCategory || category
+      setCategory(selected)
+      setFields(response.fields || [])
+      setMessages((old) => [...old, { role: 'assistant', content: response.message }])
+      setStep('details')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not prepare the next step.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const submitTicket = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!fields.length || busy) return
+    setError('')
+    setBusy('submit')
+    const topic = clarification.trim() || initialQuery
+    const detailLines = fields
+      .filter((field) => answers[field.key]?.trim())
+      .map((field) => `${field.label}: ${answers[field.key].trim()}`)
+    const message = [
+      initialQuery,
+      `Clarified topic: ${topic}`,
+      'Information provided:',
+      ...detailLines,
+      'Please review these details and provide the safest next steps.',
+    ].join('\n\n')
+    const evidence = [answers.contentUrl, ...(answers.evidence || '').split(/\s+/)]
+      .filter((value): value is string => Boolean(value && /^https?:\/\//i.test(value)))
+      .slice(0, 8)
     try {
       const { data: { session } } = await supabase.auth.getSession()
       const response = await fetch(`${API_URL}/api/help/tickets`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}) },
         body: JSON.stringify({
-          category: 'report_account',
-          subject,
+          category,
+          subject: `${categories.find((item) => item.id === category)?.title || 'Support request'}: ${topic}`.slice(0, 160),
           message,
-          contactEmail,
-          targetUsername: targetUsername.replace(/^@/, ''),
-          evidence: evidence.split(/\s+/).filter(Boolean),
+          topic,
+          answers,
+          targetUsername: answers.targetUsername || answers.username || undefined,
+          accountEmail: answers.accountEmail || undefined,
+          contactEmail: answers.contactEmail || undefined,
+          originalPhone: answers.originalPhone || undefined,
+          lastKnownLogin: answers.lastKnownLogin || undefined,
+          suspiciousChanges: answers.suspiciousChanges || undefined,
+          desiredUsername: answers.desiredUsername || undefined,
+          newEmail: answers.newEmail || undefined,
+          newPhone: answers.newPhone || undefined,
+          evidence,
         }),
       })
       const body = await response.json().catch(() => null)
-      if (!response.ok) throw new Error(body?.message || 'The report service is temporarily unavailable. Please try again.')
-      setResult({ id: body.ticket.id, reply: body.assistantReply, queued: body.actionQueued })
+      if (!response.ok) throw new Error(body?.message || 'Your support request could not be submitted.')
+      setResult({ id: body.ticket.id, reply: body.assistantReply, queued: Boolean(body.actionQueued), priority: body.ticket.priority })
+      setStep('done')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not submit your report.')
+      setError(err instanceof Error ? err.message : 'Could not submit your support request.')
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
   }
 
-  if (activePrompt) return <AICompanion initialMessage={activePrompt} onClose={() => setActivePrompt(null)} />
+  const resetFlow = () => {
+    setStep('home')
+    setMessages([])
+    setFields([])
+    setAnswers({})
+    setClarification('')
+    setResult(null)
+    setError('')
+    setBusy(null)
+  }
+
+  const activeCategory = categories.find((item) => item.id === category) || categories[0]
+  const CategoryIcon = activeCategory.icon
 
   return (
     <div className="help-center">
-      <header className="help-header">
-        <button onClick={onBack} aria-label="Back to settings"><ArrowLeft size={20} /></button>
-        <div><small>KIKICHAT SUPPORT</small><h1>Help Center</h1></div>
-        <LifeBuoy className="help-header-mark" size={27} />
+      <header className="hc-topbar">
+        <div className="hc-brand">
+          <span className="hc-brand-mark"><Bot size={23} /></span>
+          <span><b>AI HELP CENTER</b><small> KIKICHAT SUPPORT</small></span>
+        </div>
+        <nav className="hc-nav" aria-label="Help Center navigation">
+          {(['home', 'knowledge', 'guides', 'support'] as const).map((tab) => <button key={tab} className={activeTab === tab ? 'active' : ''} onClick={() => { resetFlow(); setActiveTab(tab) }}>
+            {tab === 'home' ? 'Home' : tab === 'knowledge' ? 'Knowledge Base' : tab === 'guides' ? 'Guides' : 'Support'}
+          </button>)}
+        </nav>
+        <div className="hc-top-actions">
+          <span className="hc-online"><i /> Gemini support</span>
+          <button className="hc-back-app" onClick={onBack}><ArrowLeft size={14} /> Back to KikiChat</button>
+        </div>
       </header>
 
-      {!reportOpen ? <>
-        <section className="help-intro">
-          <span className="help-intro-icon"><Bot size={24} /></span>
-          <div><span className="help-eyebrow">AI-FIRST SUPPORT</span><h2>How can we help?</h2><p>Choose a topic to start a private conversation with KikiChat AI. Get guided help first, with clear next steps along the way.</p></div>
+      {step === 'home' && activeTab === 'home' && <>
+        <section className="hc-hero">
+          <div className="hc-orb-wrap">
+            <span className="hc-orbit hc-orbit-one" /><span className="hc-orbit hc-orbit-two" />
+            <span className="hc-orb"><Bot size={46} /></span>
+            <span className="hc-orb-spark hc-spark-one">✦</span><span className="hc-orb-spark hc-spark-two">✧</span>
+          </div>
+          <span className="hc-hero-kicker"><i /> YOUR AI SUPPORT ASSISTANT</span>
+          <h1>How can we help <em>today?</em></h1>
+          <p>Ndi hano kugufasha. Babaza ikibazo cyose.</p>
+          <form className="hc-ask-bar" onSubmit={(event) => { event.preventDefault(); void startFlow(null) }}>
+            <Sparkles size={21} className="hc-ask-spark" />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Describe what you need help with…" aria-label="Describe your support question" maxLength={2000} />
+            {query.trim() && <button type="button" className="hc-clear-query" onClick={() => setQuery('')} aria-label="Clear question"><X size={16} /></button>}
+            <button className="hc-ask-submit" disabled={!query.trim()}><Send size={16} /> Ask AI</button>
+          </form>
+          <div className="hc-quick-row">
+            <button onClick={() => void startFlow('hacked_account')}><LockKeyhole size={14} /> Account security</button>
+            <button onClick={() => void startFlow('forgot_password')}><KeyRound size={14} /> Sign-in help</button>
+            <button onClick={() => void startFlow('personal_issue')}><Zap size={14} /> Fix an issue</button>
+            <button onClick={() => setActiveTab('knowledge')}><BookOpen size={14} /> Browse answers</button>
+            <button onClick={() => setActiveTab('support')}><Headphones size={14} /> Support requests</button>
+          </div>
         </section>
-        <label className="help-search"><Search size={18} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search support topics…" aria-label="Search support topics" />{search && <button type="button" onClick={() => setSearch('')} aria-label="Clear search"><X size={16} /></button>}</label>
-        <div className="help-section-heading"><h3>Explore support topics</h3><span>{visible.length} TOPICS</span></div>
-        <div className="help-category-list">
-          {visible.map(({ id, title, description, icon: Icon }) => <button key={id} onClick={() => choose(id)} className={id === 'hacked_account' ? 'urgent' : ''}>
-            <span className="help-category-icon"><Icon size={20} /></span><span className="help-category-copy"><b>{title}</b><small>{description}</small></span><ArrowRight className="help-category-arrow" size={18} />
-          </button>)}
-          {!visible.length && <p className="help-empty">No matching topics. Try another search.</p>}
+
+        <section className="hc-topics-section">
+          <div className="hc-section-head"><div><span>START HERE</span><h2>Choose a support topic</h2><p>Every topic opens a guided flow tailored to the issue.</p></div><span className="hc-topic-count">07 SUPPORT PATHS</span></div>
+          <label className="hc-topic-search"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a topic…" aria-label="Search support topics" />{search && <button type="button" onClick={() => setSearch('')} aria-label="Clear search"><X size={14} /></button>}</label>
+          <div className="hc-topic-grid">
+            {visible.map(({ id, title, description, icon: Icon, color }) => <button key={id} className={`hc-topic-card tone-${color}`} onClick={() => void startFlow(id)}>
+              <span className="hc-topic-icon"><Icon size={20} /></span><span className="hc-topic-copy"><b>{title}</b><small>{description}</small></span><ArrowRight className="hc-topic-arrow" size={17} />
+              {id === 'hacked_account' && <span className="hc-urgent-tag">URGENT</span>}
+            </button>)}
+            {!visible.length && <div className="hc-no-results">No matching topics. Try another search.</div>}
+          </div>
+        </section>
+        <section className="hc-assurance-row">
+          <div><ShieldCheck size={18} /><span><b>Private by design</b><small>Your support request is only shared with the support workflow.</small></span></div>
+          <div><MessageCircle size={18} /><span><b>One step at a time</b><small>Gemini clarifies your issue before asking for relevant details.</small></span></div>
+          <div><Clock3 size={18} /><span><b>Human review when needed</b><small>Reports and account-security actions are not automatic.</small></span></div>
+        </section>
+      </>}
+
+      {step === 'home' && activeTab === 'knowledge' && <section className="hc-info-page">
+        <span className="hc-hero-kicker"><i /> KNOWLEDGE BASE</span><h1>Find a clear answer.</h1><p>Explore common KikiChat topics or start a guided support conversation.</p>
+        <div className="hc-guide-grid">{guides.map(({ icon: Icon, title, text }, index) => <button key={title} onClick={() => void startFlow(index === 0 ? 'hacked_account' : index === 1 ? 'forgot_password' : index === 2 ? 'report_account' : 'personal_issue')}><span><Icon size={21} /></span><b>{title}</b><small>{text}</small><em>Get guided help <ArrowRight size={14} /></em></button>)}</div>
+        <div className="hc-info-callout"><CircleHelp size={20} /><div><b>Still have a question?</b><small>Tell Gemini what is happening. It will clarify the issue before requesting information.</small></div><button onClick={() => setActiveTab('home')}>Ask AI <ArrowRight size={15}/></button></div>
+      </section>}
+
+      {step === 'home' && activeTab === 'guides' && <section className="hc-info-page">
+        <span className="hc-hero-kicker"><i /> STEP-BY-STEP GUIDES</span><h1>Helpful steps, without the guesswork.</h1><p>Choose a guide and Gemini will personalize the steps to your situation.</p>
+        <div className="hc-guide-grid">{guides.map(({ icon: Icon, title, text }, index) => <button key={title} onClick={() => void startFlow(index === 0 ? 'hacked_account' : index === 1 ? 'forgot_password' : index === 2 ? 'report_account' : 'personal_issue')}><span><Icon size={21} /></span><b>{title}</b><small>{text}</small><em>Open this guide <ArrowRight size={14} /></em></button>)}</div>
+      </section>}
+
+      {step === 'home' && activeTab === 'support' && <section className="hc-info-page hc-support-page">
+        <span className="hc-hero-kicker"><i /> KIKICHAT SUPPORT</span><h1>Let’s get this sorted.</h1><p>Start with the topic that best matches your situation. Gemini will ask for clarification and guide you through the correct details.</p>
+        <div className="hc-support-options">{categories.map(({ id, title, description, icon: Icon }) => <button key={id} onClick={() => void startFlow(id)}><Icon size={18}/><span><b>{title}</b><small>{description}</small></span><ChevronRight size={17}/></button>)}</div>
+      </section>}
+
+      {step !== 'home' && <section className="hc-flow-page">
+        <div className="hc-flow-heading">
+          <button onClick={resetFlow}><ArrowLeft size={16} /> All topics</button>
+          <div><span className="hc-flow-status"><i /> PRIVATE SUPPORT SESSION</span><b>{step === 'done' ? 'Request submitted' : activeCategory.title}</b></div>
+          <span className="hc-flow-progress">{step === 'clarify' ? 'STEP 1 / 3' : step === 'details' ? 'STEP 2 / 3' : 'STEP 3 / 3'}</span>
         </div>
-        <p className="help-privacy"><LockKeyhole size={13} /> Never share your password, OTP or recovery codes with anyone, including support.</p>
-      </> : result ? <section className="help-result">
-        <span className="help-success"><ShieldAlert size={25} /></span><span className="help-eyebrow">REPORT RECEIVED</span><h2>Your report has been submitted</h2><p>Reference <b>{result.id}</b></p><div className="help-ai-reply">{result.reply}</div>{result.queued && <p className="help-queued">Your report has been sent for administrator review. No account action happens without review.</p>}
-        <button onClick={() => { setResult(null); setReportOpen(false); setSubject(''); setMessage(''); setTargetUsername(''); setEvidence('') }}>Back to Help Center</button>
-      </section> : <form className="help-form" onSubmit={submitReport}>
-        <button type="button" className="help-back" onClick={() => { setReportOpen(false); setError('') }}><ArrowLeft size={16} /> All topics</button>
-        <span className="help-eyebrow">SAFETY & COMMUNITY</span><h2>Report another account</h2><p>Tell us about spam, impersonation or abusive behavior. Reports go directly to the reporting workflow.</p>
-        <label>Reported username<input required value={targetUsername} onChange={(event) => setTargetUsername(event.target.value.replace(/^@/, ''))} placeholder="@username" /></label>
-        <label>Contact email <span className="help-optional">Optional</span><input type="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} placeholder="name@example.com" /></label>
-        <label>Report summary<input required minLength={3} maxLength={160} value={subject} onChange={(event) => setSubject(event.target.value)} placeholder="e.g. Impersonating my account" /></label>
-        <label>What happened?<textarea required minLength={10} maxLength={8000} value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Describe the behavior, where you saw it and when it happened. Do not include passwords or private codes." /></label>
-        <label>Evidence links <span className="help-optional">Optional · one URL per line</span><textarea value={evidence} onChange={(event) => setEvidence(event.target.value)} placeholder="https://…" /></label>
-        {error && <p className="help-error" role="alert">{error}</p>}
-        <button className="help-submit" disabled={busy}>{busy ? 'Submitting report…' : 'Submit report'} <ArrowRight size={17} /></button>
-        <small className="help-safety">Please submit truthful, relevant information. Reports are reviewed under KikiChat community rules.</small>
-      </form>}
+        <div className="hc-flow-layout">
+          <aside className="hc-flow-aside">
+            <span className={`hc-aside-icon tone-${activeCategory.color}`}><CategoryIcon size={25}/></span>
+            <span className="hc-aside-kicker">YOUR SUPPORT PATH</span>
+            <h2>{activeCategory.title}</h2>
+            <p>{activeCategory.description}</p>
+            <div className="hc-step-list">
+              <div className={step === 'clarify' ? 'current' : 'complete'}><i>{step === 'clarify' ? '1' : <CheckCircle2 size={15}/>}</i><span><b>Clarify the issue</b><small>Understand the exact topic</small></span></div>
+              <div className={step === 'details' || step === 'done' ? step === 'done' ? 'complete' : 'current' : ''}><i>{step === 'done' ? <CheckCircle2 size={15}/> : '2'}</i><span><b>Share relevant details</b><small>Only information needed for this issue</small></span></div>
+              <div className={step === 'done' ? 'complete' : ''}><i>{step === 'done' ? <CheckCircle2 size={15}/> : '3'}</i><span><b>Get next steps</b><small>Receive guidance and a reference</small></span></div>
+            </div>
+            <div className="hc-safety-note"><LockKeyhole size={17}/><p><b>Keep your account safe</b><small>We will never ask for your password, OTP, recovery code or session token.</small></p></div>
+          </aside>
+
+          <main className="hc-conversation">
+            <div className="hc-convo-top"><span className="hc-gemini-avatar"><Bot size={19}/></span><span><b>KikiChat AI Support</b><small><i/> Gemini-powered guided help</small></span><span className="hc-encrypted"><ShieldCheck size={13}/> Private</span></div>
+
+            {step === 'done' && result ? <div className="hc-ticket-success">
+              <span className="hc-success-icon"><CheckCircle2 size={30}/></span><span className="hc-hero-kicker"><i/> REQUEST RECEIVED</span>
+              <h2>Your support request is in.</h2><p>We’ve saved the information you shared. Keep this reference for follow-up.</p>
+              <div className="hc-reference"><small>SUPPORT REFERENCE</small><b>{result.id}</b><button onClick={() => void navigator.clipboard?.writeText(result.id)}>Copy</button></div>
+              <div className="hc-ai-response"><span><Sparkles size={15}/> GEMINI'S GUIDANCE</span><p>{result.reply}</p></div>
+              {result.queued && <div className="hc-review-note"><ShieldCheck size={17}/> This request has been queued for administrator review. No account action is taken automatically.</div>}
+              <button className="hc-primary-action" onClick={resetFlow}>Start another request <ArrowRight size={16}/></button>
+            </div> : <>
+              <div className="hc-chat-scroll">
+                <div className="hc-date-divider"><span>SUPPORT CONVERSATION</span></div>
+                {messages.map((message, index) => <div className={`hc-chat-message ${message.role}`} key={index}>
+                  {message.role === 'assistant' && <span className="hc-chat-avatar"><Bot size={16}/></span>}
+                  <div><small>{message.role === 'assistant' ? 'KikiChat AI' : 'You'}</small><p>{message.content}</p></div>
+                </div>)}
+                {busy && <div className="hc-chat-message assistant"><span className="hc-chat-avatar"><Bot size={16}/></span><div><small>KikiChat AI</small><p className="hc-typing"><i/><i/><i/> Thinking through the next step…</p></div></div>}
+                {error && <div className="hc-flow-error" role="alert">{error}<button onClick={() => setError('')} aria-label="Dismiss error"><X size={14}/></button></div>}
+                <div ref={endRef}/>
+              </div>
+
+              {step === 'clarify' && !busy && <>
+                {topicOptions.length > 0 && <div className="hc-topic-choices"><small>YOU CAN ALSO PICK ONE</small>{topicOptions.map((option) => <button key={option} onClick={() => void continueWithClarification(option)}>{option}<ArrowRight size={14}/></button>)}</div>}
+                <form className="hc-clarify-composer" onSubmit={(event) => { event.preventDefault(); void continueWithClarification() }}>
+                  <label htmlFor="hc-clarification">Tell the AI a little more</label>
+                  <textarea id="hc-clarification" rows={2} value={clarification} onChange={(event) => setClarification(event.target.value)} placeholder="Add the detail that best explains what you need…" maxLength={1200}/>
+                  <div><small>One question at a time. Do not include passwords or private codes.</small><button disabled={!clarification.trim()}>Continue <Send size={15}/></button></div>
+                </form>
+              </>}
+
+              {step === 'details' && <form className="hc-details-form" onSubmit={submitTicket}>
+                <div className="hc-form-intro"><span><FileText size={17}/></span><div><b>Details for this request</b><small>Gemini selected these fields based on your clarification.</small></div></div>
+                <div className="hc-fields-grid">
+                  {fields.map((field) => <label key={field.key} className={field.type === 'textarea' ? 'wide' : ''}>
+                    <span>{field.label}{field.required && <i> REQUIRED</i>}</span>
+                    {field.type === 'textarea'
+                      ? <textarea rows={3} required={field.required} value={answers[field.key] || ''} onChange={(event) => setAnswers((old) => ({ ...old, [field.key]: event.target.value }))} placeholder={field.placeholder} maxLength={2000}/>
+                      : <input type={field.type} required={field.required} value={answers[field.key] || ''} onChange={(event) => setAnswers((old) => ({ ...old, [field.key]: event.target.value }))} placeholder={field.placeholder} maxLength={500}/>}
+                  </label>)}
+                </div>
+                <div className="hc-details-footer"><small><LockKeyhole size={13}/> Only provide details relevant to this issue. Never share passwords, OTPs or recovery codes.</small><button className="hc-primary-action" disabled={busy === 'submit'}>{busy === 'submit' ? 'Submitting…' : 'Submit support request'} <ArrowRight size={16}/></button></div>
+              </form>}
+            </>}
+          </main>
+        </div>
+      </section>}
+
+      <footer className="hc-footer"><span>© KikiChat Support</span><span><ShieldCheck size={13}/> Safe, guided and private support</span><button onClick={onBack}>Return to KikiChat <ArrowRight size={13}/></button></footer>
     </div>
   )
 }
