@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { Bunny } from './auth/Bunny'
-import { AuthScreen } from './auth/AuthScreen'
-import { ResetPassword } from './auth/ResetPassword'
 import { useToast } from './components/toast-context'
 import { linkError, openedFromRecoveryLink, supabase } from './lib/supabase'
-import { Platform } from './platform/Platform'
 import './App.css'
+
+const AuthScreen = lazy(() => import('./auth/AuthScreen').then((m) => ({ default: m.AuthScreen })))
+const ResetPassword = lazy(() => import('./auth/ResetPassword').then((m) => ({ default: m.ResetPassword })))
+const Platform = lazy(() => import('./platform/Platform').then((m) => ({ default: m.Platform })))
 
 const RECOVERY_KEY = 'kikichat.recovery'
 if (openedFromRecoveryLink) sessionStorage.setItem(RECOVERY_KEY, '1')
@@ -63,9 +64,13 @@ export default function App() {
       <div className="loading-track"><i /></div>
     </main>
   )
-  if (!session) return <AuthScreen />
+  if (!session) return <Suspense fallback={<main className="loading-screen" role="status"><Bunny mood="idle" /><span>Opening your sign-in…</span></main>}><AuthScreen /></Suspense>
   if (recovering) {
-    return <ResetPassword onDone={() => { sessionStorage.removeItem(RECOVERY_KEY); setRecovering(false) }} />
+    return <Suspense fallback={<main className="loading-screen" role="status"><Bunny mood="idle" /><span>Preparing password reset…</span></main>}>
+      <ResetPassword onDone={() => { sessionStorage.removeItem(RECOVERY_KEY); setRecovering(false) }} />
+    </Suspense>
   }
-  return <Platform key={session.user.id} session={session} />
+  return <Suspense fallback={<main className="loading-screen" role="status"><Bunny mood="idle" /><span>Getting your space ready</span><div className="loading-track"><i /></div></main>}>
+    <Platform key={session.user.id} session={session} />
+  </Suspense>
 }
