@@ -19,7 +19,7 @@ create table if not exists public.saved_items (
   metadata jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
   unique (user_id, item_type, item_id),
-  foreign key (collection_id, user_id) references public.saved_collections(id, user_id) on delete set null
+  foreign key (collection_id, user_id) references public.saved_collections(id, user_id) on delete set null (collection_id)
 );
 
 create index if not exists saved_items_user_created_idx on public.saved_items(user_id, created_at desc);
