@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Activity, Bookmark, CalendarClock, ChevronRight, CircleHelp, Globe2, Keyboard, LockKeyhole, LogOut, Menu, Moon, Palette, Settings, ShieldCheck, Sun, UserRoundPlus, BellRing, Flag } from 'lucide-react'
+import { Activity, Bookmark, CalendarClock, ChevronRight, CircleHelp, Globe2, Keyboard, LogOut, Menu, Moon, Palette, Settings, ShieldCheck, Sun, UserRoundPlus, BellRing, Flag } from 'lucide-react'
 import { go } from './route'
 import { getPrefs, setPrefs, usePrefs } from './prefs'
 
