@@ -3,7 +3,7 @@ import { usePresence } from './presence'
 import { lazy, Suspense } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { BarChart3, Bell, ChevronRight, Home, MessageCircle, Plus, Search, Settings as Gear, ShieldCheck, Sparkles, User } from 'lucide-react'
+import { BarChart3, Bell, ChevronRight, Compass, FileText, Home, MessageCircle, Plus, Search, Settings as Gear, ShieldCheck, Sparkles, User } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { avatarOf, type Profile } from './data'
@@ -30,6 +30,8 @@ const AdminDashboard = lazy(() => import('./AdminDashboard').then((m) => ({ defa
 const HelpCenter = lazy(() => import('./HelpCenter').then((m) => ({ default: m.HelpCenter })))
 const CreatePost = lazy(() => import('./CreatePost').then((m) => ({ default: m.CreatePost })))
 const CreatorInsights = lazy(() => import('./CreatorInsights').then((m) => ({ default: m.CreatorInsights })))
+const ExplorePage = lazy(() => import('./ExplorePage').then((m) => ({ default: m.ExplorePage })))
+const DraftsPage = lazy(() => import('./DraftsPage').then((m) => ({ default: m.DraftsPage })))
 
 const NAV_GROUPS = [
   { label: 'MAIN', items: [
@@ -152,7 +154,7 @@ export function Platform({ session }: { session: Session }) {
           : base.page === 'create' ? <CreatePost key={base.arg} me={me} initial={base.arg} />
           : base.page === 'chat' ? <ChatPage me={me} open={base.arg} />
           : base.page === 'spotlight' ? <Spotlight me={me} />
-          : base.page === 'insights' ? <CreatorInsights />
+          : base.page === 'insights' ? <CreatorInsights />\n          : base.page === 'explore' ? <ExplorePage me={me} />\n          : base.page === 'drafts' ? <DraftsPage />
           : base.page === 'notifications' ? <NotificationsPage me={me} active={route.page !== 'p'} />
           : base.page === 'profile' ? <ProfilePage key={`me-${base.arg}`} me={me} initialTab={base.arg || 'Posts'} onChanged={loadProfile} />
           : base.page === 'settings' ? <Settings me={me} email={session.user.email ?? ''} profile={profile} onChanged={loadProfile} />
