@@ -7,6 +7,7 @@ import { useToast } from '../../components/toast-context'
 import { supabase } from '../../lib/supabase'
 import { fetchMusicTracks, type MusicTrack } from '../../music/catalog'
 import { nameOf, type Profile } from '../data'
+import { AICaptionSuggest } from '../AICaptionSuggest'
 import { Canvas, type Music, type Sticker, type Story } from './Stories'
 
 // Loaded only when someone opens an editor.
@@ -230,6 +231,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
             </div>}
             <h3>Story caption</h3>
             <EmojiField><input aria-label="Story caption" placeholder="Add a thought to your story…" maxLength={180} value={caption} onChange={(e) => setCaption(e.target.value)} /></EmojiField>
+            <AICaptionSuggest draft={caption} theme={gradient} mediaContext={file?.type.startsWith("video/") ? "video" : file ? "photo" : mode === "voice" ? "voice" : "none"} onInsert={(value) => setCaption(value.slice(0, 180))} />
             <small className="ks-caption-count">{caption.length}/180</small>
             <h3>Audience & Privacy</h3>
             <div className="ks-chips">{[['followers', 'Followers'], ['close_friends', 'Close Friends']].map(([k, l]) => <button key={k} aria-pressed={audience === k} onClick={() => setAudience(k)}>{l}</button>)}</div>
