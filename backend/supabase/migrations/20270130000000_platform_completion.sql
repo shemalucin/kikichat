@@ -73,8 +73,8 @@ drop policy if exists kc_communities_create on public.communities;
 create policy kc_communities_create on public.communities for insert to authenticated with check(creator_id=(select auth.uid()));
 drop policy if exists kc_communities_update on public.communities;
 create policy kc_communities_update on public.communities for update to authenticated
-using (creator_id=(select auth.uid()) or exists(select 1 from public.community_members m where m.community_id=id and m.user_id=(select auth.uid()) and m.role in ('admin','moderator') and m.status='active'))
-with check (creator_id=(select auth.uid()) or exists(select 1 from public.community_members m where m.community_id=id and m.user_id=(select auth.uid()) and m.role in ('admin','moderator') and m.status='active'));
+using (creator_id=(select auth.uid()))
+with check (creator_id=(select auth.uid()));
 drop policy if exists kc_community_members_read on public.community_members;
 create policy kc_community_members_read on public.community_members for select to authenticated
 using (user_id=(select auth.uid()) or public.kc_is_community_member(community_id) or exists(select 1 from public.communities c where c.id=community_members.community_id and c.privacy='public'));
