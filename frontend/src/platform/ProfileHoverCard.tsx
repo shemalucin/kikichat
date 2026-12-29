@@ -3,8 +3,6 @@ import { createPortal } from 'react-dom'
 import { Image as ImageIcon, Play } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { avatarOf, mediaOf, nameOf, notifyChange, onChange, POST_FIELDS, type Post, type Profile } from './data'
-import { FollowButton } from './ui'
-import { MessageButton } from './MessageButton'
 import { href } from './route'
 
 type PreviewStats = { posts: number; followers: number; following: number }
@@ -16,6 +14,7 @@ export function ProfileHoverCard({ me, profile, children }: { me: string; profil
   const [following, setFollowing] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
   const [messageAllowed, setMessageAllowed] = useState(false)
+  const [position, setPosition] = useState({ left: 0, top: 0 })
   const timer = useRef<ReturnType<typeof window.setTimeout> | null>(null)
   const closeTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null)
   const loaded = useRef(false)
@@ -28,7 +27,7 @@ export function ProfileHoverCard({ me, profile, children }: { me: string; profil
     if (loaded.current || profile.id === me) return
     loaded.current = true
     const [postResult, followers, followingCount, relationship] = await Promise.all([
-      supabase.from('posts').select(POST_FIELDS).eq('user_id', profile.id).order('created_at', { ascending: false }).limit(3),
+      supabase.from('posts').select(POST_FIELDS, { count: 'exact' }).eq('user_id', profile.id).order('created_at', { ascending: false }).limit(3),
       supabase.from('follows').select('follower_id', { count: 'exact', head: true }).eq('following_id', profile.id),
       supabase.from('follows').select('following_id', { count: 'exact', head: true }).eq('follower_id', profile.id),
       supabase.from('follows').select('follower_id,following_id').or(`and(follower_id.eq.${me},following_id.eq.${profile.id}),and(follower_id.eq.${profile.id},following_id.eq.${me})`),
@@ -45,8 +44,11 @@ export function ProfileHoverCard({ me, profile, children }: { me: string; profil
   useEffect(() => () => clearTimers(), [])
   if (profile.id === me) return <>{children}</>
 
-  const enter = () => {
+  const enter = (event?: React.MouseEvent<HTMLElement> | React.FocusEvent<HTMLElement>) => {
     if (closeTimer.current) window.clearTimeout(closeTimer.current)
+    const host = event?.currentTarget?.closest('.profile-hover-anchor') as HTMLElement | null
+    const rect = host?.getBoundingClientRect()
+    if (rect) setPosition({ left: Math.max(12, Math.min(rect.left, window.innerWidth - 332)), top: Math.min(rect.bottom + 8, window.innerHeight - 360) })
     if (!open && !loaded.current) timer.current = window.setTimeout(() => { setOpen(true); void load() }, 420)
     else { if (timer.current) window.clearTimeout(timer.current); setOpen(true) }
   }
@@ -76,7 +78,7 @@ export function ProfileHoverCard({ me, profile, children }: { me: string; profil
     <span className="profile-hover-anchor" onMouseEnter={enter} onMouseLeave={leave} onFocus={enter} onBlur={leave}>
       {children}
       {open && createPortal(
-        <div className="profile-hover-card" role="dialog" aria-label={`${profile.username} profile preview`} onMouseEnter={enter} onMouseLeave={leave}>
+        <div className="profile-hover-card" style={{ left: position.left, top: position.top }} role="dialog" aria-label={`${profile.username} profile preview`} onMouseEnter={enter} onMouseLeave={leave}>
           <a className="profile-hover-head" href={href('u', profile.username)} onClick={() => setOpen(false)}>
             <img src={avatarOf(profile)} alt="" />
             <span><strong>@{profile.username}</strong><small>{nameOf(profile)}</small></span>
