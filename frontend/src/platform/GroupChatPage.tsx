@@ -135,14 +135,6 @@ export function GroupChatPage({me}:{me:string}) {
   const {error}=await supabase.from('chat_group_members').insert(invited.map(p=>({group_id:selected,user_id:p.id,role:'member'})))
   setBusy(false)
   if(error)return toast('error','Could not add members. Only group admins can invite people.')
-  setInvited([]);setInviteQuery('');setPanel('members');void loadThread(selected);toast('success','Members added.')
- }
- const addMembers=async()=>{
-  if(!selected||!invited.length)return
-  setBusy(true)
-  const {error}=await supabase.from('chat_group_members').insert(invited.map(p=>({group_id:selected,user_id:p.id,role:'member'})))
-  setBusy(false)
-  if(error)return toast('error','Could not add members. Only group admins can invite people.')
   setInvited([]);setInviteQuery('');setInviteOnly(false);setCreating(false);setPanel('members');void loadThread(selected);toast('success','Members added.')
  }
  const leave=async()=>{
@@ -217,7 +209,7 @@ export function GroupChatPage({me}:{me:string}) {
    </>}<label className="gc-form-label">Invite members <small>Optional</small><div className="gc-invite-search"><Search size={16}/><input value={inviteQuery} onChange={e=>setInviteQuery(e.target.value)} placeholder="Search people by name or username"/></div></label>
    {people.length>0&&<div className="gc-people-results">{people.map(p=><button key={p.id} onClick={()=>{setInvited(v=>[...v,p]);setPeople([]);setInviteQuery('')}}><img src={avatarOf(p)} alt=""/><span><b>{nameOf(p)}</b><small>@{p.username}</small></span><Plus size={17}/></button>)}</div>}
    {invited.length>0&&<div className="gc-invited">{invited.map(p=><button key={p.id} onClick={()=>setInvited(v=>v.filter(x=>x.id!==p.id))}><img src={avatarOf(p)} alt=""/>{p.username}<X size={13}/></button>)}</div>}
-   <button className="gc-create-submit" disabled={busy||groupName.trim().length<2} onClick={()=>void (inviteOnly?addMembers():createGroup())}>{busy?'Please wait…':<><Users size={18}/> {inviteOnly?'Add members':'Create group'}{invited.length?' · '+invited.length+' selected':''}</>}</button>
+   <button className="gc-create-submit" disabled={busy||(!inviteOnly&&groupName.trim().length<2)} onClick={()=>void (inviteOnly?addMembers():createGroup())}>{busy?'Please wait…':<><Users size={18}/> {inviteOnly?'Add members':'Create group'}{invited.length?' · '+invited.length+' selected':''}</>}</button>
   </section></div>}
  </div>
 }
