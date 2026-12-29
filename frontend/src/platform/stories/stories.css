@@ -48,7 +48,7 @@
 .ks-swatches { display: flex; gap: 8px; } .ks-swatches button { width: 44px; height: 44px; }
 .ks .bg-ember { background-image: linear-gradient(160deg, #FF6B00, #2a0d00); }
 .ks .bg-sunset { background-image: linear-gradient(160deg, #6d5bd0, #ff8a5c, #ffd27a); }
-.ks .bg-night { background-image: linear-gradient(160deg, #141414, #1b2a4a); }
+.ks .bg-night { background-image: linear-gradient(160deg, #141414, #171717); }
 .ks .bg-aurora { background-image: linear-gradient(160deg, #053b3a, #7b2ff7); }
 .ks-canvas { position: relative; overflow: hidden; width: 100%; max-width: 300px; aspect-ratio: 9/16; border-radius: 16px; box-shadow: 0 20px 50px #000; background-size: 200% 200%; animation: ks-pan 8s ease infinite alternate; container-type: inline-size; }
 @keyframes ks-pan { to { background-position: 100% 100%; } }
@@ -56,7 +56,7 @@
 .frame-neon::after { border: 3px solid #FF6B00; box-shadow: inset 0 0 18px #FF6B00; }
 .frame-glass::after { border: 12px solid #ffffff22; }
 .frame-sunset::after { border: 6px solid; border-image: linear-gradient(#6d5bd0, #ff8a5c, #ffd27a) 1; }
-.frame-cyber::after { border: 2px solid #1b2a4a; }
+.frame-cyber::after { border: 2px solid #171717; }
 .f-amber { filter: sepia(.4) saturate(1.4); } .f-vivid { filter: saturate(1.7) contrast(1.1); } .f-noir { filter: grayscale(1) contrast(1.2); } .f-golden { filter: sepia(.25) brightness(1.1) saturate(1.3); }
 .ks-sticker { position: absolute; z-index: 1; transform: translate(-50%, -50%); width: max-content; max-width: 85%; padding: 8px 10px; border-radius: 12px; background: #000a; text-align: center; font-size: 5cqw; overflow-wrap: anywhere; user-select: none; }
 .ks-sticker.drag { cursor: grab; touch-action: none; }
@@ -91,7 +91,7 @@
 .ks-frames .sw-neon { border: 2px solid #FF6B00; box-shadow: inset 0 0 10px #FF6B00; }
 .ks-frames .sw-glass { background: linear-gradient(135deg, #555, #222); }
 .ks-frames .sw-sunset { background: linear-gradient(#6d5bd0, #ff8a5c, #ffd27a); }
-.ks-frames .sw-cyber { background: #111a2e; }
+.ks-frames .sw-cyber { background: #171717; }
 
 /* Borderless studio and viewer */
 .ks-canvas::after { display: none; }
