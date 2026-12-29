@@ -118,15 +118,10 @@ export function HelpCenter({ onBack }: { onBack: () => void }) {
     setError('')
     setBusy('submit')
     const topic = clarification.trim() || initialQuery
-    const detailLines = fields
-      .filter((field) => answers[field.key]?.trim())
-      .map((field) => `${field.label}: ${answers[field.key].trim()}`)
     const message = [
       initialQuery,
       `Clarified topic: ${topic}`,
-      'Information provided:',
-      ...detailLines,
-      'Please review these details and provide the safest next steps.',
+      'The user has completed the issue-specific intake form. Review the structured answers attached to this request and provide the safest next steps.',
     ].join('\n\n')
     const evidence = [answers.contentUrl, ...(answers.evidence || '').split(/\s+/)]
       .filter((value): value is string => Boolean(value && /^https?:\/\//i.test(value)))
