@@ -66,10 +66,12 @@ export function ExplorePage({ me }: { me:string }) {
   const join=async(c:Community)=>{
     if(busy)return;setBusy(c.id)
     const status=c.privacy==='public'?'active':'pending'
-    const {error}=await supabase.from('community_members').insert({community_id:c.id,user_id:me,role:'member',status})
+    const {error}=await supabase.from('community_members').upsert(
+      {community_id:c.id,user_id:me,role:'member',status},
+      {onConflict:'community_id,user_id',ignoreDuplicates:true},
+    )
     setBusy('')
-    if(error&&error.code!=='23505'){setError('Could not update your membership.');return}
-    setJoined(old=>({...old,[c.id]:status}))
+    if(error){setError('Could not update your membership. Please try again.');return}
     await load()
   }
   const leave=async(c:Community)=>{
