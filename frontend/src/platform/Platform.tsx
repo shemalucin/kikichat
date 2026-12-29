@@ -3,7 +3,7 @@ import { usePresence } from './presence'
 import { lazy, Suspense } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { BarChart3, Bell, ChevronRight, Compass, FileText, Home, MessageCircle, Plus, Search, Settings as Gear, Users, ShieldCheck, Sparkles, User } from 'lucide-react'
+import { BarChart3, Bell, ChevronRight, Compass, FileText, Home, MessageCircle, Plus, Search, Settings as Gear, Users, ShieldCheck, Sparkles, User, LifeBuoy } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { avatarOf, type Profile } from './data'
@@ -36,6 +36,7 @@ const CreatePost = lazy(() => import('./CreatePost').then((m) => ({ default: m.C
 const CreatorInsights = lazy(() => import('./CreatorInsights').then((m) => ({ default: m.CreatorInsights })))
 const ExplorePage = lazy(() => import('./ExplorePage').then((m) => ({ default: m.ExplorePage })))
 const DraftsPage = lazy(() => import('./DraftsPage').then((m) => ({ default: m.DraftsPage })))
+const HelpCenterPage = lazy(() => import('./HelpCenterPage').then((m) => ({ default: m.HelpCenterPage })))
 
 const NAV_GROUPS = [
   { label: 'MAIN', items: [
@@ -57,12 +58,16 @@ const NAV_GROUPS = [
     { name: 'Profile', page: 'profile', icon: User },
     { name: 'Settings', page: 'settings', icon: Gear },
   ] },
+  { label: 'SUPPORT', items: [
+    { name: 'Help Center', page: 'help', icon: LifeBuoy },
+  ] },
 ]
 
 export function Platform({ session }: { session: Session }) {
   const me = session.user.id
   const toast = useToast()
   const { route, base } = useRoute()
+  const isHelpCenter = base.page === 'help'
   const prefs = usePrefs()
   const t = (value: string) => translate(value, prefs.language)
   usePresence(me)
@@ -117,7 +122,7 @@ export function Platform({ session }: { session: Session }) {
 
   return (
     <div className="platform">
-      <header className="topbar">
+      {!isHelpCenter && <header className="topbar">
         <a className="brand" href={href('')}><span className="brand-mark"><img src="/logo.png" alt="Kiki" /></span><span>Kiki<span>Chat</span></span></a>
         <div className="topbar-search">{base.page !== 'search' && <SearchBox />}</div>
         <div className="header-actions">
@@ -126,8 +131,8 @@ export function Platform({ session }: { session: Session }) {
           <a href={href('profile')} aria-label="Your profile"><img src={avatarOf(profile)} alt="" /></a>
           <HeaderMenu onLogout={logout} admin={adminAccess} />
         </div>
-      </header>
-      <Onboarding me={me} />
+      </header>}
+      {!isHelpCenter && <><Onboarding me={me} />
       <aside className="sidebar">
         <nav>
           {NAV_GROUPS.map((group) => (
@@ -153,10 +158,11 @@ export function Platform({ session }: { session: Session }) {
             <button onClick={() => go('spotlight')}>Explore <ChevronRight size={14} /></button>
           </div>
         </div>
-      </aside>
+      </aside></>}
       <main className="main-content">
         <Suspense fallback={<p className="muted page">Loading…</p>}>
-        {base.page === 'terms' ? <LegalPage kind="terms" />
+        {base.page === 'help' ? <HelpCenterPage />
+          : base.page === 'terms' ? <LegalPage kind="terms" />
           : base.page === 'privacy' ? <LegalPage kind="privacy" />
           : base.page === 'admin' && adminAccess ? <AdminDashboard onWebsite={() => go('home')} />
           : base.page === 'search' ? <SearchPage query={base.arg} me={me} />
