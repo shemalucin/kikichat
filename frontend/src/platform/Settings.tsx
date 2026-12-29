@@ -264,7 +264,6 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
             <Icon size={18} /><span><strong>{t(name)}</strong><small>{t(about)}</small></span><ChevronRight size={16} className="settings-chevron" />
           </button>)}
         </div>)}
-        <button className="settings-logout" onClick={async () => { const { error } = await supabase.auth.signOut({ scope: 'local' }); if (error) toast('error', 'Could not sign out. Try again.'); else toast('success', 'Signed out.') }}>{t('Log out')}</button>
       </nav>
       <section className={mobileDetail ? "settings-detail mobile-detail" : "settings-detail"}>
         <button type="button" className="settings-mobile-back" onClick={() => setMobileDetail(false)}>← {t('All settings')}</button>
