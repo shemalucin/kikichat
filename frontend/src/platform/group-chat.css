@@ -6,3 +6,22 @@
 @media(prefers-reduced-motion:reduce){.gc-gift-animation span{animation:none!important}}
 
 .gc-message-reactions{display:flex;gap:5px;margin-top:1px}.gc-message-reactions button{border:1px solid #ffffff1c;border-radius:99px;padding:2px 8px;background:#ffffff0b;color:#f2c6c7;font-size:11px}.gc-message-reactions button:hover{background:#f9731620;border-color:#f9731655}
+
+/* Premium group controls and bundled human-style avatars */
+.gc-create{width:auto;min-width:42px;height:42px;padding:0 13px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:14px;background:linear-gradient(135deg,#ff9a4b,#f06416);box-shadow:0 8px 22px #f2762438;color:#17100b;transition:transform .18s,box-shadow .18s}
+.gc-create span{font-size:12px;font-weight:900;white-space:nowrap}.gc-create:hover{transform:translateY(-2px);box-shadow:0 12px 28px #f2762450;color:#17100b}
+.gc-avatar-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.gc-avatar-options button{width:100%;height:auto;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px;border:1px solid #34343a;border-radius:14px;background:linear-gradient(145deg,#28282e,#1b1b20);font-size:10px;color:#aaa;transition:border-color .18s,transform .18s,background .18s}
+.gc-avatar-options button img{width:58px;height:58px;object-fit:cover;border-radius:17px;box-shadow:0 5px 16px #0006;animation:gc-avatar-float 4s ease-in-out infinite}
+.gc-avatar-options button:nth-child(2n) img{animation-delay:-1.1s}.gc-avatar-options button:nth-child(3n) img{animation-delay:-2.2s}
+.gc-avatar-options button span{font-size:10px;font-weight:800}
+.gc-avatar-options button.chosen{border-color:#ff9a55;background:#f2762420;color:#ffc08e;box-shadow:0 0 0 2px #f2762420}
+.gc-avatar-options button:hover{transform:translateY(-2px);border-color:#ff9a55}
+.gc-welcome-emoji img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.gc-group-avatar img,.gc-thread-avatar img{display:block;width:100%;height:100%;object-fit:cover}
+.gc-group-avatar:has(img),.gc-thread-avatar:has(img){background:#242027;box-shadow:0 5px 18px #0005}
+.gc-group-row.active .gc-group-avatar{outline:2px solid #f2762460;outline-offset:2px}
+.gc-thread-head .gc-thread-avatar:has(img){border:1px solid #ffffff22}
+@keyframes gc-avatar-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@media(max-width:760px){.gc-create{min-width:42px;width:42px;padding:0}.gc-create span{display:none}.gc-avatar-options button{min-height:84px}.gc-avatar-options button img{width:52px;height:52px}}
+@media(prefers-reduced-motion:reduce){.gc-avatar-options button img{animation:none!important}.gc-create{transition:none}}
