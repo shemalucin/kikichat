@@ -12,7 +12,7 @@ const draftSchema = z.object({
   externalUrl: z.string().url().max(2048).optional().or(z.literal('')),
 })
 const idSchema = z.string().uuid()
-const owner = (req: Parameters<typeof contentRouter.get>[1] extends never ? never : any) => (req as AuthedRequest).user.id
+const owner = (req: import('express').Request) => (req as AuthedRequest).user.id
 
 contentRouter.get('/drafts', async (req, res) => {
   const userId = owner(req)
