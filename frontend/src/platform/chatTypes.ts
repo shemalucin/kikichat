@@ -17,6 +17,8 @@ export type Message = {
   content: string
   message_type: 'text' | 'image' | 'video' | 'file' | 'voice'
   media_url: string | null
+  storage_url?: string | null
+  duration_seconds?: number | null
   attachment_name?: string | null
   file_size?: number | null
   opened_at?: string | null
