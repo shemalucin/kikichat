@@ -31,15 +31,23 @@ const HelpCenter = lazy(() => import('./HelpCenter').then((m) => ({ default: m.H
 const CreatePost = lazy(() => import('./CreatePost').then((m) => ({ default: m.CreatePost })))
 const CreatorInsights = lazy(() => import('./CreatorInsights').then((m) => ({ default: m.CreatorInsights })))
 
-const NAV = [
-  { name: 'Home', page: 'home', icon: Home },
-  { name: 'Chat', page: 'chat', icon: MessageCircle, hasPreview: true },
-  { name: 'Notifications', page: 'notifications', icon: Bell },
-  { name: 'Post', page: 'create', icon: Plus },
-  { name: 'Spotlight', page: 'spotlight', icon: Sparkles },
-  { name: 'Insights', page: 'insights', icon: BarChart3 },
-  { name: 'Profile', page: 'profile', icon: User },
-  { name: 'Settings', page: 'settings', icon: Gear },
+const NAV_GROUPS = [
+  { label: 'MAIN', items: [
+    { name: 'Home', page: 'home', icon: Home },
+    { name: 'Chat', page: 'chat', icon: MessageCircle, hasPreview: true },
+    { name: 'Notifications', page: 'notifications', icon: Bell },
+  ] },
+  { label: 'CREATE & DISCOVER', items: [
+    { name: 'Post', page: 'create', icon: Plus },
+    { name: 'Spotlight', page: 'spotlight', icon: Sparkles },
+  ] },
+  { label: 'CREATOR TOOLS', items: [
+    { name: 'Insights', page: 'insights', icon: BarChart3 },
+  ] },
+  { label: 'YOUR ACCOUNT', items: [
+    { name: 'Profile', page: 'profile', icon: User },
+    { name: 'Settings', page: 'settings', icon: Gear },
+  ] },
 ]
 
 export function Platform({ session }: { session: Session }) {
@@ -113,12 +121,17 @@ export function Platform({ session }: { session: Session }) {
       <Onboarding me={me} />
       <aside className="sidebar">
         <nav>
-          {NAV.map(({ name, page, icon: Icon, hasPreview }) => (
-            <div key={page} className={`nav-${page} ${hasPreview ? 'sidebar-chat-wrap' : ''}`}>
-              <button className={base.page === page ? 'active' : ''} title={t(name)} aria-current={base.page === page ? 'page' : undefined} onClick={() => go(page)}>
-                {badges[page] ? <i className="nav-icon"><Icon size={23} />{badges[page].count > 0 && <b className="nav-badge" aria-label={`${badges[page].count} unread ${badges[page].what}`}>{badges[page].count > 99 ? '99+' : badges[page].count}</b>}</i> : <Icon size={23} />}<span>{t(name)}</span>
-              </button>
-            </div>
+          {NAV_GROUPS.map((group) => (
+            <section className="sidebar-nav-group" key={group.label} aria-label={group.label}>
+              <h2 className="sidebar-group-label">{group.label}</h2>
+              {group.items.map(({ name, page, icon: Icon, hasPreview }) => (
+                <div key={page} className={`nav-${page} ${hasPreview ? 'sidebar-chat-wrap' : ''}`}>
+                  <button className={base.page === page ? 'active' : ''} title={t(name)} aria-current={base.page === page ? 'page' : undefined} onClick={() => go(page)}>
+                    {badges[page] ? <i className="nav-icon"><Icon size={23} />{badges[page].count > 0 && <b className="nav-badge" aria-label={`${badges[page].count} unread ${badges[page].what}`}>{badges[page].count > 99 ? '99+' : badges[page].count}</b>}</i> : <Icon size={23} />}<span>{t(name)}</span>
+                  </button>
+                </div>
+              ))}
+            </section>
           ))}
           {adminAccess && <div className="nav-admin"><button className={base.page === 'admin' ? 'active' : ''} onClick={() => go('admin')}><ShieldCheck size={23}/><span>Admin Panel</span></button></div>}
         </nav>
