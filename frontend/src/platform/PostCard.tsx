@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { EmojiField } from '../emoji/EmojiField'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Bookmark, ExternalLink, Heart, MessageCircle, MoreHorizontal, Play, Share2 } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { PremiumBadge } from './PremiumBadge'
@@ -15,15 +15,49 @@ import { FollowButton } from './ui'
 /** Like Instagram: the frame follows the media's shape, between 4:5 portrait and 1.91:1 landscape. */
 const frameRatio = (width: number, height: number) => width > 0 && height > 0 ? width / height : 1
 
-export function PostMedia({ post, inModal }: { post: Post; inModal?: boolean }) {
+async function likeFromMedia(post: Post, me?: string) {
+  if (!me || post.likes?.some((row) => row.user_id === me)) return
+  const { error } = await supabase.from('likes').insert({ post_id: post.id, user_id: me })
+  if (error && error.code !== '23505') return
+  notifyChange()
+}
+
+export function PostMedia({ post, inModal, me }: { post: Post; inModal?: boolean; me?: string }) {
+  const openTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null)
+  const lastTouch = useRef(0)
+  const suppressClick = useRef(false)
+  const like = () => { void likeFromMedia(post, me) }
+  const mediaClick = (event: React.MouseEvent) => {
+    if (suppressClick.current) { suppressClick.current = false; return }
+    if (event.detail >= 2) {
+      if (openTimer.current) window.clearTimeout(openTimer.current)
+      event.preventDefault(); event.stopPropagation(); like(); return
+    }
+    if (inModal) return
+    if (openTimer.current) window.clearTimeout(openTimer.current)
+    openTimer.current = window.setTimeout(() => openPost(post.id), 240)
+  }
+  const mediaTouchEnd = (event: React.TouchEvent) => {
+    if (!me) return
+    const now = Date.now()
+    if (now - lastTouch.current < 320) {
+      if (openTimer.current) window.clearTimeout(openTimer.current)
+      suppressClick.current = true
+      event.preventDefault(); event.stopPropagation(); like()
+    }
+    lastTouch.current = now
+  }
+  useEffect(() => () => { if (openTimer.current) window.clearTimeout(openTimer.current) }, [])
   const media = mediaOf(post)
   const [ratio, setRatio] = useState(media.kind === 'embed' ? 16 / 9 : media.kind === 'video' ? 4 / 5 : 1)
   const [playing, setPlaying] = useState(false)
   if (media.kind === 'none') return null
   const images = imagesOf(post)
   if (images.length > 1) {
-    return <Carousel key={post.id} id={post.id} images={images} alt={post.caption} keyboard={inModal}
-      onOpen={inModal ? undefined : () => openPost(post.id)} />
+    return <div className="post-media-gesture" onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); like() }} onTouchEnd={mediaTouchEnd}>
+      <Carousel key={post.id} id={post.id} images={images} alt={post.caption} keyboard={inModal}
+        onOpen={inModal ? undefined : () => openPost(post.id)} />
+    </div>
   }
   if (media.kind === 'link') {
     return (
@@ -46,9 +80,9 @@ export function PostMedia({ post, inModal }: { post: Post; inModal?: boolean }) 
     },
   }
   return (
-    <div className="media-frame" style={{ aspectRatio: ratio }}>
+    <div className="media-frame" style={{ aspectRatio: ratio }} onClick={mediaClick} onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); like() }} onTouchEnd={mediaTouchEnd}>
       {media.kind === 'image' ? (
-        <img src={media.src} alt={post.caption} loading="lazy" onClick={inModal ? undefined : () => openPost(post.id)}
+        <img src={media.src} alt={post.caption} loading="lazy"
           onLoad={(event) => setRatio(frameRatio(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight))} />
       ) : media.kind === 'video' ? (
         inModal
@@ -167,10 +201,10 @@ export function PostActions({ post, me, onComment }: { post: Post; me: string; o
     <>
       <div className="post-actions">
         <button className={liked ? 'liked' : ''} aria-label="Like" aria-pressed={liked} onClick={() => toggle('likes', liked, setLiked)}>
-          <Heart size={28} fill={liked ? 'currentColor' : 'none'} />
+          <Heart size={22} fill={liked ? 'currentColor' : 'none'} />
         </button>
-        <button className="comment-button" aria-label="Comment" onClick={onComment}><MessageCircle size={28} /></button>
-        <button aria-label="Share" onClick={share}><Share2 size={23} /></button>
+        <button className="comment-button" aria-label="Comment" onClick={onComment}><MessageCircle size={21} /></button>
+        <button aria-label="Share" onClick={share}><Share2 size={20} /></button>
         <button className={`save ${saved ? 'saved' : ''}`} aria-label="Save" aria-pressed={saved} onClick={() => toggle('saved_posts', saved, setSaved)}>
           <Bookmark size={24} fill={saved ? 'currentColor' : 'none'} />
         </button>
@@ -188,7 +222,7 @@ export function PostCard({ post, me }: { post: Post; me: string }) {
     <article className={"post-card wallpaper-surface wp-" + (post.wallpaper_id || "black")}>
       <PostHeader post={post} me={me} />
       <div className="post-media-audio-stage">
-        <PostMedia post={post} />
+        <PostMedia post={post} me={me} />
         <PostAudioBadge post={post} />
       </div>
       <PostActions post={post} me={me} onComment={() => openPost(post.id)} />
