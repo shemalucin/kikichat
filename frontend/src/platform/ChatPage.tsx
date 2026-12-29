@@ -414,7 +414,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   return (
     <div className={`page chat-page kchat ${peer ? 'open' : ''}`}>
       <aside>
-        <h1>Messages</h1>
+        <div className="kc-title-row"><h1>Messages</h1><button className="kc-groups-link" onClick={() => { window.location.hash = '#/groups' }}>👥 Groups <span>→</span></button></div>
         {safetyWarning && accountStatus && <div className="kc-safety-warning" role="status"><strong>Community reminder</strong><span>{accountStatus.warning_count === 1 ? 'Please keep KikiChat safe and respectful. Repeated violations may lead to account restrictions.' : 'Your account has received a second warning. One more confirmed violation may result in suspension.'}</span><button onClick={() => setSafetyWarning(false)} aria-label="Dismiss warning">×</button></div>}
         <label className="kc-search"><Search size={16} /><EmojiField grow><input aria-label="Search chats" placeholder="Search people" value={query} onChange={(e) => setQuery(e.target.value)} /></EmojiField></label>
         {live.length > 0 && <div className="kc-strip" aria-label="Online now">{live.map((r) => <button key={r.person.id} onClick={() => setPeer(r.person.id)}>{face(r.person)}<small>{r.person.username}</small></button>)}</div>}
