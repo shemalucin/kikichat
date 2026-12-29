@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Crown, Gift, ImagePlus, Info, MessageCircle, Plus, Search, Send, Smile, Sparkles, Users, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { avatarOf, nameOf, searchPeople, type Profile } from './data'
@@ -9,6 +9,7 @@ type Group = { id:string; name:string; description:string; avatar_url:string|nul
 type Member = { group_id:string; user_id:string; role:string; profiles:Profile }
 type Message = { id:string; group_id:string; sender_id:string; content:string; message_type:string; media_path:string|null; gift_key:string|null; created_at:string; profiles:Profile }
 type GiftItem = { gift_key:string; title:string; emoji:string; animation:string }
+type Reaction = {message_id:string;user_id:string;emoji:string}
 const EMOJIS = ['😀','😂','🥹','😍','🥰','😘','😎','🤩','😭','🤣','😅','🙌','👏','🙏','🔥','❤️','💖','💯','✨','🎉','💀','🤝','👍','👀','🥳','😇','🤗','💪','🌹','🫶']
 const GIFS = [
  {label:'Celebrate',url:'https://media.giphy.com/media/g9582DNuQppxC/giphy.gif'},
@@ -32,6 +33,7 @@ export function GroupChatPage({me}:{me:string}) {
  const [selected,setSelected]=useState('')
  const [members,setMembers]=useState<Member[]>([])
  const [messages,setMessages]=useState<Message[]>([])
+ const [reactions,setReactions]=useState<Reaction[]>([])
  const [giftItems,setGiftItems]=useState<GiftItem[]>(gifts)
  const [signed,setSigned]=useState<Record<string,string>>({})
  const [composer,setComposer]=useState('')
@@ -60,11 +62,11 @@ export function GroupChatPage({me}:{me:string}) {
  },[me,selected,toast])
  const loadThread=useCallback(async(id:string)=>{
   if(!id)return
-  const [m,ms]=await Promise.all([
+  const [m,ms,rs]=await Promise.all([
    supabase.from('chat_group_members').select('group_id,user_id,role').eq('group_id',id).order('joined_at'),
    supabase.from('chat_group_messages').select('*').eq('group_id',id).is('deleted_at',null).order('created_at',{ascending:true}).limit(120)
   ])
-  if(m.error||ms.error){toast('error','Could not load this group conversation.');return}
+  if(m.error||ms.error||rs.error){toast('error','Could not load this group conversation.');return}
   const memberRows=(m.data??[]) as {group_id:string;user_id:string;role:string}[]
   const rows=(ms.data??[]) as unknown as Message[]
   const userIds=[...new Set([...memberRows.map(x=>x.user_id),...rows.map(x=>x.sender_id)])]
@@ -116,6 +118,11 @@ export function GroupChatPage({me}:{me:string}) {
   const {error}=await supabase.from('chat_group_messages').insert({group_id:selected,sender_id:me,content:type==='gift'?(gift?.title??'Sent a gift'):value.trim(),message_type:type,media_path:null,gift_key:gift?.gift_key??null})
   setBusy(false)
   if(error){setComposer(value);toast('error','Message could not be sent.')}
+ }
+ const toggleReaction=async(messageId:string,emoji='❤️')=>{
+  const existing=reactions.find(r=>r.message_id===messageId&&r.user_id===me&&r.emoji===emoji)
+  if(existing){setReactions(all=>all.filter(r=>!(r.message_id===messageId&&r.user_id===me&&r.emoji===emoji)));const {error}=await supabase.from('chat_group_message_reactions').delete().match({message_id:messageId,user_id:me,emoji});if(error)void loadThread(selected)}
+  else{setReactions(all=>[...all,{message_id:messageId,user_id:me,emoji}]);const {error}=await supabase.from('chat_group_message_reactions').insert({message_id:messageId,group_id:selected,user_id:me,emoji});if(error)void loadThread(selected)}
  }
  const upload=async(file:File)=>{
   if(!selected)return
@@ -177,7 +184,7 @@ export function GroupChatPage({me}:{me:string}) {
         :m.message_type==='gif'?<img className="gc-gif" src={m.content} alt="GIF" loading="lazy"/>
         :m.media_path?<div className="gc-media-msg">{m.message_type==='video'?<video src={signed[m.media_path]} controls playsInline/>:<img src={signed[m.media_path]} alt={m.content} loading="lazy"/>}</div>
         :<p className="gc-bubble">{m.content}</p>}
-       <time>{new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</time>
+       <time>{new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</time><div className="gc-message-reactions"><button onClick={()=>void toggleReaction(m.id)} aria-label="React with heart">❤️ {reactions.filter(r=>r.message_id===m.id&&r.emoji==='❤️').length||''}</button></div>
       </div>
      </article>
     })}
