@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Bookmark, ChevronDown, ChevronUp, Heart, MessageCircle, Play, Share2, Volume2, VolumeX, X } from 'lucide-react'
+import { Bookmark, ChevronDown, ChevronUp, Heart, MessageCircle, Play, Send, Volume2, VolumeX, X } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { suspendAutoplay } from './AutoplayVideo'
@@ -141,10 +141,10 @@ function Slide({ post, me, active, near, ahead, muted, setMuted, next, chat, com
         <div className="rv-side">
           <a href={href('u', post.profiles.username)} aria-label="Creator profile"><img src={avatarOf(post.profiles)} alt="" /></a>
           <FollowButton me={me} userId={post.user_id} />
-          <button aria-label="Like" aria-pressed={liked} onClick={() => void like()}><Heart size={30} fill={liked ? 'currentColor' : 'none'} />{post.likes.length}</button>
-          <button aria-label="Comments" onClick={comment}><MessageCircle size={30} />{post.comments.length + post.replies.length}</button>
-          <button aria-label="Share" onClick={() => void share()}><Share2 size={28} />Share</button>
-          <button aria-label={saved ? "Unsave" : "Save"} aria-pressed={saved} onClick={() => void save()}><Bookmark size={26} fill={saved ? "currentColor" : "none"} />{saved ? "Saved" : "Save"}</button>
+          <button className={`rv-action rv-like ${liked ? 'is-active' : ''}`} aria-label={liked ? 'Unlike' : 'Like'} aria-pressed={liked} onClick={() => void like()}><Heart size={27} strokeWidth={1.9} fill={liked ? 'currentColor' : 'none'} /><span>{post.likes.length}</span></button>
+          <button className="rv-action rv-comment" aria-label="Comments" onClick={comment}><MessageCircle size={27} strokeWidth={1.9} /><span>{post.comments.length + post.replies.length}</span></button>
+          <button className="rv-action rv-share" aria-label="Share" onClick={() => void share()}><Send size={26} strokeWidth={1.9} /><span>Share</span></button>
+          <button className={`rv-action rv-save ${saved ? 'is-active' : ''}`} aria-label={saved ? 'Remove saved post' : 'Save post'} aria-pressed={saved} onClick={() => void save()}><Bookmark size={26} strokeWidth={1.9} fill={saved ? 'currentColor' : 'none'} /><span>{saved ? 'Saved' : 'Save'}</span></button>
         </div>
         <div className="rv-info"><a href={href('u', post.profiles.username)}>@{post.profiles.username}</a><p>{post.caption}</p></div>
       </div>
