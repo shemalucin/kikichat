@@ -186,10 +186,11 @@ helpRouter.post('/assistant', assistantLimiter, async (req, res) => {
       if (!config) return []
       return [{ key, ...config, required: config.required || field.required === true }]
     })
-    const fieldMap = new Map(fields.map((field: IntakeField) => [field.key, field]))
+    const fieldsByKey: Record<string, IntakeField> = {}
+    for (const field of fields as IntakeField[]) fieldsByKey[field.key] = field
     const requiredKeys = Object.entries(catalogue).filter(([, config]) => config.required).map(([key]) => key)
-    const selectedKeys = [...new Set([...requiredKeys, ...fields.map((field: Field) => field.key)])].slice(0, 6)
-    const selected = selectedKeys.map((fieldKey) => fieldMap.get(fieldKey) || { key: fieldKey, ...catalogue[fieldKey] })
+    const selectedKeys = [...new Set([...requiredKeys, ...fields.map((field: IntakeField) => field.key)])].slice(0, 6)
+    const selected = selectedKeys.map((fieldKey) => fieldsByKey[fieldKey] || { key: fieldKey, ...catalogue[fieldKey] })
     return res.set('Cache-Control', 'no-store').json({ stage: 'details', category, message, fields: selected })
   } catch (error) {
     console.error('Help Center Gemini intake failed:', error)
