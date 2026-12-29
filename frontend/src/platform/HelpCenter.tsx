@@ -1,71 +1,117 @@
 import { useState } from 'react'
 import { API_URL } from '../config'
 import { supabase } from '../lib/supabase'
-import { ArrowLeft, ArrowRight, Bot, ShieldAlert, LifeBuoy } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bot, ShieldAlert, LifeBuoy, LockKeyhole, KeyRound, AtSign, ContactRound, Users, Search, X } from 'lucide-react'
+import { AICompanion } from './AICompanion'
 import './help-center.css'
 
-const categories=[
- ['personal_issue','Specific Personal Issue','Account or app bug'],
- ['help_someone_else','Help Someone Else','Support a friend or family member'],
- ['report_account','Report Another Account','Spam, impersonation or abuse'],
- ['hacked_account','My Account Was Hacked','Urgent account security and recovery'],
- ['forgot_password','Forgot Password','Password reset and OTP help'],
- ['change_username','Change Username','Availability and username rules'],
- ['change_contacts','Change Contacts','Verified email and phone changes'],
+const categories = [
+  { id: 'personal_issue', title: 'Specific Personal Issue', description: 'Account or app bug', icon: LifeBuoy, prompt: 'I need help with a specific personal issue on KikiChat, such as an account problem or app bug. Please ask me one question at a time, help diagnose the issue, and guide me through safe troubleshooting before recommending escalation.' },
+  { id: 'help_someone_else', title: 'Help Someone Else', description: 'Support a friend or family member', icon: Users, prompt: 'I want to help a friend or family member with a KikiChat issue. Guide me through what I can safely do on their behalf, ask only for non-sensitive details, and explain when they need to take action themselves.' },
+  { id: 'report_account', title: 'Report Another Account', description: 'Spam, impersonation or abuse', icon: ShieldAlert },
+  { id: 'hacked_account', title: 'My Account Was Hacked', description: 'Urgent account security and recovery', icon: LockKeyhole, prompt: 'I think my KikiChat account was hacked. Treat this as urgent. Help me secure my email and account, check for suspicious access, recover access safely, and explain the next steps. Never ask me for a password, OTP, or recovery code.' },
+  { id: 'forgot_password', title: 'Forgot Password', description: 'Password reset and OTP help', icon: KeyRound, prompt: 'I forgot my KikiChat password or need help with the password reset and email OTP process. Walk me through the official recovery steps and troubleshoot common OTP delivery problems. Never ask me to share an OTP or password.' },
+  { id: 'change_username', title: 'Change Username', description: 'Availability and username rules', icon: AtSign, prompt: 'I want to change my KikiChat username. Explain username rules, how to check availability, and the safe steps to update it. Ask what username I have in mind if needed.' },
+  { id: 'change_contacts', title: 'Change Contacts', description: 'Verified email and phone changes', icon: ContactRound, prompt: 'I need to change the email address or phone number connected to my KikiChat account. Explain the verified change process, how ownership is confirmed, and what to do if I no longer have access to my old contact method.' },
 ] as const
-type Category=(typeof categories)[number][0]
-export function HelpCenter({onBack}:{onBack:()=>void}) {
- const [category,setCategory]=useState<Category|null>(null)
- const [questionSearch,setQuestionSearch]=useState('')
- const [subject,setSubject]=useState('')
- const [message,setMessage]=useState('')
- const [contactEmail,setContactEmail]=useState('')
- const [targetUsername,setTargetUsername]=useState('')
- const [accountEmail,setAccountEmail]=useState('')
- const [originalPhone,setOriginalPhone]=useState('')
- const [lastKnownLogin,setLastKnownLogin]=useState('')
- const [suspiciousChanges,setSuspiciousChanges]=useState('')
- const [desiredUsername,setDesiredUsername]=useState('')
- const [newEmail,setNewEmail]=useState('')
- const [newPhone,setNewPhone]=useState('')
- const [evidence,setEvidence]=useState('')
- const [busy,setBusy]=useState(false)
- const [result,setResult]=useState<{id:string;reply:string;queued:boolean}|null>(null)
- const [error,setError]=useState('')
- const selected=categories.find(c=>c[0]===category)
- const visibleCategories=categories.filter(([,label,desc])=>(label+' '+desc).toLowerCase().includes(questionSearch.toLowerCase().trim()))
- const submit=async(e:React.FormEvent)=>{
-  e.preventDefault();if(!category)return
-  setBusy(true);setError('')
-  try{
-   const {data:{session}}=await supabase.auth.getSession()
-   if(category==='forgot_password') {
-    const reset=await fetch(`${API_URL}/api/auth/forgot-password`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:contactEmail})})
-    if(!reset.ok)throw new Error('Could not start password recovery. Please try again shortly.')
-   }
-   const response=await fetch(`${API_URL}/api/help/tickets`,{method:'POST',headers:{'Content-Type':'application/json',...(session?{Authorization:`Bearer ${session.access_token}`}:{})},body:JSON.stringify({category,subject,message,contactEmail,targetUsername,accountEmail,originalPhone,lastKnownLogin,suspiciousChanges,desiredUsername,newEmail,newPhone,evidence:evidence.split(/\s+/).filter(Boolean)})})
-   const body=await response.json().catch(()=>null)
-   if(!response.ok)throw new Error(body?.message||'Support is temporarily unavailable.')
-   setResult({id:body.ticket.id,reply:body.assistantReply,queued:body.actionQueued})
-  }catch(err){setError((err as Error).message)}finally{setBusy(false)}
- }
- return <div className="help-center">
-  <header className="help-header"><button onClick={onBack} aria-label="Back"><ArrowLeft/></button><div><small>KIKICHAT SUPPORT</small><h1>Help Center</h1></div><LifeBuoy size={25}/></header>
-  {!category?<><div className="help-intro"><span><Bot size={22}/></span><div><h2>How can we help?</h2><p>Search common questions or choose a topic. KikiChat AI Support will help you find the right next step.</p></div></div><label className="help-search"><span>Search help topics</span><input value={questionSearch} onChange={e=>setQuestionSearch(e.target.value)} placeholder="Try password, hacked account or username…" aria-label="Search help topics" /></label><div className="help-section-heading"><h3>Browse support topics</h3><span>{visibleCategories.length} topics</span></div><div className="help-category-list">{visibleCategories.map(([id,label,desc])=><button key={id} onClick={()=>setCategory(id)} className={id==='hacked_account'?'urgent':''}><span className="help-category-icon">{id==='hacked_account'?<ShieldAlert/>:<LifeBuoy/>}</span><span><b>{label}</b><small>{desc}</small></span><ArrowRight size={18}/></button>)}{visibleCategories.length===0&&<p className="help-empty">No matching topic found. Try another keyword or choose Personal Issue to contact support.</p>}</div></>
-  :result?<section className="help-result"><span className="help-success"><Bot size={25}/></span><h2>Your support case is submitted</h2><p>Reference: <b>{result.id}</b></p><div className="help-ai-reply">{result.reply}</div>{result.queued&&<p className="help-queued">A high-priority recommendation has been sent to the Admin AI Requests queue. No account action will happen until an administrator approves it.</p>}<button onClick={()=>{setResult(null);setCategory(null);setSubject('');setMessage('')}}>Start another request</button></section>
-  :<form className="help-form" onSubmit={submit}><button type="button" className="help-back" onClick={()=>setCategory(null)}><ArrowLeft size={16}/> All categories</button><h2>{selected?.[1]}</h2><p>{selected?.[2]}</p>
-   <label>Subject<input required minLength={3} maxLength={160} value={subject} onChange={e=>setSubject(e.target.value)} placeholder="Briefly describe the issue"/></label>
-   {category==='report_account'&&<label>Reported username<input required value={targetUsername} onChange={e=>setTargetUsername(e.target.value.replace(/^@/,''))} placeholder="@username"/></label>}
-   {category==='help_someone_else'&&<label>Person’s username (if known)<input value={targetUsername} onChange={e=>setTargetUsername(e.target.value.replace(/^@/,''))} placeholder="@username"/></label>}
-   {category==='change_username'&&<><label>Current account email<input type="email" value={accountEmail} onChange={e=>setAccountEmail(e.target.value)} required/></label><label>Desired username<input required value={desiredUsername} onChange={e=>setDesiredUsername(e.target.value.replace(/^@/,''))} placeholder="new_username"/></label></>}
-   {category==='change_contacts'&&<><label>New email address<input type="email" value={newEmail} onChange={e=>setNewEmail(e.target.value)} /></label><label>New phone number<input value={newPhone} onChange={e=>setNewPhone(e.target.value)} /></label><small className="help-safety">At least one new contact method is required. Verification is always required.</small></>}
-   {category==='hacked_account'&&<><label>Original account email<input type="email" required value={accountEmail} onChange={e=>setAccountEmail(e.target.value)} /></label><label>Original phone (if available)<input value={originalPhone} onChange={e=>setOriginalPhone(e.target.value)} /></label><label>Last known successful login<input value={lastKnownLogin} onChange={e=>setLastKnownLogin(e.target.value)} placeholder="Approximate date, device or location"/></label><label>What changed or looks suspicious?<textarea required minLength={10} value={suspiciousChanges} onChange={e=>setSuspiciousChanges(e.target.value)} /></label></>}
-   {(category==='forgot_password'||category==='personal_issue'||category==='help_someone_else'||category==='report_account'||category==='hacked_account')&&<label>{category==='forgot_password'?'Account email':'Contact email'}<input type="email" required={category==='forgot_password'||category==='hacked_account'} value={contactEmail} onChange={e=>setContactEmail(e.target.value)} placeholder="name@example.com"/></label>}
-   <label>Describe what happened<textarea required minLength={10} maxLength={8000} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Include the steps, dates and details. Never include passwords or one-time codes."/></label>
-   {category==='report_account'&&<label>Evidence links (one URL per line)<textarea value={evidence} onChange={e=>setEvidence(e.target.value)} placeholder="https://..."/></label>}
-   {category==='change_contacts'&&!newEmail.trim()&&!newPhone.trim()&&<p className="help-error">Enter a new email or phone number to continue.</p>}
-   {error&&<p className="help-error" role="alert">{error}</p>}<button className="help-submit" disabled={busy||(category==='change_contacts'&&!newEmail.trim()&&!newPhone.trim())}>{busy?'Submitting securely…':'Send to AI Support'} <ArrowRight size={17}/></button>
-   <small className="help-safety">KikiChat support will never ask for your password, OTP or recovery codes.</small>
-  </form>}
- </div>
+
+type CategoryId = typeof categories[number]['id']
+type TicketResult = { id: string; reply: string; queued: boolean }
+
+export function HelpCenter({ onBack }: { onBack: () => void }) {
+  const [search, setSearch] = useState('')
+  const [activePrompt, setActivePrompt] = useState<string | null>(null)
+  const [reportOpen, setReportOpen] = useState(false)
+  const [subject, setSubject] = useState('')
+  const [message, setMessage] = useState('')
+  const [contactEmail, setContactEmail] = useState('')
+  const [targetUsername, setTargetUsername] = useState('')
+  const [evidence, setEvidence] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<TicketResult | null>(null)
+  const [error, setError] = useState('')
+
+  const visible = categories.filter((item) => (item.title + ' ' + item.description).toLowerCase().includes(search.trim().toLowerCase()))
+
+  const choose = (id: CategoryId) => {
+    const item = categories.find((category) => category.id === id)
+    if (!item) return
+    if (id === 'report_account') {
+      setReportOpen(true)
+      setResult(null)
+      setError('')
+      return
+    }
+    setActivePrompt(item.prompt || null)
+  }
+
+  const submitReport = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const response = await fetch(`${API_URL}/api/help/tickets`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}) },
+        body: JSON.stringify({
+          category: 'report_account',
+          subject,
+          message,
+          contactEmail,
+          targetUsername: targetUsername.replace(/^@/, ''),
+          evidence: evidence.split(/\\s+/).filter(Boolean),
+        }),
+      })
+      const body = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(body?.message || 'The report service is temporarily unavailable. Please try again.')
+      setResult({ id: body.ticket.id, reply: body.assistantReply, queued: body.actionQueued })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not submit your report.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (activePrompt) return <AICompanion initialMessage={activePrompt} onClose={() => setActivePrompt(null)} />
+
+  return (
+    <div className="help-center">
+      <header className="help-header">
+        <button onClick={onBack} aria-label="Back to settings"><ArrowLeft size={20} /></button>
+        <div><small>KIKICHAT SUPPORT</small><h1>Help Center</h1></div>
+        <LifeBuoy className="help-header-mark" size={27} />
+      </header>
+
+      {!reportOpen ? <>
+        <section className="help-intro">
+          <span className="help-intro-icon"><Bot size={24} /></span>
+          <div><span className="help-eyebrow">AI-FIRST SUPPORT</span><h2>How can we help?</h2><p>Choose a topic to start a private conversation with KikiChat AI. Get guided help first, with clear next steps along the way.</p></div>
+        </section>
+        <label className="help-search"><Search size={18} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search support topics…" aria-label="Search support topics" />{search && <button type="button" onClick={() => setSearch('')} aria-label="Clear search"><X size={16} /></button>}</label>
+        <div className="help-section-heading"><h3>Explore support topics</h3><span>{visible.length} TOPICS</span></div>
+        <div className="help-category-list">
+          {visible.map(({ id, title, description, icon: Icon }) => <button key={id} onClick={() => choose(id)} className={id === 'hacked_account' ? 'urgent' : ''}>
+            <span className="help-category-icon"><Icon size={20} /></span><span className="help-category-copy"><b>{title}</b><small>{description}</small></span><ArrowRight className="help-category-arrow" size={18} />
+          </button>)}
+          {!visible.length && <p className="help-empty">No matching topics. Try another search.</p>}
+        </div>
+        <p className="help-privacy"><LockKeyhole size={13} /> Never share your password, OTP or recovery codes with anyone, including support.</p>
+      </> : result ? <section className="help-result">
+        <span className="help-success"><ShieldAlert size={25} /></span><span className="help-eyebrow">REPORT RECEIVED</span><h2>Your report has been submitted</h2><p>Reference <b>{result.id}</b></p><div className="help-ai-reply">{result.reply}</div>{result.queued && <p className="help-queued">Your report has been sent for administrator review. No account action happens without review.</p>}
+        <button onClick={() => { setResult(null); setReportOpen(false); setSubject(''); setMessage(''); setTargetUsername(''); setEvidence('') }}>Back to Help Center</button>
+      </section> : <form className="help-form" onSubmit={submitReport}>
+        <button type="button" className="help-back" onClick={() => { setReportOpen(false); setError('') }}><ArrowLeft size={16} /> All topics</button>
+        <span className="help-eyebrow">SAFETY & COMMUNITY</span><h2>Report another account</h2><p>Tell us about spam, impersonation or abusive behavior. Reports go directly to the reporting workflow.</p>
+        <label>Reported username<input required value={targetUsername} onChange={(event) => setTargetUsername(event.target.value.replace(/^@/, ''))} placeholder="@username" /></label>
+        <label>Contact email <span className="help-optional">Optional</span><input type="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} placeholder="name@example.com" /></label>
+        <label>Report summary<input required minLength={3} maxLength={160} value={subject} onChange={(event) => setSubject(event.target.value)} placeholder="e.g. Impersonating my account" /></label>
+        <label>What happened?<textarea required minLength={10} maxLength={8000} value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Describe the behavior, where you saw it and when it happened. Do not include passwords or private codes." /></label>
+        <label>Evidence links <span className="help-optional">Optional · one URL per line</span><textarea value={evidence} onChange={(event) => setEvidence(event.target.value)} placeholder="https://…" /></label>
+        {error && <p className="help-error" role="alert">{error}</p>}
+        <button className="help-submit" disabled={busy}>{busy ? 'Submitting report…' : 'Submit report'} <ArrowRight size={17} /></button>
+        <small className="help-safety">Please submit truthful, relevant information. Reports are reviewed under KikiChat community rules.</small>
+      </form>}
+    </div>
+  )
 }
