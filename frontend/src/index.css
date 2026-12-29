@@ -1,9 +1,10 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+
 :root { --accent: #f26a0d; }
 :root[data-accent="purple"] { --accent: #8a4cf0; }
 :root[data-accent="blue"] { --accent: #2f7df6; }
 :root[data-accent="pink"] { --accent: #e0468f; }
 :root[data-accent="green"] { --accent: #16a36a; }
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 
 :root {
   font-family: 'Manrope', system-ui, sans-serif;
