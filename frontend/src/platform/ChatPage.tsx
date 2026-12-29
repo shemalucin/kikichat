@@ -28,6 +28,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   const toast = useToast()
   const online = useOnlineIds()
   const [rows, setRows] = useState<Row[] | null>(null)
+  const [myProfile, setMyProfile] = useState<Profile | null>(null)
   const [query, setQuery] = useState('')
   const [peer, setPeer] = useState(open ?? '')
   const [messages, setMessages] = useState<Message[]>([])
@@ -125,6 +126,8 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
     }
     setRows([...map.values()].sort((a, b) => b.at.localeCompare(a.at) || nameOf(a.person).localeCompare(nameOf(b.person))))
   }, [me, toast])
+
+  useEffect(() => { void supabase.from('profiles').select('*').eq('id', me).maybeSingle().then(({data}) => setMyProfile(data as Profile | null)) }, [me])
 
   useEffect(() => {
     void loadList()
@@ -396,7 +399,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   return (
     <div className={`page chat-page kchat ${peer ? 'open' : ''}`}>
       <aside>
-        <div className="kc-inbox-head"><div className="kc-account-wrap"><button className="kc-account-trigger" onClick={() => setAccountMenu(v => !v)} aria-expanded={accountMenu}><strong>Messages</strong><span>⌄</span></button>{accountMenu && <div className="kc-account-menu"><button onClick={() => { setAccountMenu(false); window.location.hash = '#/profile' }}>Your profile</button><button onClick={() => { setAccountMenu(false); window.location.hash = '#/settings' }}>Settings</button></div>}</div><button className="kc-new-message" aria-label="New message" title="New message" onClick={() => { setQuery(''); document.querySelector<HTMLInputElement>('.kc-search input')?.focus() }}><MessageCircle size={20}/><span>+</span></button></div>
+        <div className="kc-inbox-head"><div className="kc-account-wrap"><button className="kc-account-trigger" onClick={() => setAccountMenu(v => !v)} aria-expanded={accountMenu}><img src={avatarOf(myProfile)} alt=""/><strong>{myProfile?.username ? `@${myProfile.username}` : 'Your account'}</strong><span>⌄</span></button>{accountMenu && <div className="kc-account-menu"><button onClick={() => { setAccountMenu(false); window.location.hash = '#/profile' }}>Your profile</button><button onClick={() => { setAccountMenu(false); window.location.hash = '#/settings' }}>Settings</button></div>}</div><button className="kc-new-message" aria-label="New message" title="New message" onClick={() => { setQuery(''); document.querySelector<HTMLInputElement>('.kc-search input')?.focus() }}><MessageCircle size={20}/><span>+</span></button></div>
         <div className="kc-tabs" role="tablist" aria-label="Message folders">{([['primary','Primary'],['general','General'],['requests','Requests']] as const).map(([key,label])=><button key={key} role="tab" aria-selected={activeTab===key} className={activeTab===key?'active':''} onClick={()=>setActiveTab(key)}>{label}{key==='requests' && (rows??[]).filter(r=>!r.followed).length>0 && <i>{(rows??[]).filter(r=>!r.followed).length}</i>}</button>)}</div>
         <label className="kc-search"><Search size={16} /><EmojiField grow><input aria-label="Search chats" placeholder="Search people" value={query} onChange={(e) => setQuery(e.target.value)} /></EmojiField></label>
         <div className="kc-notes-strip" aria-label="Notes and active stories"><button className="kc-note-own" onClick={() => { setActiveTab('primary'); setQuery('') }}><span className="kc-note-avatar">＋</span><small>Your note</small><i>Share a thought</i></button>{live.slice(0,12).map((r) => <button key={r.person.id} onClick={() => setPeer(r.person.id)}>{face(r.person)}<small>{r.person.username}</small><i>Active now</i></button>)}</div>
