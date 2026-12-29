@@ -13,11 +13,7 @@ alter table public.content_drafts add constraint content_drafts_audience_check c
 alter table public.content_drafts drop constraint if exists content_drafts_media_type_check;
 alter table public.content_drafts add constraint content_drafts_media_type_check check(media_type in ('text','image','video','link'));
 alter table public.stories add column if not exists draft_id uuid unique references public.content_drafts(id) on delete set null;
-do $ begin
-  if not exists(select 1 from pg_constraint where conname='content_drafts_published_story_id_fkey') then
-    alter table public.content_drafts add constraint content_drafts_published_story_id_fkey foreign key(published_story_id) references public.stories(id) on delete set null;
-  end if;
-end $;
+
 create index if not exists content_drafts_target_due_idx on public.content_drafts(target_type,scheduled_at) where status in ('scheduled','publishing');
 drop function if exists public.claim_due_content_drafts();
 create function public.claim_due_content_drafts()
