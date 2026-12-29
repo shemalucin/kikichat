@@ -285,8 +285,8 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
           <p className="muted">Accessibility preferences are saved to this account and applied on this device.</p>
         </div>}
         {section === 'Legal & about' && <div className="setting-list">
-          <a className="settings-link-row" href="/terms" target="_blank" rel="noreferrer"><span>{t('Terms of Service')}</span><ChevronRight size={17}/></a>
-          <a className="settings-link-row" href="/privacy" target="_blank" rel="noreferrer"><span>{t('Privacy Policy')}</span><ChevronRight size={17}/></a>
+          <a className="settings-link-row" href="#/terms" target="_blank" rel="noreferrer"><span>{t('Terms of Service')}</span><ChevronRight size={17}/></a>
+          <a className="settings-link-row" href="#/privacy" target="_blank" rel="noreferrer"><span>{t('Privacy Policy')}</span><ChevronRight size={17}/></a>
           <div className="setting-row"><span>KikiChat</span><strong>{t('Community platform')}</strong></div>
         </div>}
         {section === 'Two-factor authentication' && <div className="setting-list">
