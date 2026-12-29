@@ -2,24 +2,33 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js'
 import { admin } from '../lib/supabase.js'
+import { rateLimit } from 'express-rate-limit'
 
 export const aiRouter = Router()
 const bodySchema = z.object({ message: z.string().trim().min(1).max(4000) })
 aiRouter.use(requireAuth)
-
-const captionRequests = new Map<string, number[]>()
+const aiRequestLimiter = rateLimit({
+ windowMs: 60_000, limit: 24,
+ keyGenerator: (req) => (req as AuthedRequest).user.id,
+ standardHeaders: 'draft-8', legacyHeaders: false,
+ message: { message: 'You are using AI very quickly. Please wait a minute and try again.' },
+})
+const captionLimiter = rateLimit({
+ windowMs: 60_000, limit: 8,
+ keyGenerator: (req) => (req as AuthedRequest).user.id,
+ standardHeaders: 'draft-8', legacyHeaders: false,
+ message: { message: 'You have reached the caption suggestion limit. Please wait a minute.' },
+})
+aiRouter.use(aiRequestLimiter)
 const captionSchema = z.object({
  draft: z.string().max(2000).default(''),
  theme: z.string().max(80).default(''),
  mediaContext: z.enum(['none','photo','video','voice']).default('none')
 })
-aiRouter.post('/caption-suggest', async (req, res) => {
+aiRouter.post('/caption-suggest', captionLimiter, async (req, res) => {
  const user = (req as AuthedRequest).user
  const parsed = captionSchema.safeParse(req.body)
  if (!parsed.success) return res.status(400).json({ message: 'Please shorten your caption and try again.' })
- const now = Date.now(), recent = (captionRequests.get(user.id) || []).filter(t => now - t < 60_000)
- if (recent.length >= 8) return res.status(429).json({ message: 'You have reached the caption suggestion limit. Please wait a minute.' })
- recent.push(now); captionRequests.set(user.id, recent)
  const key = process.env.GEMINI_API_KEY?.trim()
  if (!key) return res.status(503).json({ message: 'AI suggestions are temporarily unavailable. You can keep writing your caption.' })
  const { draft, theme, mediaContext } = parsed.data
