@@ -61,7 +61,7 @@ export function GroupChatPage({me}:{me:string}) {
   if(!id)return
   const [m,ms]=await Promise.all([
    supabase.from('chat_group_members').select('group_id,user_id,role,profiles(*)').eq('group_id',id).order('joined_at'),
-   supabase.from('chat_group_messages').select('*,profiles:profiles!chat_group_messages_sender_id_fkey(*)').eq('group_id',id).order('created_at',{ascending:true}).limit(120)
+   supabase.from('chat_group_messages').select('*,profiles:profiles!chat_group_messages_sender_profile_fkey(*)').eq('group_id',id).order('created_at',{ascending:true}).limit(120)
   ])
   if(m.error||ms.error){toast('error','Could not load this group conversation.');return}
   setMembers((m.data??[]) as unknown as Member[])
