@@ -143,9 +143,11 @@ export function ProfileHoverCard({ me, profile, children }: { me: string; profil
     if (!wasFollowing) {
       const [allowed, mutual] = await Promise.all([
         supabase.rpc('can_message', { a: me, b: profile.id }),
-        supabase.rpc('is_mutual', { a: me, b: profile.id }),
+        supabase.from('follows').select('follower_id,following_id')
+          .or(`and(follower_id.eq.${me},following_id.eq.${profile.id}),and(follower_id.eq.${profile.id},following_id.eq.${me})`),
       ])
-      setMessageAllowed(allowed.error ? mutual.data === true : allowed.data === true)
+      const isMutual = Boolean(mutual.data?.some(row => row.follower_id === profile.id && row.following_id === me))
+      setMessageAllowed(allowed.error ? isMutual : allowed.data === true)
     } else {
       setMessageAllowed(false)
     }
