@@ -129,8 +129,8 @@
 .hc-safety-note small{color:#9b9086;font-size:9px;line-height:1.5}
 .hc-conversation{min-width:0;overflow:hidden;display:flex;flex-direction:column;min-height:620px}
 .hc-convo-top{display:flex;align-items:center;gap:10px;min-height:62px;padding:12px 18px;border-bottom:1px solid var(--hc-line);background:rgba(255,255,255,.018)}
-.hc-gemini-avatar,.hc-chat-avatar{display:grid;place-items:center;flex:none;border:1px solid rgba(255,134,44,.35);border-radius:11px;background:rgba(255,128,35,.1);color:#ffb374}
-.hc-gemini-avatar{width:36px;height:36px}
+.hc-support-avatar,.hc-chat-avatar{display:grid;place-items:center;flex:none;border:1px solid rgba(255,134,44,.35);border-radius:11px;background:rgba(255,128,35,.1);color:#ffb374}
+.hc-support-avatar{width:36px;height:36px}
 .hc-convo-top>span:nth-child(2){display:grid;gap:4px}
 .hc-convo-top b{font-size:11px}
 .hc-convo-top small{display:flex;align-items:center;gap:6px;color:#9a9188;font-size:9px}
