@@ -4,6 +4,7 @@ import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { notifyChange } from './data'
 import { WallpaperStrip } from './wallpaperLibrary'
+import { AICaptionSuggest } from './AICaptionSuggest'
 
 export function Composer({ me }: { me: string }) {
   const toast = useToast()
@@ -30,6 +31,7 @@ export function Composer({ me }: { me: string }) {
       <EmojiField><textarea className="field" aria-label="Write a post" placeholder="What's on your mind?" rows={text.includes('\n') || text.length > 60 ? 4 : 1} maxLength={2000}
         value={text} onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) publish() }} /></EmojiField>
+      <AICaptionSuggest draft={text} theme={wallpaper} onInsert={(value) => setText(value.slice(0, 2000))} />
       <WallpaperStrip selected={wallpaper} onSelect={setWallpaper as (id: import("./wallpaperLibrary").WallpaperId) => void} />
       {text && <small className="muted">{text.length}/2000</small>}
       <button type="button" className="primary-button" disabled={(!text.trim() && wallpaper === "black") || busy} onClick={publish}>{busy ? 'Posting…' : 'Post'}</button>
