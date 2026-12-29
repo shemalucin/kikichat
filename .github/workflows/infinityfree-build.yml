@@ -34,6 +34,8 @@ jobs:
         run: |
           mkdir -p htdocs
           cp -a frontend/dist/. htdocs/
+          cp frontend/public/.htaccess htdocs/.htaccess
+          test -f htdocs/.htaccess
           test -f htdocs/index.html
           test -f htdocs/config.js
           cd htdocs
