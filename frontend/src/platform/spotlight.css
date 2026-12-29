@@ -108,3 +108,21 @@
   .sp-card { width:min(100%,520px); justify-self:center; aspect-ratio:9/14; }
   .rv-stage { width:100vw; height:100dvh; }
 }
+
+/* Spotlight viewer interaction icons follow the same lightweight visual language. */
+.rv-side .rv-action{
+  min-width:48px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  padding:7px 6px;border:1px solid transparent;border-radius:14px;background:rgba(0,0,0,.34);
+  color:#fff;opacity:.96;text-shadow:0 1px 4px #000;transition:background .16s ease,color .16s ease,transform .16s ease;
+}
+.rv-side .rv-action svg{display:block;flex:none;stroke-width:1.9}
+.rv-side .rv-action span{font-size:10px;line-height:1.1;font-weight:750;font-variant-numeric:tabular-nums}
+.rv-side .rv-action:hover{background:rgba(255,255,255,.13);transform:translateY(-1px)}
+.rv-side .rv-action:active{transform:scale(.93)}
+.rv-side .rv-action.rv-like.is-active{color:#ff4665}
+.rv-side .rv-action.rv-save.is-active{color:#ffad63}
+.rv-side .rv-action:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:760px){
+ .rv-side .rv-action{min-width:46px;min-height:50px;padding:6px 5px;background:rgba(0,0,0,.42)}
+ .rv-side .rv-action svg{width:25px;height:25px}
+}
