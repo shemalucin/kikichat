@@ -277,3 +277,17 @@
 @media(max-width:760px){
  .chat-page.page{grid-template-columns:100%;grid-template-rows:100%;min-height:calc(100dvh - var(--top,56px))}
 }
+
+
+/* Voice note recording and playback */
+.kc-recording{display:flex;align-items:center;gap:10px;min-height:54px;padding:5px 4px}
+.kchat .kc-recording>button{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:50%;background:#ffffff12}
+.kchat .kc-recording>.kc-send{background:var(--o);color:#fff}
+.kc-record-live{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
+.kc-record-live .kc-rec{flex:none;display:flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums}
+.kc-wave{height:32px;display:flex;align-items:center;justify-content:center;gap:2px;flex:1;min-width:0;overflow:hidden}
+.kc-wave i{display:block;width:3px;min-height:3px;max-height:28px;border-radius:5px;background:var(--o);transition:height .08s linear}
+.kc-record-hint{padding:0 10px 5px 54px;color:#aaa;font-size:11px}
+.kc-voice .kc-speed{width:35px;height:28px;border-radius:8px;background:#ffffff18;font-size:11px;font-weight:700;flex:none}
+.kchat .mine .kc-voice .kc-speed{background:#00000025}
+.kc-voice audio{display:none}
