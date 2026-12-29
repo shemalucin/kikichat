@@ -7,7 +7,7 @@ import { Empty } from './ui'
 import './explore.css'
 
 type Tab = 'posts' | 'people' | 'communities' | 'events'
-type Community = { id:string; name:string; slug:string; description:string; privacy:'public'|'private'; member_count:number; creator:Pick<Profile,'username'|'full_name'|'avatar_url'> }
+type Community = { id:string; creator_id:string; name:string; slug:string; description:string; privacy:'public'|'private'; member_count:number; creator:Pick<Profile,'username'|'full_name'|'avatar_url'> }
 type EventItem = { id:string; title:string; description:string; starts_at:string; ends_at:string|null; location:string; visibility:string; created_by:string; creator:Pick<Profile,'username'|'full_name'|'avatar_url'>; event_rsvps:{count:number}[] }
 type Person = Pick<Profile,'id'|'username'|'full_name'|'avatar_url'|'biography'>
 type PostItem = { id:string; caption:string; media_type:string; media_url:string|null; created_at:string; profiles:Pick<Profile,'username'|'full_name'|'avatar_url'> }
