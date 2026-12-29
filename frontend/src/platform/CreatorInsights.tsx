@@ -9,16 +9,17 @@ type Summary = {
   daily_views:{day:string;views:number;reach:number}[];
   top_posts:{id:string;caption:string;media_type:string;views:number;likes:number;comments:number}[];
 }
+type Growth = {current:Record<string,number>;previous:Record<string,number>}
 type Detail = {post_id:string;caption:string;media_type:string;views:number;likes:number;comments:number;shares:number;saves:number;daily_views:{day:string;views:number}[]}
 const fmt=(n:number)=>new Intl.NumberFormat().format(n||0)
 const dateLabel=(v:string)=>new Date(v+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})
 export function CreatorInsights() {
- const [days,setDays]=useState(30),[summary,setSummary]=useState<Summary|null>(null),[detail,setDetail]=useState<Detail|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState('')
+ const [days,setDays]=useState(30),[summary,setSummary]=useState<Summary|null>(null),[growth,setGrowth]=useState<Growth|null>(null),[detail,setDetail]=useState<Detail|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState('')
  const load=useCallback(async()=>{
   setLoading(true);setError('')
-  const {data,error}=await supabase.rpc('creator_insights_summary',{p_days:days})
-  if(error){setError('Insights are temporarily unavailable. Please try again.');setLoading(false);return}
-  setSummary(data as Summary);setLoading(false)
+  const [summaryResult,growthResult]=await Promise.all([supabase.rpc('creator_insights_summary',{p_days:days}),supabase.rpc('creator_growth_summary',{p_days:days})])
+  if(summaryResult.error){setError('Insights are temporarily unavailable. Please try again.');setLoading(false);return}
+  setSummary(summaryResult.data as Summary);setGrowth(growthResult.error?null:growthResult.data as Growth);setLoading(false)
  },[days])
  useEffect(()=>{void load()},[load])
  const open=async(id:string)=>{
@@ -28,14 +29,15 @@ export function CreatorInsights() {
   setDetail(data as Detail)
  }
  const max=Math.max(1,...(summary?.daily_views||[]).map(d=>d.views))
- const metrics=[['Views',summary?.views||0,Eye],['Audience reach',summary?.reach||0,BarChart3],['Likes',summary?.likes||0,Heart],['Comments',summary?.comments||0,MessageCircle],['Shares',summary?.shares||0,Share2],['Saves',summary?.saves||0,Bookmark]] as const
+ const growthFor=(key:string)=>{const now=growth?.current?.[key]||0,old=growth?.previous?.[key]||0;if(!growth)return '';if(old===0)return now>0?'New activity':'—';const pct=Math.round((now-old)/old*100);return (pct>0?'+':'')+pct+'% vs previous'}
+ const metrics=[['Views',summary?.views||0,Eye,'views'],['Audience reach',summary?.reach||0,BarChart3,'reach'],['Likes',summary?.likes||0,Heart,'likes'],['Comments',summary?.comments||0,MessageCircle,'comments'],['Shares',summary?.shares||0,Share2,'shares'],['Saves',summary?.saves||0,Bookmark,'saves']] as const
  return <section className="page creator-insights">
   <header className="ci-heading"><div><span className="ci-eyebrow">CREATOR STUDIO</span><h1>Creator insights</h1><p>Understand how your posts, videos and Spotlight clips perform.</p></div><button className="ci-refresh" onClick={()=>void load()} aria-label="Refresh insights"><RefreshCw size={17}/></button></header>
   <nav className="ci-period" aria-label="Analytics period">{[7,30].map(v=><button key={v} className={days===v?'active':''} onClick={()=>setDays(v)}>{v} days</button>)}</nav>
   {error&&<p className="ci-error" role="status">{error}</p>}
   {loading?<div className="ci-skeleton"><i/><i/><i/><i/><i/><i/></div>:summary&&<>
    <div className="ci-total"><span>Content published</span><strong>{fmt(summary.total_posts)}</strong></div>
-   <div className="ci-metrics">{metrics.map(([label,value,Icon])=><div className="ci-metric" key={label}><span><Icon size={16}/>{label}</span><strong>{fmt(value)}</strong></div>)}</div>
+   <div className="ci-metrics">{metrics.map(([label,value,Icon,key])=><div className="ci-metric" key={label}><span><Icon size={16}/>{label}</span><div><strong>{fmt(value)}</strong><small className="ci-growth">{growthFor(key)}</small></div></div>)}</div>
    <section className="ci-section"><div className="ci-section-head"><div><h2>Views over time</h2><p>Unique viewers, with a 30-minute repeat-view cooldown per post.</p></div></div>
     {summary.daily_views.length?<div className="ci-chart" role="img" aria-label="Daily views chart">{summary.daily_views.map(d=><div className="ci-bar-col" key={d.day}><strong>{d.views}</strong><i style={{height:Math.max(4,d.views/max*100)+'%'}}/><small>{dateLabel(d.day)}</small></div>)}</div>:<p className="ci-empty">No view activity in this period yet.</p>}
    </section>
