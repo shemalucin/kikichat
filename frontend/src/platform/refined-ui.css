@@ -218,5 +218,7 @@
 }
 :root[data-theme="light"] .platform .sidebar-group-label { color:#8b929b; }
 @media (max-width:760px) {
-  .platform .sidebar { display:none; }
+  .platform .sidebar-nav-group { display:contents; }
+  .platform .sidebar-group-label { display:none; }
+  .platform .sidebar-nav-group + .sidebar-nav-group { padding:0; border:0; }
 }
