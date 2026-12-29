@@ -403,9 +403,10 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   const toEnd = () => list.current?.scrollTo({ top: list.current.scrollHeight, behavior: 'smooth' })
 
   const q = query.trim().toLowerCase().replace(/^@/, '')
+  // Define this before filtering: the Unread filter invokes it while rendering.
+  const unreadOf = (r: Row) => r.person.id === peer ? 0 : r.unread
   const visible = (rows ?? []).filter((r) => (!unreadOnly || unreadOf(r) > 0) && `${r.person.full_name} ${r.person.username}`.toLowerCase().includes(q))
   const live = (rows ?? []).filter((r) => online.has(r.person.id))
-  const unreadOf = (r: Row) => r.person.id === peer ? 0 : r.unread
   const totalUnread = (rows ?? []).reduce((n, r) => n + unreadOf(r), 0)
   const lastActive = (p: Person) => Math.max(p.last_seen_at ? Date.parse(p.last_seen_at) : 0, leftAt.get(p.id) ?? 0)
   const face = (p: Person) => <span className="kc-face"><img src={avatarOf(p)} alt="" />{online.has(p.id) && <i title="Online" />}</span>
