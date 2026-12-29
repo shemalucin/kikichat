@@ -12,7 +12,7 @@ type Summary = {
 type Detail = {post_id:string;caption:string;media_type:string;views:number;likes:number;comments:number;shares:number;saves:number;daily_views:{day:string;views:number}[]}
 const fmt=(n:number)=>new Intl.NumberFormat().format(n||0)
 const dateLabel=(v:string)=>new Date(v+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})
-export function CreatorInsights({me}:{me:string}) {
+export function CreatorInsights() {
  const [days,setDays]=useState(30),[summary,setSummary]=useState<Summary|null>(null),[detail,setDetail]=useState<Detail|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState('')
  const load=useCallback(async()=>{
   setLoading(true);setError('')
