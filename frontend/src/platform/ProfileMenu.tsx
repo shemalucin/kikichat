@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Ban, Link2, MoreHorizontal, Settings } from 'lucide-react'
+import { Ban, Flag, Link2, MoreHorizontal, Settings } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { notifyChange } from './data'
+import { submitContentReport } from '../lib/api'
 import { go, href } from './route'
 
 export function ProfileMenu({ me, userId, username }: { me: string; userId: string; username: string }) {
@@ -29,6 +30,22 @@ export function ProfileMenu({ me, userId, username }: { me: string; userId: stri
       toast('success', 'Profile link copied.')
     } catch { toast('error', 'Could not copy the link.') }
   }
+  const reportAccount = async () => {
+    setOpen(false)
+    const details = window.prompt('Why are you reporting this account? (Optional)')
+    if (details === null) return
+    try {
+      const { data } = await supabase.auth.getSession()
+      if (!data.session?.access_token) throw new Error('Your session has ended. Sign in again.')
+      await submitContentReport(data.session.access_token, {
+        targetType: 'user', targetId: userId, reason: 'other', details: details.trim().slice(0, 1000),
+      })
+      toast('success', 'Account report submitted for review.')
+    } catch (error) {
+      toast('error', error instanceof Error ? error.message : 'Could not report this account.')
+    }
+  }
+
   const toggleBlock = async () => {
     setOpen(false)
     if (!blocked && !window.confirm(`Block @${username}? They won’t be able to see your profile or posts.`)) return
@@ -49,7 +66,10 @@ export function ProfileMenu({ me, userId, username }: { me: string; userId: stri
           <button onClick={copy}><Link2 size={18} /> Copy profile link</button>
           {mine
             ? <button onClick={() => go('settings')}><Settings size={18} /> Settings</button>
-            : <button className="danger" onClick={toggleBlock}><Ban size={18} /> {blocked ? 'Unblock' : 'Block'}</button>}
+            : <>
+              <button onClick={() => void reportAccount()}><Flag size={18} /> Report account</button>
+              <button className="danger" onClick={toggleBlock}><Ban size={18} /> {blocked ? 'Unblock' : 'Block'}</button>
+            </>}
         </div>
       )}
     </div>
