@@ -1,9 +1,12 @@
-import { Component, type ReactNode } from 'react'
+import { Component, type ErrorInfo, type ReactNode } from 'react'
 
 /** Shows a way back instead of a blank screen when something crashes. */
 export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() { return { failed: true } }
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('[KikiChat] Unhandled UI error:', error, info.componentStack)
+  }
   render() {
     if (!this.state.failed) return this.props.children
     return (
