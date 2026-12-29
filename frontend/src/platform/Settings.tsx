@@ -138,8 +138,8 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
   }, [profile])
 
   const field = (name: string, label: string, type = 'text', auto = 'off') => (
-    <label>{label}
-      {type === 'text' && name === 'full_name' ? <EmojiField><input className="field" aria-label={label} autoComplete={auto} value={form[name] ?? ''} onChange={(e) => setForm({ ...form, [name]: e.target.value })} /></EmojiField>
+    <label>{t(label)}
+      {type === 'text' && name === 'full_name' ? <EmojiField><input className="field" aria-label={t(label)} autoComplete={auto} value={form[name] ?? ''} onChange={(e) => setForm({ ...form, [name]: e.target.value })} /></EmojiField>
         : <input className="field" type={type} autoComplete={auto} value={form[name] ?? ''} onChange={(e) => setForm({ ...form, [name]: e.target.value })} />}
     </label>
   )
@@ -245,12 +245,12 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
   })
 
   const choice = (label: string, key: 'text' | 'feed', options: string[]) => (
-    <div className="setting-row"><span>{label}</span>
-      <div className="segmented">{options.map((o) => <button type="button" key={o} aria-pressed={prefs[key] === o} onClick={() => save({ [key]: o })}>{o}</button>)}</div>
+    <div className="setting-row"><span>{t(label)}</span>
+      <div className="segmented">{options.map((o) => <button type="button" key={o} aria-pressed={prefs[key] === o} onClick={() => save({ [key]: o })}>{t(o)}</button>)}</div>
     </div>
   )
   const toggle = (label: string, key: 'motion' | 'autoplay', hint: string) => (
-    <label className="setting-row"><span>{label}<small>{hint}</small></span>
+    <label className="setting-row"><span>{t(label)}<small>{t(hint)}</small></span>
       <input type="checkbox" role="switch" className="switch" checked={prefs[key]} onChange={(e) => save({ [key]: e.target.checked })} />
     </label>
   )
@@ -266,15 +266,15 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
             <Icon size={18} /><span><strong>{t(name)}</strong><small>{t(about)}</small></span><ChevronRight size={16} className="settings-chevron" />
           </button>)}
         </div>)}
-        <button className="settings-logout" onClick={async () => { const { error } = await supabase.auth.signOut({ scope: 'local' }); if (error) toast('error', 'Could not sign out. Try again.'); else toast('success', 'Signed out.') }}>Log out</button>
+        <button className="settings-logout" onClick={async () => { const { error } = await supabase.auth.signOut({ scope: 'local' }); if (error) toast('error', 'Could not sign out. Try again.'); else toast('success', 'Signed out.') }}>{t('Log out')}</button>
       </nav>
       <section className={mobileDetail ? "settings-detail mobile-detail" : "settings-detail"}>
         <button type="button" className="settings-mobile-back" onClick={() => setMobileDetail(false)}>← {t('All settings')}</button>
         <h2>{t(section)}</h2>
-        <p className="muted">{SECTIONS.find((item) => item.name === section)!.about}</p>
+        <p className="muted">{t(SECTIONS.find((item) => item.name === section)!.about)}</p>
         {section === 'Account status' && <div className="setting-list">
-          <div className="setting-row"><span>Account standing<small>Your account's current platform status</small></span><strong>{(profile as (Profile & { account_status?: string }) | null)?.account_status ?? 'Active'}</strong></div>
-          <div className="setting-row"><span>Moderation warnings<small>Warnings currently associated with your account</small></span><strong>{(profile as (Profile & { warning_count?: number }) | null)?.warning_count ?? 0}</strong></div>
+          <div className="setting-row"><span>{t('Account standing')}<small>{t("Your account's current platform status")}</small></span><strong>{(profile as (Profile & { account_status?: string }) | null)?.account_status ?? 'Active'}</strong></div>
+          <div className="setting-row"><span>{t('Moderation warnings')}<small>{t('Warnings currently associated with your account')}</small></span><strong>{(profile as (Profile & { warning_count?: number }) | null)?.warning_count ?? 0}</strong></div>
           <p className="muted">Verification badges are issued by KikiChat after review. Contact support through the Help Center if you believe your status is incorrect.</p>
         </div>}
         {section === 'Interactions' && <div className="setting-list">
@@ -288,10 +288,10 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
           <p className="muted">Accessibility preferences are saved to this account and applied on this device.</p>
         </div>}
         {section === 'Legal & about' && <div className="setting-list">
-          <a className="settings-link-row" href="/terms" target="_blank" rel="noreferrer"><span>Terms of Service</span><ChevronRight size={17}/></a>
-          <a className="settings-link-row" href="/privacy" target="_blank" rel="noreferrer"><span>Privacy Policy</span><ChevronRight size={17}/></a>
-          <div className="setting-row"><span>KikiChat</span><strong>Community platform</strong></div>
-          <button className="secondary-button" type="button" onClick={() => go('help')}>Report a problem / Help Center</button>
+          <a className="settings-link-row" href="/terms" target="_blank" rel="noreferrer"><span>{t('Terms of Service')}</span><ChevronRight size={17}/></a>
+          <a className="settings-link-row" href="/privacy" target="_blank" rel="noreferrer"><span>{t('Privacy Policy')}</span><ChevronRight size={17}/></a>
+          <div className="setting-row"><span>KikiChat</span><strong>{t('Community platform')}</strong></div>
+          <button className="secondary-button" type="button" onClick={() => go('help')}>{t('Report a problem / Help Center')}</button>
         </div>}
         {section === 'Two-factor authentication' && <div className="setting-list">
           <p className="muted">Use an authenticator app to add a second sign-in step. If MFA is not configured for this project, Supabase will report that when you start setup.</p>
@@ -302,27 +302,27 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
           <form onSubmit={saveProfile}>
             <div className="setting-row">
               <img className="settings-avatar" src={avatarOf(profile)} alt="Your avatar" />
-              <label className="secondary-button">Change photo<input type="file" hidden accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => { uploadAvatar(e.target.files?.[0]); e.target.value = '' }} /></label>
+              <label className="secondary-button">{t('Change photo')}<input type="file" hidden accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => { uploadAvatar(e.target.files?.[0]); e.target.value = '' }} /></label>
             </div>
             {field('full_name', 'Full name', 'text', 'name')}
-            <label>Username
+            <label>{t('Username')}
               <input className="field" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={30} value={wanted} aria-invalid={!usernameOk}
                 onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase().replace(/\s/g, '') })} />
               <small className="muted" role="status" style={{ color: status && !usernameOk && status !== 'Checking…' ? '#ff6b81' : undefined }}>{status || '3–30 characters: letters, numbers, periods and underscores.'}</small>
             </label>
-            <label>Bio
+            <label>{t('Bio')}
               <EmojiField><textarea aria-label="Bio" className="field" rows={3} maxLength={160} value={form.biography ?? ''} onChange={(e) => setForm({ ...form, biography: e.target.value })} /></EmojiField>
               <small className="muted">{(form.biography ?? '').length}/160</small>
             </label>
             {field('website', 'Website')}
-            <button className="primary-button" disabled={busy || !profile || !usernameOk}>Save changes</button>
+            <button className="primary-button" disabled={busy || !profile || !usernameOk}>{t('Save changes')}</button>
           </form>
         )}
         {['Personal info', 'Privacy', 'Notifications', 'Blocked accounts', 'Muted & restricted', 'Deactivate or delete'].includes(section) && <AccountSections key={section} section={section} me={me} email={email} />}
         {section === 'Appearance' && (
           <div className="setting-list">
-            <label className="setting-row"><span>Theme<small>Choose how KikiChat looks on this device</small></span><select className="field" value={prefs.theme} onChange={(e)=>save({theme:e.target.value as Prefs['theme']})}><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label>
-            <div className="setting-row"><span>Accent colour</span>
+            <label className="setting-row"><span>{t('Theme')}<small>{t('Choose how KikiChat looks on this device')}</small></span><select className="field" value={prefs.theme} onChange={(e)=>save({theme:e.target.value as Prefs['theme']})}><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label>
+            <div className="setting-row"><span>{t('Accent colour')}</span>
               <div className="swatches">{COLOURS.map((c) => <button type="button" key={c} data-colour={c} aria-label={c} aria-pressed={prefs.accent === c} onClick={() => save({ accent: c })} />)}</div>
             </div>
             {choice('Text size', 'text', ['small', 'normal', 'large'])}
