@@ -9,6 +9,7 @@ import { musicRouter } from './routes/music.js'
 import { aiRouter } from './routes/ai.js'
 import { adminRouter } from './routes/admin.js'
 import { contentRouter } from './routes/content.js'
+import { groupsRouter } from './routes/groups.js'
 
 export const app = express()
 
@@ -72,5 +73,6 @@ app.use('/api/music', musicRouter)
 app.use('/api/ai', aiRouter)
 app.use('/api/admin', adminRouter)
 app.use('/api/content', contentRouter)
+app.use('/api/groups', groupsRouter)
 app.use(notFound)
 app.use(errorHandler)
