@@ -42,7 +42,8 @@ export function HelpCenter({ onBack }: { onBack: () => void }) {
       setError('')
       return
     }
-    setActivePrompt(item.prompt || null)
+    if (!('prompt' in item)) return
+    setActivePrompt(item.prompt)
   }
 
   const submitReport = async (event: React.FormEvent) => {
