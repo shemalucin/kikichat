@@ -1115,7 +1115,7 @@ textarea.field { min-height: 90px; resize: vertical; }
 .platform .composer-editor-shell{min-width:0;padding:12px 13px 9px;border:1px solid var(--stroke);border-radius:14px;background:color-mix(in srgb,var(--panel) 82%,#000 18%);transition:border-color .18s,box-shadow .18s,background .18s}
 .platform .composer-editor-shell:focus-within{border-color:color-mix(in srgb,var(--accent) 72%,var(--stroke));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 11%,transparent)}
 .platform .composer-editor-shell .ep-field{align-items:stretch;min-width:0}
-.platform .composer-editor-shell .composer-input{display:block;width:100%;min-height:88px;padding:5px 42px 8px 3px!important;border:0!important;border-radius:8px;outline:0;background-color:transparent;color:var(--text,#f5f5f7);font:500 15px/1.6 inherit;resize:vertical;box-shadow:none;text-shadow:none}
+.platform .composer-editor-shell .composer-input{display:block;width:100%;min-height:88px;padding:5px 42px 8px 3px!important;border:0!important;border-radius:8px;outline:0;background-color:transparent;color:var(--text,#f5f5f7);font-family:inherit;font-size:15px;font-weight:500;line-height:1.6;resize:vertical;box-shadow:none;text-shadow:none}
 .platform .composer-editor-shell .composer-input:focus{border:0!important;outline:0;box-shadow:none}
 .platform .composer-editor-shell .composer-input::placeholder{color:var(--dim);font-weight:500;text-shadow:none}
 .platform .composer-editor-shell .composer-input.wallpaper-surface{background-color:#17171b;color:#fff;font-weight:650;text-shadow:0 1px 3px #000,0 0 8px #0009;background-blend-mode:multiply}
