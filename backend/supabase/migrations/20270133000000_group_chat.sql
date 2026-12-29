@@ -144,5 +144,3 @@ drop policy if exists "Owners can remove group media" on storage.objects;
 create policy "Owners can remove group media" on storage.objects for delete to authenticated using(bucket_id='group-chat-media' and ((storage.foldername(name))[2]=(select auth.uid())::text or private.is_chat_group_admin(((storage.foldername(name))[1])::uuid)));
 do $$ begin alter publication supabase_realtime add table public.chat_group_messages; exception when duplicate_object then null; end $$;
 
-alter table public.chat_group_members add constraint chat_group_members_profile_fkey foreign key(user_id) references public.profiles(id) on delete cascade;
-alter table public.chat_group_messages add constraint chat_group_messages_sender_profile_fkey foreign key(sender_id) references public.profiles(id) on delete cascade;
