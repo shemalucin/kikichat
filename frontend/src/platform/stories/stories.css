@@ -138,3 +138,75 @@
 .ks .ks-cm input { flex: 1; min-width: 0; background: #1a1a1a; border-radius: 99px; padding: 10px 16px; font-size: 16px; }
 .ks .ks-cm form button { color: #FF6B00; font-weight: 700; }
 .ks .ks-cm form button:disabled { opacity: .4; }
+
+
+/* Kiki Story Studio — refreshed responsive editor */
+.ks-modal:has(.ks-studio) { background: #050505; backdrop-filter: blur(18px); }
+.ks-studio { width: min(1120px, 100%); height: min(900px, 100dvh); border: 1px solid #252525; border-radius: 22px; background: #0b0b0c; box-shadow: 0 28px 100px #000b; }
+.ks-studio > header { min-height: 58px; box-sizing: border-box; padding: 10px 18px; background: #0b0b0c; border-bottom: 1px solid #222; }
+.ks-studio > header strong { display: flex; align-items: center; gap: 9px; font-size: 14px; letter-spacing: .01em; }
+.ks-live-dot { width: 7px; height: 7px; border-radius: 50%; background: #ff6b00; box-shadow: 0 0 12px #ff6b00; }
+.ks .ks-studio > header > button:first-child { background: #171719; border-color: #29292c; }
+.ks .ks-studio > header .ks-primary { min-width: 116px; padding: 10px 16px; border-radius: 999px; color: #160900; font-weight: 750; box-shadow: 0 5px 20px #ff6b0030; }
+.ks-cols { grid-template-columns: minmax(280px, 0.92fr) minmax(0, 1.08fr); overflow: hidden; }
+.ks-stage { align-content: center; justify-items: center; gap: 12px; padding: 22px; background: radial-gradient(ellipse at 50% 35%, #21150e 0, #0b0b0c 65%); }
+.ks-stage .ks-canvas, .ks-stage .ks-drop { width: min(100%, 330px); max-width: 330px; border-radius: 18px; box-shadow: 0 18px 55px #0009; }
+.ks-stage > small { color: #777; letter-spacing: .02em; }
+.ks-stage .ks-drop { min-height: 300px; border: 1px dashed #5b3925; background: linear-gradient(145deg, #19130f, #101011); }
+.ks-drop b { font-size: 15px; }
+.ks-drop span { color: #b9b2ac; }
+.ks-drop small { margin-top: 4px; }
+.ks-panel { gap: 12px; padding: 20px clamp(14px, 2.4vw, 28px); background: #0b0b0c; scrollbar-color: #393939 transparent; }
+.ks-panel h3 { margin: 12px 0 0; color: #f5f2ef; font-size: 12px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+.ks-panel nav { position: sticky; top: -20px; z-index: 4; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 5px; padding: 5px; border: 1px solid #252527; border-radius: 14px; background: #141416; }
+.ks-panel nav button { border: 0; background: transparent; border-radius: 10px; padding: 10px 6px; color: #aaa; font-size: 12px; font-weight: 650; white-space: nowrap; }
+.ks-panel nav button[aria-pressed="true"] { color: #ffad70; background: #382012; box-shadow: inset 0 0 0 1px #8c431a; }
+.ks-chips { gap: 7px; }
+.ks .ks-panel .ks-chips button { padding: 8px 12px; border-radius: 999px; background: #19191b; border-color: #2b2b2e; color: #d8d5d2; font-size: 12px; }
+.ks .ks-panel .ks-chips button[aria-pressed="true"] { color: #ffad70; background: #2b190f; border-color: #9b4a1c; }
+.ks-panel .ks-tools { grid-template-columns: repeat(3, minmax(0,1fr)); grid-auto-rows: 76px; gap: 8px; }
+.ks .ks-panel .ks-tools button { border-radius: 13px; border-color: #29292c; background: #151517; font-size: 12px; }
+.ks-tools svg { width: 18px; height: 18px; }
+.ks-panel input:not([type=range]) { background: #171719; border-color: #29292c; padding: 12px 15px; }
+.ks-panel input:focus { outline: 1px solid #ff6b00; border-color: #ff6b00; }
+.ks-tracks { max-height: 190px; gap: 6px; padding-right: 2px; }
+.ks .ks-panel .ks-tracks button { padding: 11px 13px; border-radius: 12px; border: 1px solid #28282b; background: #151517; }
+.ks-tracks button[aria-pressed="true"] { border-color: #ff6b00; background: #24150e; }
+.ks-tracks button b { font-size: 13px; }
+.ks-tracks button small { margin-top: 3px; font-size: 11px; }
+.ks-record, .ks-edit, .ks-trim { padding: 12px; border: 1px solid #28282b; border-radius: 14px; background: #141416; }
+.ks .ks-panel > button:not(.ks-tools button) { border-radius: 12px; }
+.ks-caption-count { text-align: right; color: #777 !important; margin-top: -7px; }
+.ks-change { padding: 8px 12px; border: 1px solid #513018; border-radius: 999px; background: #21140d; }
+@media (min-width: 761px) {
+  .ks-studio { max-height: 900px; }
+  .ks-stage { position: relative; }
+  .ks-panel { border-left: 1px solid #202023; }
+}
+@media (max-width: 760px) {
+  .ks-modal:has(.ks-studio) { display: block; overflow: hidden; }
+  .ks-studio { width: 100%; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
+  .ks-studio > header { position: sticky; top: 0; z-index: 10; min-height: 56px; padding: max(8px, env(safe-area-inset-top)) 12px 8px; gap: 7px; }
+  .ks-studio > header strong { font-size: 13px; white-space: nowrap; }
+  .ks .ks-studio > header button { padding: 8px 10px; font-size: 12px; }
+  .ks .ks-studio > header .ks-primary { min-width: 98px; }
+  .ks-cols { display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+  .ks-stage { flex: none; padding: 14px 12px 12px; gap: 8px; }
+  .ks-stage .ks-canvas, .ks-stage .ks-drop { width: min(42vw, 190px); min-width: 148px; max-width: 190px; aspect-ratio: 9/14; border-radius: 14px; }
+  .ks-stage .ks-drop { min-height: 0; }
+  .ks-stage .ks-drop svg { width: 26px; height: 26px; }
+  .ks-stage .ks-drop b { font-size: 12px; }
+  .ks-stage .ks-drop span, .ks-stage .ks-drop small { font-size: 10px; }
+  .ks-panel { overflow: visible; padding: 14px 12px calc(28px + env(safe-area-inset-bottom)); gap: 11px; }
+  .ks-panel nav { top: 0; }
+  .ks-panel nav button { padding: 10px 4px; font-size: 11px; }
+  .ks-panel h3 { margin-top: 9px; }
+  .ks-panel .ks-tools { grid-auto-rows: 68px; }
+  .ks-tracks { max-height: 220px; }
+}
+@media (max-width: 380px) {
+  .ks-studio > header { gap: 4px; }
+  .ks-studio > header strong { font-size: 12px; }
+  .ks .ks-studio > header button { padding-inline: 8px; }
+  .ks-stage .ks-canvas, .ks-stage .ks-drop { width: 148px; }
+}
