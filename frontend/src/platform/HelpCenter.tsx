@@ -2,8 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft, ArrowRight, Bot, BookOpen, ShieldAlert, LifeBuoy, LockKeyhole, KeyRound,
   AtSign, ContactRound, Users, Search, X, Send, Sparkles, MessageCircle, ShieldCheck,
-  CheckCircle2, ChevronRight, Zap, FileText, Smartphone, Mail, Headphones, CircleHelp,
-  Clock3, AlertTriangle, RotateCcw,
+  CheckCircle2, ChevronRight, Zap, FileText, Smartphone, Headphones, CircleHelp, Clock3,
 } from 'lucide-react'
 import { API_URL } from '../config'
 import { supabase } from '../lib/supabase'
@@ -48,7 +47,6 @@ export function HelpCenter({ onBack }: { onBack: () => void }) {
   const [result, setResult] = useState<TicketResult | null>(null)
   const [busy, setBusy] = useState<'clarify' | 'details' | 'submit' | null>(null)
   const [error, setError] = useState('')
-  const [flowSearch, setFlowSearch] = useState('')
   const endRef = useRef<HTMLDivElement>(null)
 
   const visible = useMemo(() => categories.filter((item) =>
