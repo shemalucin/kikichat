@@ -23,6 +23,7 @@ export function CreatorInsights() {
   setSummary(summaryResult.data as Summary);setGrowth(growthResult.error?null:growthResult.data as Growth);setLoading(false)
  },[days])
  useEffect(()=>{
+  void load()
   let active=true, timer:ReturnType<typeof window.setTimeout>|undefined
   let channel:ReturnType<typeof supabase.channel>|undefined
   const refresh=()=>{if(timer)window.clearTimeout(timer);timer=window.setTimeout(()=>{if(active)void load(true)},350)}
