@@ -68,6 +68,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
   const [tracks, setTracks] = useState<MusicTrack[]>([])
   const [playing, setPlaying] = useState(false)
   const [audience, setAudience] = useState('followers')
+  const [caption, setCaption] = useState('')
   const [followers, setFollowers] = useState<Profile[]>([])
   const [close, setClose] = useState<string[]>([])
   const [seconds, setSeconds] = useState<number | null>(null)
@@ -164,7 +165,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
         const up = await supabase.storage.from('stories-media').upload(path, await fastStart(file), { contentType: file.type, cacheControl: '31536000' })
         if (up.error) { path = null; throw up.error }
       }
-      const { error } = await supabase.from('stories').insert({ user_id: me, media_type: kind, media_url: path, background_style: style, music_data: music, sticker_data: stickers, audience })
+      const { error } = await supabase.from('stories').insert({ user_id: me, media_type: kind, media_url: path, background_style: style, music_data: music, sticker_data: stickers, audience, caption: caption.trim() })
       if (error) throw error
       onShared()
     } catch {
@@ -179,8 +180,8 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
   return createPortal(
     <div className="ks ks-modal" role="dialog" aria-modal="true" aria-label="Create Kiki Story">
       <div className="ks-studio">
-        <header><button onClick={onClose} disabled={busy}><ChevronLeft size={16} /> Close</button><strong>• Create Kiki Story</strong>
-          <button className="ks-primary" disabled={!ready || busy} onClick={() => void share()}>{busy ? <Loader2 className="ks-spin" size={16} /> : 'Share to Story'}</button></header>
+        <header><button onClick={onClose} disabled={busy}><ChevronLeft size={16} /> Close</button><strong><span className="ks-live-dot" /> Create Story</strong>
+          <button className="ks-primary" disabled={!ready || busy} onClick={() => void share()}>{busy ? <Loader2 className="ks-spin" size={16} /> : 'Share story'}</button></header>
         <div className="ks-cols">
           <div className="ks-stage" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (mode === 'media') accept(e.dataTransfer.files[0]) }}>
             {mode === 'media' && !file ? <label className="ks-drop" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.querySelector('input')?.click() }}>
@@ -227,6 +228,9 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
                 {['bold', 'serif', 'mono'].map((f) => <button key={f} aria-pressed={sticker.font === f} onClick={() => patch(sticker.id, { font: f })}>{f}</button>)}</div>}
               <button onClick={() => { setStickers((all) => all.filter((s) => s.id !== sticker.id)); setPicked('') }}>Delete sticker</button>
             </div>}
+            <h3>Story caption</h3>
+            <EmojiField><input aria-label="Story caption" placeholder="Add a thought to your story…" maxLength={180} value={caption} onChange={(e) => setCaption(e.target.value)} /></EmojiField>
+            <small className="ks-caption-count">{caption.length}/180</small>
             <h3>Audience & Privacy</h3>
             <div className="ks-chips">{[['followers', 'Followers'], ['close_friends', 'Close Friends']].map(([k, l]) => <button key={k} aria-pressed={audience === k} onClick={() => setAudience(k)}>{l}</button>)}</div>
             {audience === 'close_friends' && <div className="ks-tracks">{followers.map((p) => <button key={p.id} aria-pressed={close.includes(p.id)} onClick={() => void friend(p.id)}><b>{nameOf(p)}</b><small>{close.includes(p.id) ? '✓ Close friend' : 'Add'}</small></button>)}</div>}
