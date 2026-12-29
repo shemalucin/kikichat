@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Crown, Gift, ImagePlus, Info, MessageCircle, Plus, Search, Send, Smile, Sparkles, Users, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { avatarOf, nameOf, searchPeople, type Profile } from './data'
+import { nameOf, searchPeople, type Profile } from './data'
 import { useToast } from '../components/toast-context'
 import './group-chat.css'
 
@@ -19,6 +19,14 @@ const GIFS = [
  {label:'Clap',url:'https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif'},
  {label:'Dance',url:'https://media.giphy.com/media/3o6Zt6D9w8g3G8g4qA/giphy.gif'}
 ]
+const GROUP_AVATARS=[
+ {label:'Sunrise',src:'/group-avatars/human-sunrise.svg'},{label:'Ocean',src:'/group-avatars/human-ocean.svg'},
+ {label:'Lilac',src:'/group-avatars/human-lilac.svg'},{label:'Forest',src:'/group-avatars/human-forest.svg'},
+ {label:'Coral',src:'/group-avatars/human-coral.svg'},{label:'Night',src:'/group-avatars/human-night.svg'}
+]
+const isGroupImage=(value?:string|null)=>!!value&&(value.startsWith('http')||value.startsWith('/group-avatars/'))
+const groupPersonAvatar=(person?:Profile|null)=>person?.avatar_url||GROUP_AVATARS[(person?.username?.charCodeAt(0)??0)%GROUP_AVATARS.length].src
+
 const gifts:GiftItem[] = [
  {gift_key:'rose',title:'Rose',emoji:'🌹',animation:'float'},{gift_key:'heart',title:'Love',emoji:'💖',animation:'pulse'},
  {gift_key:'trophy',title:'Trophy',emoji:'🏆',animation:'sparkle'},{gift_key:'crown',title:'Crown',emoji:'👑',animation:'shine'},
@@ -49,7 +57,7 @@ export function GroupChatPage({me}:{me:string}) {
  const [panel,setPanel]=useState<'none'|'emoji'|'gif'|'gift'|'members'>('none')
  const [busy,setBusy]=useState(false)
  const [mobileThread,setMobileThread]=useState(false)
- const [groupAvatar,setGroupAvatar]=useState('🫶')
+ const [groupAvatar,setGroupAvatar]=useState(GROUP_AVATARS[0].src)
  const fileRef=useRef<HTMLInputElement>(null)
  const tail=useRef<HTMLDivElement>(null)
  const group=groups.find(g=>g.id===selected)
@@ -158,11 +166,11 @@ export function GroupChatPage({me}:{me:string}) {
  const giftByKey=(key:string)=>giftItems.find(g=>g.gift_key===key)
  return <div className={'group-chat-page '+(mobileThread?'mobile-thread':'')}>
   <aside className="gc-sidebar">
-   <div className="gc-sidebar-head"><div><span className="gc-eyebrow">KIKICHAT COMMUNITY</span><h1>Group chats</h1></div><button className="gc-icon-btn gc-create" onClick={()=>setCreating(true)} aria-label="Create group"><Plus/></button></div>
+   <div className="gc-sidebar-head"><div><span className="gc-eyebrow">KIKICHAT COMMUNITY</span><h1>Group chats</h1></div><button className="gc-icon-btn gc-create" onClick={()=>setCreating(true)} aria-label="Create a group"><Plus/><span>New group</span></button></div>
    <label className="gc-search"><Search size={17}/><input value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Find a group"/></label>
    <div className="gc-group-list">
     {loading?<p className="gc-muted">Loading your groups…</p>:filtered.length?filtered.map(g=><button key={g.id} className={'gc-group-row '+(selected===g.id?'active':'')} onClick={()=>{setSelected(g.id);setMobileThread(true);setPanel('none')}}>
-     <span className="gc-group-avatar">{g.avatar_url?.startsWith('http')?<img src={g.avatar_url} alt=""/>:g.avatar_url||'👥'}</span><span className="gc-group-copy"><strong>{g.name}</strong><small>{g.description||'Your community conversation'}</small></span><span className="gc-group-arrow">›</span>
+     <span className="gc-group-avatar">{isGroupImage(g.avatar_url)?<img src={g.avatar_url!} alt="Group avatar"/>:g.avatar_url||'👥'}</span><span className="gc-group-copy"><strong>{g.name}</strong><small>{g.description||'Your community conversation'}</small></span><span className="gc-group-arrow">›</span>
     </button>):<div className="gc-empty-list"><Users size={30}/><strong>No groups yet</strong><span>Create a group and invite your people.</span><button onClick={()=>setCreating(true)}>Create your first group</button></div>}
    </div>
    <div className="gc-sidebar-foot"><Sparkles size={16}/> Private conversations. Real people. Your community.</div>
@@ -170,17 +178,17 @@ export function GroupChatPage({me}:{me:string}) {
   <section className="gc-thread-panel">
    {group?<><header className="gc-thread-head">
     <button className="gc-back" onClick={()=>setMobileThread(false)} aria-label="Back to groups"><ArrowLeft/></button>
-    <span className="gc-thread-avatar">{group.avatar_url?.startsWith('http')?<img src={group.avatar_url} alt=""/>:group.avatar_url||'👥'}</span>
+    <span className="gc-thread-avatar">{isGroupImage(group.avatar_url)?<img src={group.avatar_url!} alt="Group avatar"/>:group.avatar_url||'👥'}</span>
     <div className="gc-thread-title"><strong>{group.name}</strong><small>{members.length} members · {members.slice(0,3).map(m=>m.profiles?.username).filter(Boolean).join(', ')}</small></div>
     <button className="gc-icon-btn" onClick={()=>setPanel(panel==='members'?'none':'members')} aria-label="Group members"><Users/></button>
     <button className="gc-icon-btn" onClick={()=>setPanel(panel==='members'?'none':'members')} aria-label="Group information"><Info/></button>
    </header>
    <div className="gc-message-list">
-    <div className="gc-welcome"><span className="gc-welcome-emoji">{group.avatar_url||'👥'}</span><h2>Welcome to {group.name}</h2><p>{group.description||'This is the beginning of your group conversation.'}</p><small>{members.length} members</small></div>
+    <div className="gc-welcome"><span className="gc-welcome-emoji">{isGroupImage(group.avatar_url)?<img src={group.avatar_url!} alt=""/>:group.avatar_url||'👥'}</span><h2>Welcome to {group.name}</h2><p>{group.description||'This is the beginning of your group conversation.'}</p><small>{members.length} members</small></div>
     {messages.map(m=>{
      const mine=m.sender_id===me,author=m.profiles??profileFor(m.sender_id),gift=m.gift_key?giftByKey(m.gift_key):undefined
      return <article key={m.id} className={'gc-message '+(mine?'mine':'')}>
-      {!mine&&<img className="gc-message-avatar" src={avatarOf(author)} alt=""/>}
+      {!mine&&<img className="gc-message-avatar" src={groupPersonAvatar(author)} alt=""/>}
       <div className="gc-message-body">{!mine&&<strong className="gc-author">{nameOf(author)}</strong>}
        {m.message_type==='gift'?<div className={'gc-gift-animation '+(gift?.animation??'pop')}><span>{gift?.emoji??'🎁'}</span><b>{gift?.title??m.content}</b><small>sent a gift</small></div>
         :m.message_type==='gif'?<img className="gc-gif" src={m.content} alt="GIF" loading="lazy"/>
@@ -193,7 +201,7 @@ export function GroupChatPage({me}:{me:string}) {
     <div ref={tail}/>
    </div>
    {panel==='members'&&<div className="gc-members-panel"><div className="gc-panel-head"><strong>Group members · {members.length}</strong><button onClick={()=>setPanel('none')}><X size={18}/></button></div>
-    {members.map(m=><div className="gc-member-row" key={m.user_id}><img src={avatarOf(m.profiles)} alt=""/><span><b>{nameOf(m.profiles)}</b><small>@{m.profiles?.username}</small></span>{m.role!=='member'&&<span className="gc-role"><Crown size={13}/>{m.role}</span>}</div>)}
+    {members.map(m=><div className="gc-member-row" key={m.user_id}><img src={groupPersonAvatar(m.profiles)} alt=""/><span><b>{nameOf(m.profiles)}</b><small>@{m.profiles?.username}</small></span>{m.role!=='member'&&<span className="gc-role"><Crown size={13}/>{m.role}</span>}</div>)}
     <button className="gc-add-member" onClick={()=>{setInvited([]);setInviteOnly(true);setPanel('none');setCreating(true)}}><Plus size={16}/> Invite people</button>
     {group.owner_id!==me&&<button className="gc-leave" onClick={()=>void leave()}>Leave group</button>}</div>}
    <div className="gc-composer-wrap">
@@ -212,12 +220,12 @@ export function GroupChatPage({me}:{me:string}) {
   </section>
   {creating&&<div className="gc-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setCreating(false)}}><section className="gc-create-modal" role="dialog" aria-modal="true" aria-labelledby="gc-create-title">
    <div className="gc-modal-head"><div><span className="gc-eyebrow">BRING YOUR PEOPLE TOGETHER</span><h2 id="gc-create-title">{inviteOnly?'Invite people':'Create a group'}</h2></div><button onClick={()=>setCreating(false)} aria-label="Close"><X/></button></div>
-   {!inviteOnly&&<><label className="gc-avatar-label">Choose a group avatar</label><div className="gc-avatar-options">{['🫶','👥','🚀','🎮','🎨','🎵','⚽','💬','🌍','🔥','🌟','🐼'].map(a=><button className={groupAvatar===a?'chosen':''} key={a} onClick={()=>setGroupAvatar(a)}>{a}</button>)}</div>
+   {!inviteOnly&&<><label className="gc-avatar-label">Choose a group avatar</label><div className="gc-avatar-options">{GROUP_AVATARS.map(a=><button type="button" className={groupAvatar===a.src?'chosen':''} key={a.src} onClick={()=>setGroupAvatar(a.src)} aria-label={a.label} title={a.label}><img src={a.src} alt={a.label}/><span>{a.label}</span></button>)}</div>
    <label className="gc-form-label">Group name<input value={groupName} onChange={e=>setGroupName(e.target.value)} placeholder="e.g. Weekend Crew" maxLength={60}/></label>
    <label className="gc-form-label">Description <small>Optional</small><textarea value={groupDescription} onChange={e=>setGroupDescription(e.target.value)} placeholder="What brings this group together?" maxLength={500}/></label>
    </>}<label className="gc-form-label">Invite members <small>Optional</small><div className="gc-invite-search"><Search size={16}/><input value={inviteQuery} onChange={e=>setInviteQuery(e.target.value)} placeholder="Search people by name or username"/></div></label>
-   {people.length>0&&<div className="gc-people-results">{people.map(p=><button key={p.id} onClick={()=>{setInvited(v=>[...v,p]);setPeople([]);setInviteQuery('')}}><img src={avatarOf(p)} alt=""/><span><b>{nameOf(p)}</b><small>@{p.username}</small></span><Plus size={17}/></button>)}</div>}
-   {invited.length>0&&<div className="gc-invited">{invited.map(p=><button key={p.id} onClick={()=>setInvited(v=>v.filter(x=>x.id!==p.id))}><img src={avatarOf(p)} alt=""/>{p.username}<X size={13}/></button>)}</div>}
+   {people.length>0&&<div className="gc-people-results">{people.map(p=><button key={p.id} onClick={()=>{setInvited(v=>[...v,p]);setPeople([]);setInviteQuery('')}}><img src={groupPersonAvatar(p)} alt=""/><span><b>{nameOf(p)}</b><small>@{p.username}</small></span><Plus size={17}/></button>)}</div>}
+   {invited.length>0&&<div className="gc-invited">{invited.map(p=><button key={p.id} onClick={()=>setInvited(v=>v.filter(x=>x.id!==p.id))}><img src={groupPersonAvatar(p)} alt=""/>{p.username}<X size={13}/></button>)}</div>}
    <button className="gc-create-submit" disabled={busy||(!inviteOnly&&groupName.trim().length<2)} onClick={()=>void (inviteOnly?addMembers():createGroup())}>{busy?'Please wait…':<><Users size={18}/> {inviteOnly?'Add members':'Create group'}{invited.length?' · '+invited.length+' selected':''}</>}</button>
   </section></div>}
  </div>

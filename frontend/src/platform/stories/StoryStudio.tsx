@@ -1,4 +1,5 @@
 import { fastStart } from '../../lib/media'
+import { API_URL } from '../../config'
 import { EmojiField } from '../../emoji/EmojiField'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -157,6 +158,33 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
   const kind: Story['media_type'] = mode === 'text' ? 'text' : mode === 'voice' ? 'voice' : file?.type.startsWith('video/') ? 'video' : 'image'
   const ready = seconds === null && (mode === 'media' ? Boolean(file) : mode === 'voice' ? Boolean(file || music) : stickers.some((s) => s.type === 'text' && s.text.trim()))
   const style = `none|${filter}|${gradient}`
+  const saveDraft = async () => {
+    setBusy(true);audio.current?.pause();setPlaying(false)
+    let path:string|null=null
+    try{
+      let mediaUrl:string|null=null
+      if(file){
+        path=`${me}/drafts/${crypto.randomUUID()}.${file.type.split('/')[1]||'bin'}`
+        const up=await supabase.storage.from('stories-media').upload(path,await fastStart(file),{contentType:file.type,cacheControl:'31536000'})
+        if(up.error)throw up.error
+        mediaUrl=supabase.storage.from('stories-media').getPublicUrl(path).data.publicUrl
+      }
+      const {data}=await supabase.auth.getSession()
+      if(!data.session)throw new Error('Please sign in again.')
+      const response=await fetch(API_URL+'/api/content/drafts',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({
+        caption:caption.trim(),mediaType:kind,targetType:'story',mediaUrl,backgroundStyle:style,audience,
+        musicData:music,stickerData:stickers,
+      })})
+      const body=await response.json().catch(()=>null)
+      if(!response.ok)throw new Error(body?.error?.message||'Could not save this story draft.')
+      toast('success','Your edited story is saved in Drafts.')
+      onClose()
+    }catch(e){
+      if(path)void supabase.storage.from('stories-media').remove([path])
+      toast('error',(e as Error).message||'Could not save story draft.')
+    }finally{setBusy(false)}
+  }
+
   const share = async () => {
     setBusy(true); audio.current?.pause(); setPlaying(false)
     let path: string | null = null
@@ -182,7 +210,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
     <div className="ks ks-modal" role="dialog" aria-modal="true" aria-label="Create Kiki Story">
       <div className="ks-studio">
         <header><button onClick={onClose} disabled={busy}><ChevronLeft size={16} /> Close</button><strong><span className="ks-live-dot" /> Create Story</strong>
-          <button className="ks-primary" disabled={!ready || busy} onClick={() => void share()}>{busy ? <Loader2 className="ks-spin" size={16} /> : 'Share story'}</button></header>
+          <button className="ks-secondary" disabled={!ready || busy} onClick={() => void saveDraft()}>{busy ? <Loader2 className="ks-spin" size={16} /> : 'Save draft'}</button><button className="ks-primary" disabled={!ready || busy} onClick={() => void share()}>{busy ? <Loader2 className="ks-spin" size={16} /> : 'Share story'}</button></header>
         <div className="ks-cols">
           <div className="ks-stage" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (mode === 'media') accept(e.dataTransfer.files[0]) }}>
             {mode === 'media' && !file ? <label className="ks-drop" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.querySelector('input')?.click() }}>
