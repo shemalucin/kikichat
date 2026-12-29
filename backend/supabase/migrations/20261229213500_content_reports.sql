@@ -12,6 +12,7 @@ create table if not exists public.content_reports (
   created_at timestamptz not null default now()
 );
 create index if not exists content_reports_status_created_idx on public.content_reports(status, created_at desc);
+create index if not exists content_reports_reviewed_by_idx on public.content_reports(reviewed_by);
 create unique index if not exists content_reports_one_open_per_target_idx
   on public.content_reports(reporter_id,target_type,target_id) where status='pending';
 alter table public.content_reports enable row level security;
