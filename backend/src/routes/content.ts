@@ -24,7 +24,13 @@ contentRouter.get('/drafts', async (req, res) => {
 contentRouter.post('/drafts', async (req,res) => {
   const userId=owner(req), parsed=draftSchema.safeParse(req.body)
   if(!parsed.success) throw new ApiError(400,'bad_request','Invalid draft details.')
-  const {data,error}=await admin.from('content_drafts').insert({user_id:userId,caption:parsed.data.caption,media_type:parsed.data.mediaType,external_url:parsed.data.externalUrl||null}).select('id,caption,media_type,external_url,created_at,updated_at').single()
+  const scheduledAt=parsed.data.scheduledAt??null
+  if(scheduledAt&&new Date(scheduledAt).getTime()<=Date.now()) throw new ApiError(400,'bad_request','Choose a future publishing time.')
+  if(scheduledAt&&parsed.data.mediaType!=='text') throw new ApiError(400,'bad_request','Only text drafts can be scheduled right now.')
+  const {data,error}=await admin.from('content_drafts').insert({
+    user_id:userId,caption:parsed.data.caption,media_type:parsed.data.mediaType,external_url:parsed.data.externalUrl||null,
+    status:scheduledAt?'scheduled':'draft',scheduled_at:scheduledAt
+  }).select('id,caption,media_type,external_url,status,scheduled_at,published_post_id,last_error,created_at,updated_at').single()
   if(error) throw new ApiError(500,'database_error','Could not save this draft.')
   res.status(201).json({draft:data})
 })
@@ -41,7 +47,7 @@ contentRouter.patch('/drafts/:id', async (req,res) => {
     patch.scheduled_at=parsed.data.scheduledAt
     patch.status=parsed.data.scheduledAt?'scheduled':'draft'
   }
-  const {data,error}=await admin.from('content_drafts').update(patch).eq('id',id.data).eq('user_id',userId).select('id,caption,media_type,external_url,created_at,updated_at').maybeSingle()
+  const {data,error}=await admin.from('content_drafts').update(patch).eq('id',id.data).eq('user_id',userId).in('status',['draft','scheduled','failed']).select('id,caption,media_type,external_url,status,scheduled_at,published_post_id,last_error,created_at,updated_at').maybeSingle()
   if(error) throw new ApiError(500,'database_error','Could not update this draft.')
   if(!data) throw new ApiError(404,'not_found','Draft not found.')
   res.json({draft:data})
