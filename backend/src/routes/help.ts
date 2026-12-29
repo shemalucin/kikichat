@@ -185,7 +185,10 @@ helpRouter.post('/assistant', assistantLimiter, async (req, res) => {
       if (!config) return []
       return [{ key, ...config, required: config.required || field.required === true }]
     })
-    const selected = fields.length ? fields : Object.entries(catalogue).map(([key, config]) => ({ key, ...config }))
+    const fieldMap = new Map(fields.map((field: Field) => [field.key, field]))
+    const requiredKeys = Object.entries(catalogue).filter(([, config]) => config.required).map(([key]) => key)
+    const selectedKeys = [...new Set([...requiredKeys, ...fields.map((field: Field) => field.key)])].slice(0, 6)
+    const selected = selectedKeys.map((fieldKey) => fieldMap.get(fieldKey) || { key: fieldKey, ...catalogue[fieldKey] })
     return res.set('Cache-Control', 'no-store').json({ stage: 'details', category, message, fields: selected })
   } catch (error) {
     console.error('Help Center Gemini intake failed:', error)
@@ -203,7 +206,7 @@ helpRouter.post('/tickets', async (req, res) => {
     userId = data.user?.id ?? null
   }
   const input = parsed.data
-  const answers = input.answers ?? {}
+  const answers = Object.fromEntries(Object.entries(input.answers ?? {}).filter(([field]) => Object.prototype.hasOwnProperty.call(intakeFields[input.category], field)))
   const targetUsernameValue = (input.targetUsername || answers.targetUsername || answers.username)?.replace(/^@/, '')
   const accountEmailValue = input.accountEmail || answers.accountEmail
   let targetUserId: string | null = null
