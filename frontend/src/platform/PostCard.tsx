@@ -14,6 +14,7 @@ import { FollowButton } from './ui'
 import { saveItem, unsaveItem } from './SavedCollections'
 import { LikesPeople } from './LikesPeople'
 import { ProfileHoverCard } from './ProfileHoverCard'
+import { submitContentReport } from '../lib/api'
 
 /** Like Instagram: the frame follows the media's shape, between 4:5 portrait and 1.91:1 landscape. */
 const frameRatio = (width: number, height: number) => width > 0 && height > 0 ? width / height : 1
@@ -106,6 +107,35 @@ export function PostMedia({ post, inModal, me }: { post: Post; inModal?: boolean
 export function PostHeader({ post, me, onDeleted }: { post: Post; me: string; onDeleted?: () => void }) {
   const toast = useToast()
   const [menu, setMenu] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
+  const [reportReason, setReportReason] = useState<'spam'|'harassment'|'hate'|'nudity'|'violence'|'scam'|'impersonation'|'other'>('spam')
+  const [reportDetails, setReportDetails] = useState('')
+  const [reportBusy, setReportBusy] = useState(false)
+
+  const reportPost = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (reportBusy) return
+    setReportBusy(true)
+    try {
+      const { data } = await supabase.auth.getSession()
+      const token = data.session?.access_token
+      if (!token) throw new Error('Your session has ended. Sign in again.')
+      await submitContentReport(token, { targetType: 'post', targetId: post.id, reason: reportReason, details: reportDetails.trim() })
+      setReportOpen(false); setReportDetails('')
+      toast('success', 'Report submitted. Our moderation team will review it.')
+    } catch (error) {
+      toast('error', error instanceof Error ? error.message : 'Could not submit your report.')
+    } finally { setReportBusy(false) }
+  }
+
+  const blockAuthor = async () => {
+    setMenu(false)
+    if (post.user_id === me || !window.confirm('Block this account? Their profile and content will be hidden from you.')) return
+    const { error } = await supabase.from('blocks').upsert({ blocker_id: me, blocked_id: post.user_id }, { onConflict: 'blocker_id,blocked_id', ignoreDuplicates: true })
+    if (error) return toast('error', 'Could not block this account.')
+    toast('success', 'Account blocked.')
+    notifyChange()
+  }
 
   /** The caption being edited, or null when the dialog is closed. */
   const [draft, setDraft] = useState<string | null>(null)
@@ -145,10 +175,34 @@ export function PostHeader({ post, me, onDeleted }: { post: Post; me: string; on
           <div className="popover">
             <button onClick={() => { setMenu(false); copyPostLink(post.id, toast) }}>Copy link</button>
             {post.user_id === me && <button onClick={() => { setMenu(false); setDraft(post.caption) }}>Edit caption</button>}
+            {post.user_id !== me && <button onClick={() => { setMenu(false); setReportOpen(true) }}>Report post</button>}
+            {post.user_id !== me && <button className="danger" onClick={() => void blockAuthor()}>Block account</button>}
             {post.user_id === me && <button className="danger" onClick={remove}>Delete post</button>}
           </div>
         )}
       </div>
+      {reportOpen && createPortal(
+        <div className="cap-shade" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !reportBusy) setReportOpen(false) }}>
+          <form className="cap" role="dialog" aria-modal="true" aria-label="Report post" onSubmit={(e) => void reportPost(e)}>
+            <h2>Report post</h2>
+            <p className="muted">Choose the reason that best describes the problem. Reports are private.</p>
+            <label>Reason
+              <select className="field" value={reportReason} onChange={(e) => setReportReason(e.target.value as typeof reportReason)}>
+                <option value="spam">Spam</option><option value="harassment">Harassment or bullying</option>
+                <option value="hate">Hate speech</option><option value="nudity">Nudity or sexual content</option>
+                <option value="violence">Violence</option><option value="scam">Scam or fraud</option>
+                <option value="impersonation">Impersonation</option><option value="other">Other</option>
+              </select>
+            </label>
+            <label>Additional details (optional)
+              <textarea className="field" rows={3} maxLength={1000} value={reportDetails} onChange={(e) => setReportDetails(e.target.value)} placeholder="Tell us what happened..." />
+            </label>
+            <footer>
+              <button type="button" disabled={reportBusy} onClick={() => setReportOpen(false)}>Cancel</button>
+              <button type="submit" disabled={reportBusy}>{reportBusy ? 'Submitting…' : 'Submit report'}</button>
+            </footer>
+          </form>
+        </div>, document.body)}
       {draft !== null && createPortal(
         <div className="cap-shade" onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()}
           onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape') setDraft(null) }}>
