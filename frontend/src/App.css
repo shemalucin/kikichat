@@ -1,7 +1,7 @@
 :root {
   --purple: var(--accent);
   --purple-dark: color-mix(in srgb, var(--accent) 77%, black);
-  --navy: #090f2e;
+  --navy: #101010;
   --panel: #000;
   --line: rgba(154, 168, 220, .13);
   --muted: #9da7c7;
@@ -43,7 +43,7 @@
   justify-content: center;
   gap: 18px;
   overflow: hidden;
-  background: radial-gradient(circle at center, color-mix(in srgb, var(--accent) 20%, transparent), transparent 38%), #090f2b;
+  background: radial-gradient(circle at center, color-mix(in srgb, var(--accent) 20%, transparent), transparent 38%), #000;
   color: color-mix(in srgb, var(--accent) 29%, white);
   font-size: 13px;
   font-weight: 700;
