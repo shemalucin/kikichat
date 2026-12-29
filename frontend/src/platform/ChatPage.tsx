@@ -159,6 +159,17 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
 
   const current = rows?.find((r) => r.person.id === peer)
   const conv = current?.conv
+
+  // Mark the selected conversation read immediately, then refresh the inbox
+  // count from the server so badges clear consistently across devices.
+  useEffect(() => {
+    if (!peer || !conv || document.hidden) return
+    let live = true
+    void supabase.rpc('mark_messages', { c: conv, seen: true }).then(() => {
+      if (live) { notifyChange(); void loadList() }
+    })
+    return () => { live = false }
+  }, [peer, conv, loadList])
   const [stranger, setStranger] = useState<Person | null>(null)
   const person = current?.person ?? (stranger?.id === peer ? stranger : null)
 
