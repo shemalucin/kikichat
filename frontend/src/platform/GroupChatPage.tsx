@@ -19,7 +19,15 @@ const GIFS = [
  {label:'Clap',url:'https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif'},
  {label:'Dance',url:'https://media.giphy.com/media/3o6Zt6D9w8g3G8g4qA/giphy.gif'}
 ]
-const GROUP_AVATARS=[\n {label:'Sunrise',src:'/group-avatars/human-sunrise.svg'},{label:'Ocean',src:'/group-avatars/human-ocean.svg'},\n {label:'Lilac',src:'/group-avatars/human-lilac.svg'},{label:'Forest',src:'/group-avatars/human-forest.svg'},\n {label:'Coral',src:'/group-avatars/human-coral.svg'},{label:'Night',src:'/group-avatars/human-night.svg'}\n]\nconst isGroupImage=(value?:string|null)=>!!value&&(value.startsWith('http')||value.startsWith('/group-avatars/'))\nconst groupPersonAvatar=(person?:Profile|null)=>person?.avatar_url||GROUP_AVATARS[(person?.username?.charCodeAt(0)??0)%GROUP_AVATARS.length].src\n\nconst gifts:GiftItem[] = [
+const GROUP_AVATARS=[
+ {label:'Sunrise',src:'/group-avatars/human-sunrise.svg'},{label:'Ocean',src:'/group-avatars/human-ocean.svg'},
+ {label:'Lilac',src:'/group-avatars/human-lilac.svg'},{label:'Forest',src:'/group-avatars/human-forest.svg'},
+ {label:'Coral',src:'/group-avatars/human-coral.svg'},{label:'Night',src:'/group-avatars/human-night.svg'}
+]
+const isGroupImage=(value?:string|null)=>!!value&&(value.startsWith('http')||value.startsWith('/group-avatars/'))
+const groupPersonAvatar=(person?:Profile|null)=>person?.avatar_url||GROUP_AVATARS[(person?.username?.charCodeAt(0)??0)%GROUP_AVATARS.length].src
+
+const gifts:GiftItem[] = [
  {gift_key:'rose',title:'Rose',emoji:'🌹',animation:'float'},{gift_key:'heart',title:'Love',emoji:'💖',animation:'pulse'},
  {gift_key:'trophy',title:'Trophy',emoji:'🏆',animation:'sparkle'},{gift_key:'crown',title:'Crown',emoji:'👑',animation:'shine'},
  {gift_key:'diamond',title:'Diamond',emoji:'💎',animation:'sparkle'},{gift_key:'fire',title:'Fire',emoji:'🔥',animation:'flame'},
