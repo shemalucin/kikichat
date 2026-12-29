@@ -7,11 +7,8 @@ import { BarChart3, Bell, ChevronRight, Compass, FileText, Home, MessageCircle, 
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { avatarOf, type Profile } from './data'
-import { HomeFeed } from './HomeFeed'
-import { PostModal } from './PostModal'
-import { ProfilePage } from './ProfilePage'
 import { go, href, useRoute } from './route'
-import { SearchBox, SearchPage } from './Search'
+import { SearchBox } from './Search'
 import { Onboarding } from './Onboarding'
 import { HeaderMenu } from './HeaderMenu'
 import { SidebarMoreMenu } from './SidebarMoreMenu'
@@ -24,6 +21,10 @@ import './platform.css'
 import './refined-ui.css'
 import './platform-completion.css'
 
+const HomeFeed = lazy(() => import('./HomeFeed').then((m) => ({ default: m.HomeFeed })))
+const PostModal = lazy(() => import('./PostModal').then((m) => ({ default: m.PostModal })))
+const ProfilePage = lazy(() => import('./ProfilePage').then((m) => ({ default: m.ProfilePage })))
+const SearchPage = lazy(() => import('./Search').then((m) => ({ default: m.SearchPage })))
 const ChatPage = lazy(() => import('./ChatPage').then((m) => ({ default: m.ChatPage })))
 const GroupChatPage = lazy(() => import('./GroupChatPage').then((m) => ({ default: m.GroupChatPage })))
 const Settings = lazy(() => import('./Settings').then((m) => ({ default: m.Settings })))
