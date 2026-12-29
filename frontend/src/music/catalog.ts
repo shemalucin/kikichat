@@ -1,6 +1,5 @@
 import { API_URL } from '../config'
 const AUDIUS_API = 'https://api.audius.co/v1'
-const DEEZER_API = 'https://api.deezer.com'
 // Optional free key from https://api.audius.co/plans for higher rate limits.
 const AUDIUS_KEY: string = import.meta.env.VITE_AUDIUS_API_KEY ?? ''
 
@@ -183,10 +182,8 @@ export async function fetchTrackBlob(track: MusicTrack, signal: AbortSignal): Pr
 }
 
 /** Deezer preview links expire, so published posts ask for a new one. */
-export async function freshAudioUrl(trackId: string, stored: string, signal: AbortSignal): Promise<string> {
-  if (!trackId.startsWith('deezer:')) return stored
-  try {
-    const data = await fetchDeezerJsonp(`track/${encodeURIComponent(trackId.slice(7))}`, signal) as { preview?: string }
-    return data.preview?.startsWith('https://') ? data.preview : stored
-  } catch { return stored }
+export async function freshAudioUrl(_trackId: string, stored: string, _signal: AbortSignal): Promise<string> {
+  // Deezer preview URLs returned by the backend are already HTTPS CDN URLs.
+  // Avoid browser-side JSONP, which is blocked by several browsers and CSPs.
+  return stored
 }
