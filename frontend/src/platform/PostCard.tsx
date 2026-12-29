@@ -11,6 +11,7 @@ import { PostAudioBadge } from './PostAudioBadge'
 import { avatarOf, imagesOf, mediaOf, nameOf, notifyChange, recordView, timeAgo, type Post } from './data'
 import { href, openPost } from './route'
 import { FollowButton } from './ui'
+import { saveItem, unsaveItem } from './SavedCollections'
 
 /** Like Instagram: the frame follows the media's shape, between 4:5 portrait and 1.91:1 landscape. */
 const frameRatio = (width: number, height: number) => width > 0 && height > 0 ? width / height : 1
@@ -173,22 +174,26 @@ export function PostActions({ post, me, onComment }: { post: Post; me: string; o
   const mine = (rows: { user_id: string }[] | undefined) => Boolean(rows?.some((row) => row.user_id === me))
   const [liked, setLiked] = useState(mine(post.likes))
   const [saved, setSaved] = useState(mine(post.saved_posts))
+  const [saveReady, setSaveReady] = useState(false)
   const wasLiked = mine(post.likes)
   const wasSaved = mine(post.saved_posts)
   useEffect(() => { setLiked(wasLiked) }, [wasLiked])
   useEffect(() => { setSaved(wasSaved) }, [wasSaved])
+  useEffect(() => { let live = true; void supabase.from('saved_items').select('id').eq('user_id', me).eq('item_type', post.media_type === 'video' ? 'video' : 'post').eq('item_id', post.id).maybeSingle().then(({data}) => { if (live) { setSaved(Boolean(data)); setSaveReady(true) } }); return () => { live = false } }, [me, post.id, post.media_type])
   const likes = (post.likes?.length || 0) + Number(liked) - Number(wasLiked)
 
   /** Shows the change at once, and undoes it if the database refuses. */
-  const toggle = async (table: 'likes' | 'saved_posts', on: boolean, set: (value: boolean) => void) => {
-    set(!on)
-    const { error } = on
-      ? await supabase.from(table).delete().eq('post_id', post.id).eq('user_id', me)
-      : await supabase.from(table).insert({ post_id: post.id, user_id: me })
-    if (error) {
-      set(on)
-      toast('error', table === 'likes' ? 'Could not update your like.' : 'Could not update saved posts.')
-    } else notifyChange()
+  const toggleLike = async () => {
+    const on = liked; setLiked(!on)
+    const { error } = on ? await supabase.from('likes').delete().eq('post_id', post.id).eq('user_id', me) : await supabase.from('likes').insert({ post_id: post.id, user_id: me })
+    if (error) { setLiked(on); toast('error', 'Could not update your like.') } else notifyChange()
+  }
+  const toggleSave = async () => {
+    if (!saveReady) return
+    const on = saved; setSaved(!on)
+    const type = post.media_type === 'video' ? 'video' : 'post'
+    const result = on ? await unsaveItem(me, type, post.id) : await saveItem(me, type, post.id, { caption: post.caption || '', media_type: post.media_type })
+    if (result.error) { setSaved(on); toast('error', 'Could not update your saved items.') } else notifyChange()
   }
 
   const share = async () => {
@@ -200,12 +205,12 @@ export function PostActions({ post, me, onComment }: { post: Post; me: string; o
   return (
     <>
       <div className="post-actions">
-        <button className={liked ? 'liked' : ''} aria-label="Like" aria-pressed={liked} onClick={() => toggle('likes', liked, setLiked)}>
+        <button className={liked ? 'liked' : ''} aria-label="Like" aria-pressed={liked} onClick={() => void toggleLike()}>
           <Heart size={22} fill={liked ? 'currentColor' : 'none'} />
         </button>
         <button className="comment-button" aria-label="Comment" onClick={onComment}><MessageCircle size={21} /></button>
         <button aria-label="Share" onClick={share}><Share2 size={20} /></button>
-        <button className={`save ${saved ? 'saved' : ''}`} aria-label="Save" aria-pressed={saved} onClick={() => toggle('saved_posts', saved, setSaved)}>
+        <button className={`save ${saved ? 'saved' : ''}`} aria-label="Save" aria-pressed={saved} disabled={!saveReady} onClick={() => void toggleSave()}>
           <Bookmark size={24} fill={saved ? 'currentColor' : 'none'} />
         </button>
       </div>
