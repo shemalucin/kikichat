@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { API_URL } from '../config'
 import { supabase } from '../lib/supabase'
-import { ArrowLeft, ArrowUpRight, BookOpen, Bot, ChevronDown, ChevronRight, CircleHelp, FileText, Headphones, LifeBuoy, LockKeyhole, MessageCircle, Plus, Search, Send, ShieldAlert, ShieldCheck, Sparkles, Ticket, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, BookOpen, Bot, ChevronDown, ChevronRight, CircleHelp, FileText, Headphones, LockKeyhole, MessageCircle, Plus, Search, Send, ShieldAlert, ShieldCheck, Sparkles, Ticket, X } from 'lucide-react'
 import './help-center.css'
 
 type Article={id:string;slug:string;category:string;title:string;summary:string;content:string;keywords:string[];sort_order:number}
@@ -17,7 +17,6 @@ const categories=[
   {name:'FAQ',icon:BookOpen,items:['Frequently Asked Questions']},
 ]
 const suggestions=['How do I secure my account?','I think my account was hacked','How do I reset my password?','How do I report a problem?']
-const categoryFor=(name:string)=>name.includes('Hack')?'security':name.includes('Payment')?'payments':name.includes('Post')||name.includes('Stor')?'posts':name.includes('Chat')?'chat':name.includes('Group')?'groups':name.includes('Reel')?'reels':name.includes('Notification')?'notifications':name.includes('Privacy')?'privacy':name.includes('technical')?'technical':'account'
 
 async function helpFetch<T>(path:string,init:RequestInit={}):Promise<T>{
   const {data:{session}}=await supabase.auth.getSession()
