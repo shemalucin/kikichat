@@ -113,7 +113,7 @@ export function HelpCenterPage(){
       </>}
     </main>
 
-    <aside className="help-ai-panel"><div className="help-ai-head"><div className="help-ai-avatar"><Bot size={20}/></div><div><b>Kiki AI Assistant</b><small><i/> NVIDIA-powered support</small></div><span className="help-ai-live">LIVE</span></div>
+    <aside className="help-ai-panel"><div className="help-ai-head"><div className="help-ai-avatar"><Bot size={20}/></div><div><b>Kiki AI Assistant</b><small><i/> NVIDIA-powered support</small></div><span className="help-ai-live">NVIDIA</span></div>
       <div className="help-ai-intro"><span className="help-ai-spark"><Sparkles size={17}/></span><h2>Let’s solve it together.</h2><p>Ask a question and I’ll guide you using KikiChat’s help articles.</p></div>
       <div className="help-chat-messages">{chat.map((m,i)=><div className={'help-chat-message '+m.role} key={i}><span className="help-chat-avatar">{m.role==='assistant'?<Bot size={15}/>:<span>Y</span>}</span><p>{m.content}</p></div>)}{sending&&<div className="help-chat-message assistant"><span className="help-chat-avatar"><Bot size={15}/></span><p className="help-typing"><i/><i/><i/></p></div>}</div>
       <div className="help-suggestions"><span>TRY ASKING</span>{suggestions.map(s=><button key={s} onClick={()=>void sendChat(s)}>{s}<ArrowUpRight size={13}/></button>)}</div>
