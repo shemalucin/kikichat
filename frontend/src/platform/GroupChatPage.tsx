@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Crown, Gift, ImagePlus, Info, MessageCircle, Plus, Search, Send, Smile, Sparkles, Users, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { API_URL } from '../config'
 import { nameOf, searchPeople, type Profile } from './data'
 import { useToast } from '../components/toast-context'
 import './group-chat.css'
@@ -116,11 +117,17 @@ export function GroupChatPage({me}:{me:string}) {
  const createGroup=async()=>{
   if(groupName.trim().length<2)return toast('error','Group name must have at least 2 characters.')
   setBusy(true)
-  const {data,error}=await supabase.rpc('create_chat_group',{p_name:groupName.trim(),p_description:groupDescription.trim(),p_avatar_url:groupAvatar,p_member_ids:invited.map(p=>p.id)})
-  setBusy(false)
-  if(error)return toast('error',error.message||'Could not create group.')
-  setCreating(false);setGroupName('');setGroupDescription('');setInvited([]);setInviteQuery('')
-  await loadGroups();setSelected(data as string);setMobileThread(true);toast('success','Your group is ready!')
+  try {
+   const {data:{session}}=await supabase.auth.getSession()
+   if(!session)throw new Error('Your session has ended. Please sign in again.')
+   const response=await fetch(API_URL+'/api/groups',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({name:groupName.trim(),description:groupDescription.trim(),avatarUrl:groupAvatar,memberIds:invited.map(p=>p.id)})})
+   const result=await response.json().catch(()=>null)
+   if(!response.ok||!result?.groupId)throw new Error(result?.error?.message||'Could not create group. Please try again.')
+   setCreating(false);setGroupName('');setGroupDescription('');setInvited([]);setInviteQuery('')
+   await loadGroups();setSelected(result.groupId as string);setMobileThread(true);toast('success','Your group is ready!')
+  } catch(error) {
+   toast('error',error instanceof Error?error.message:'Could not create group.')
+  } finally {setBusy(false)}
  }
  const send=async(type='text',value=composer,gift?:GiftItem)=>{
   if(!selected||busy||(!value.trim()&&type==='text'))return
