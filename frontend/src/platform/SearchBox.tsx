@@ -1,7 +1,7 @@
 import { EmojiField } from '../emoji/EmojiField'
 import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Search as SearchIcon, X } from 'lucide-react'
-import { avatarOf, nameOf, type Post } from './data'
+import { avatarOf, nameOf } from './data'
 import { go, href } from './route'
 import { Thumb } from './ui'
 import { useSearch } from './searchHooks'
