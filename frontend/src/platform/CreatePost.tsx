@@ -12,7 +12,7 @@ import { NewPostAudio } from './NewPostAudio'
 import type { AudioSelection } from './NewPostAudio'
 import { go } from './route'
 import { WallpaperStrip } from './wallpaperLibrary'
-import { AICaptionSuggest }
+import { AICaptionSuggest } from './AICaptionSuggest'
 
 type Kind = 'video' | 'image' | 'link'
 
