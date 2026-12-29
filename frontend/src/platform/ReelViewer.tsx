@@ -32,7 +32,9 @@ export function ReelViewer({ reels, start, me, close, showScrollGuide = false }:
     void supabase.auth.getUser().then(({ data, error }) => {
       if (!live) return
       const user = data.user
-      const seen = !error && user?.id === me && user.user_metadata?.spotlight_scroll_guide_seen === true
+      let localSeen = false
+      try { localSeen = localStorage.getItem(`kikichat.spotlight-guide.${me}`) === 'seen' } catch { /* storage may be disabled */ }
+      const seen = localSeen || (!error && user?.id === me && user.user_metadata?.spotlight_scroll_guide_seen === true)
       setGuideStatus(seen ? 'seen' : 'new')
       if (!seen && guidePlaybackPending.current) setGuideVisible(true)
     }).catch(() => {
@@ -92,8 +94,9 @@ export function ReelViewer({ reels, start, me, close, showScrollGuide = false }:
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { if (sheet) setSheet(false); else close() }
+      if (e.key === 'Escape') { if (guideVisible) dismissScrollGuide(); else if (sheet) setSheet(false); else close() }
       if ((e.target as Element).matches('input:not([type=range]), textarea')) return
+      if (guideVisible && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); return }
       if (e.key === 'ArrowDown') { e.preventDefault(); go(1) }
       if (e.key === 'ArrowUp') { e.preventDefault(); go(-1) }
     }
