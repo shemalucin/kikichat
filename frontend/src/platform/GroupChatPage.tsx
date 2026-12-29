@@ -225,7 +225,7 @@ export function GroupChatPage({me}:{me:string}) {
    <label className="gc-form-label">Description <small>Optional</small><textarea value={groupDescription} onChange={e=>setGroupDescription(e.target.value)} placeholder="What brings this group together?" maxLength={500}/></label>
    </>}<label className="gc-form-label">Invite members <small>Optional</small><div className="gc-invite-search"><Search size={16}/><input value={inviteQuery} onChange={e=>setInviteQuery(e.target.value)} placeholder="Search people by name or username"/></div></label>
    {people.length>0&&<div className="gc-people-results">{people.map(p=><button key={p.id} onClick={()=>{setInvited(v=>[...v,p]);setPeople([]);setInviteQuery('')}}><img src={groupPersonAvatar(p)} alt=""/><span><b>{nameOf(p)}</b><small>@{p.username}</small></span><Plus size={17}/></button>)}</div>}
-   {invited.length>0&&<div className="gc-invited">{invited.map(p=><button key={p.id} onClick={()=>setInvited(v=>v.filter(x=>x.id!==p.id))}><img src={avatarOf(p)} alt=""/>{p.username}<X size={13}/></button>)}</div>}
+   {invited.length>0&&<div className="gc-invited">{invited.map(p=><button key={p.id} onClick={()=>setInvited(v=>v.filter(x=>x.id!==p.id))}><img src={groupPersonAvatar(p)} alt=""/>{p.username}<X size={13}/></button>)}</div>}
    <button className="gc-create-submit" disabled={busy||(!inviteOnly&&groupName.trim().length<2)} onClick={()=>void (inviteOnly?addMembers():createGroup())}>{busy?'Please wait…':<><Users size={18}/> {inviteOnly?'Add members':'Create group'}{invited.length?' · '+invited.length+' selected':''}</>}</button>
   </section></div>}
  </div>
