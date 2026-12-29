@@ -1,6 +1,6 @@
 import { useCallback,useEffect,useRef,useState,type ChangeEvent,type FormEvent } from 'react'
 import { FileText,Trash2,RefreshCw,CalendarClock,Edit2,Save,X,ExternalLink,ImagePlus,Video,Film,Clock3,Send,Images,Layers3,LoaderCircle } from 'lucide-react'
-import { API_URL } from '../config'
+import { API_URL, fetchWithRetry } from '../config'
 import { supabase } from '../lib/supabase'
 import { Empty } from './ui'
 import { href } from './route'
@@ -10,7 +10,7 @@ type Draft={id:string;caption:string;media_type:'text'|'image'|'video'|'link'|'v
 type EditorState={caption:string;targetType:'post'|'story';mediaType:'text'|'image'|'video'|'link'|'voice';mediaUrl:string|null;mediaUrls:string[];externalUrl:string;audience:'followers'|'close_friends';scheduledAt:string}
 const blank:EditorState={caption:'',targetType:'post',mediaType:'text',mediaUrl:null,mediaUrls:[],externalUrl:'',audience:'followers',scheduledAt:''}
 const localDate=(value:string)=>{const date=new Date(value);date.setMinutes(date.getMinutes()-date.getTimezoneOffset());return date.toISOString().slice(0,16)}
-async function request(path:string,init?:RequestInit){const {data}=await supabase.auth.getSession();if(!data.session)throw new Error('Please sign in again.');const response=await fetch(API_URL+'/api/content'+path,{...init,headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token,...init?.headers}});const body=await response.json().catch(()=>null);if(!response.ok)throw new Error(body?.error?.message||'Could not complete this action.');return body}
+async function request(path:string,init?:RequestInit){const {data}=await supabase.auth.getSession();if(!data.session)throw new Error('Please sign in again.');const response=await fetchWithRetry(API_URL+'/api/content'+path,{...init,headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token,...init?.headers}});const body=await response.json().catch(()=>null);if(!response.ok)throw new Error(body?.error?.message||'Could not complete this action.');return body}
 export function DraftsPage(){
  const [items,setItems]=useState<Draft[]>([])
  const [form,setForm]=useState<EditorState>(blank)
