@@ -64,7 +64,7 @@ helpRouter.post('/tickets', async (req, res) => {
   const geminiKey = aiSetting.data?.value === false ? '' : process.env.GEMINI_API_KEY
   if (geminiKey) {
     try {
-      const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
+      const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash'
       const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) +
         ':generateContent?key=' + encodeURIComponent(geminiKey), {
         method: 'POST', signal: AbortSignal.timeout(15000),
