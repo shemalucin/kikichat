@@ -1,0 +1,48 @@
+import { useCallback, useEffect, useState } from 'react'
+import { BarChart3, Eye, Heart, MessageCircle, Share2, Bookmark, RefreshCw } from 'lucide-react'
+import { supabase } from '../lib/supabase'
+import { Empty } from './ui'
+import './creator-insights.css'
+
+type Summary = {
+  period_days:number; total_posts:number; views:number; reach:number; likes:number; comments:number; shares:number; saves:number;
+  daily_views:{day:string;views:number;reach:number}[];
+  top_posts:{id:string;caption:string;media_type:string;views:number;likes:number;comments:number}[];
+}
+type Detail = {post_id:string;caption:string;media_type:string;views:number;likes:number;comments:number;shares:number;saves:number;daily_views:{day:string;views:number}[]}
+const fmt=(n:number)=>new Intl.NumberFormat().format(n||0)
+const dateLabel=(v:string)=>new Date(v+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})
+export function CreatorInsights({me}:{me:string}) {
+ const [days,setDays]=useState(30),[summary,setSummary]=useState<Summary|null>(null),[detail,setDetail]=useState<Detail|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState('')
+ const load=useCallback(async()=>{
+  setLoading(true);setError('')
+  const {data,error}=await supabase.rpc('creator_insights_summary',{p_days:days})
+  if(error){setError('Insights are temporarily unavailable. Please try again.');setLoading(false);return}
+  setSummary(data as Summary);setLoading(false)
+ },[days])
+ useEffect(()=>{void load()},[load])
+ const open=async(id:string)=>{
+  setDetail(null)
+  const {data,error}=await supabase.rpc('creator_item_insights',{p_post_id:id})
+  if(error){setError('Could not load insights for this post.');return}
+  setDetail(data as Detail)
+ }
+ const max=Math.max(1,...(summary?.daily_views||[]).map(d=>d.views))
+ const metrics=[['Views',summary?.views||0,Eye],['Audience reach',summary?.reach||0,BarChart3],['Likes',summary?.likes||0,Heart],['Comments',summary?.comments||0,MessageCircle],['Shares',summary?.shares||0,Share2],['Saves',summary?.saves||0,Bookmark]] as const
+ return <section className="page creator-insights">
+  <header className="ci-heading"><div><span className="ci-eyebrow">CREATOR STUDIO</span><h1>Creator insights</h1><p>Understand how your posts, videos and Spotlight clips perform.</p></div><button className="ci-refresh" onClick={()=>void load()} aria-label="Refresh insights"><RefreshCw size={17}/></button></header>
+  <nav className="ci-period" aria-label="Analytics period">{[7,30].map(v=><button key={v} className={days===v?'active':''} onClick={()=>setDays(v)}>{v} days</button>)}</nav>
+  {error&&<p className="ci-error" role="status">{error}</p>}
+  {loading?<div className="ci-skeleton"><i/><i/><i/><i/><i/><i/></div>:summary&&<>
+   <div className="ci-total"><span>Content published</span><strong>{fmt(summary.total_posts)}</strong></div>
+   <div className="ci-metrics">{metrics.map(([label,value,Icon])=><div className="ci-metric" key={label}><span><Icon size={16}/>{label}</span><strong>{fmt(value)}</strong></div>)}</div>
+   <section className="ci-section"><div className="ci-section-head"><div><h2>Views over time</h2><p>Unique viewers, with a 30-minute repeat-view cooldown per post.</p></div></div>
+    {summary.daily_views.length?<div className="ci-chart" role="img" aria-label="Daily views chart">{summary.daily_views.map(d=><div className="ci-bar-col" key={d.day}><strong>{d.views}</strong><i style={{height:Math.max(4,d.views/max*100)+'%'}}/><small>{dateLabel(d.day)}</small></div>)}</div>:<p className="ci-empty">No view activity in this period yet.</p>}
+   </section>
+   <section className="ci-section"><div className="ci-section-head"><div><h2>Top performing content</h2><p>Ranked by views, likes and comments.</p></div></div>
+    {summary.top_posts.length?<div className="ci-top-list">{summary.top_posts.map((p,i)=><button className="ci-top-row" key={p.id} onClick={()=>void open(p.id)}><span className="ci-rank">{i+1}</span><span className="ci-top-copy"><strong>{p.caption||'Untitled post'}</strong><small>{p.media_type} · {fmt(p.views)} views · {fmt(p.likes)} likes · {fmt(p.comments)} comments</small></span><span className="ci-arrow">›</span></button>)}</div>:<Empty title="No content insights yet" text="Publish a post, video or Spotlight clip to start measuring performance."/>}
+   </section>
+  </>}
+  {detail&&<div className="ci-detail-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setDetail(null)}}><section className="ci-detail" role="dialog" aria-modal="true" aria-label="Content insights"><button className="ci-detail-close" onClick={()=>setDetail(null)}>Close</button><span className="ci-eyebrow">CONTENT PERFORMANCE</span><h2>{detail.caption||'Untitled content'}</h2><div className="ci-detail-grid">{[['Views',detail.views],['Likes',detail.likes],['Comments',detail.comments],['Shares',detail.shares],['Saves',detail.saves]].map(([k,v])=><div key={String(k)}><small>{k}</small><strong>{fmt(Number(v))}</strong></div>)}</div><p className="ci-detail-note">View counts are unique viewers with repeat views counted after the cooldown.</p></section></div>}
+ </section>
+}
