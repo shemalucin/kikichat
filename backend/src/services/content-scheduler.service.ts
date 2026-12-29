@@ -16,7 +16,7 @@ export async function publishScheduledDrafts(){
         let postId=existing.data?.id
         if(!postId){
           const created=await admin.from('posts').insert({
-            draft_id:draft.id,user_id:draft.user_id,caption:draft.caption,media_type:'text',moderation_status:'approved'
+            draft_id:draft.id,user_id:draft.user_id,caption:draft.caption,media_type:'text'
           }).select('id').single()
           if(created.error)throw created.error
           postId=created.data.id
