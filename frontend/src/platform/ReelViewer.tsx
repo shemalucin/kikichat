@@ -120,8 +120,12 @@ function Slide({ post, me, active, near, ahead, muted, setMuted, next, chat, com
   }
   const share = async () => {
     const url = postUrl(post.id)
-    if (navigator.share) await navigator.share({ title: 'KikiChat', url }).catch(() => {})
-    else await navigator.clipboard.writeText(url).then(() => toast('success', 'Link copied.'), () => toast('error', 'Could not copy the link.'))
+    if (navigator.share) {
+      try { await navigator.share({ title: 'KikiChat', url }); void supabase.rpc('record_creator_share', { p_post_id: post.id }) }
+      catch { /* The share sheet was dismissed. */ }
+    } else {
+      await navigator.clipboard.writeText(url).then(() => { toast('success', 'Link copied.'); void supabase.rpc('record_creator_share', { p_post_id: post.id }) }, () => toast('error', 'Could not copy the link.'))
+    }
   }
 
   return (
