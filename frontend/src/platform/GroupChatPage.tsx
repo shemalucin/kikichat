@@ -104,6 +104,7 @@ export function GroupChatPage({me}:{me:string}) {
   const channel=supabase.channel('group-thread-'+selected)
    .on('postgres_changes',{event:'*',schema:'public',table:'chat_group_messages',filter:'group_id=eq.'+selected},()=>void loadThread(selected))
    .on('postgres_changes',{event:'*',schema:'public',table:'chat_group_members',filter:'group_id=eq.'+selected},()=>{void loadThread(selected);void loadGroups()})
+   .on('postgres_changes',{event:'*',schema:'public',table:'chat_group_message_reactions',filter:'group_id=eq.'+selected},()=>void loadThread(selected))
    .subscribe()
   return()=>{void supabase.removeChannel(channel)}
  },[selected,loadThread,loadGroups])
