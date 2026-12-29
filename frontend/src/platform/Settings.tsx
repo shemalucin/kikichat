@@ -51,7 +51,7 @@ function usernameProblem(name: string) {
   return ''
 }
 
-const COLOURS = ['orange', 'blue', 'pink', 'green', 'purple']
+const COLOURS = ['orange', 'pink', 'green', 'purple']
 
 function TwoFactorSettings() {
   const toast = useToast()
