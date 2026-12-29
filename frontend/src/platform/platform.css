@@ -97,7 +97,7 @@
   inset: 0;
   border-radius: 24px;
   padding: 3px;
-  background: linear-gradient(90deg, #4285F4, #EA4335, #FBBC05, #34A853);
+  background: linear-gradient(90deg, #f26a0d, #EA4335, #FBBC05, #34A853);
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
@@ -641,7 +641,6 @@ textarea.field { min-height: 90px; resize: vertical; }
 .platform .segmented button { padding: 6px 12px; border-radius: 8px; background: var(--soft); text-transform: capitalize; cursor: pointer; }
 .platform .segmented button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 .platform .swatches button { width: 28px; height: 28px; border-radius: 50%; background: #f26a0d; cursor: pointer; }
-.platform .swatches button[data-colour="blue"] { background: #2f7df6; }
 .platform .swatches button[data-colour="pink"] { background: #e0468f; }
 .platform .swatches button[data-colour="green"] { background: #16a36a; }
 .platform .swatches button[data-colour="purple"] { background: #8a4cf0; }
