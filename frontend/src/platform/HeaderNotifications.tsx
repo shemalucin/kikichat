@@ -3,6 +3,7 @@ import { Bell, CheckCheck, Heart, X, ExternalLink } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { avatarOf, type Profile } from './data'
 import { go, href } from './route'
+import { markActivityIdsRead, markAllActivityRead } from './activity'
 
 type Notice = {
   id: string; type: string; actor_id: string | null; post_id: string | null
@@ -72,8 +73,8 @@ export function HeaderNotifications({ me, count }: { me: string; count: number }
 
   const markRead = async (n: Notice) => {
     if (!n.read) {
-      const { error } = await supabase.from('notifications').update({ read: true }).eq('id', n.id).eq('recipient_id', me)
-      if (error) return
+      const ok = await markActivityIdsRead(me, [n.id])
+      if (!ok) return
       setItems((old) => old?.map((item) => item.id === n.id ? { ...item, read: true } : item) ?? null)
     }
     setOpen(false)
@@ -81,12 +82,12 @@ export function HeaderNotifications({ me, count }: { me: string; count: number }
     window.location.hash = url.startsWith('#') ? url : '#/notifications'
   }
   const markOnly = async (n: Notice) => {
-    const { error } = await supabase.from('notifications').update({ read: true }).eq('id', n.id).eq('recipient_id', me)
-    if (!error) setItems((old) => old?.map((item) => item.id === n.id ? { ...item, read: true } : item) ?? null)
+    const ok = await markActivityIdsRead(me, [n.id])
+    if (ok) setItems((old) => old?.map((item) => item.id === n.id ? { ...item, read: true } : item) ?? null)
   }
   const markAll = async () => {
-    const { error } = await supabase.from('notifications').update({ read: true }).eq('recipient_id', me).eq('read', false)
-    if (!error) setItems((old) => old?.map((n) => ({ ...n, read: true })) ?? null)
+    const ok = await markAllActivityRead(me)
+    if (ok) setItems((old) => old?.map((n) => ({ ...n, read: true })) ?? null)
   }
   const actorLabel = (n: Notice) => n.actor?.full_name || n.actor?.username || 'KikiChat'
   return (

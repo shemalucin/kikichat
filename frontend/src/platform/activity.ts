@@ -2,7 +2,6 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { supabase } from '../lib/supabase'
 
 let count = 0
-let viewing = false
 let latest = 0
 const badge = new Set<() => void>()
 const changes = new Set<() => void>()
@@ -17,17 +16,35 @@ export function onActivity(listener: () => void) {
   changes.add(listener)
   return () => { changes.delete(listener) }
 }
-/** While the Notifications page is in view, what arrives is being read and never counts. */
-export function setViewingActivity(on: boolean) { viewing = on; paint() }
+/** Mark only the supplied notification rows as read and update the global badge immediately. */
+export async function markActivityIdsRead(me: string, ids: string[]) {
+  const unique = [...new Set(ids)]
+  if (!unique.length) return true
+  const { data, error } = await supabase.from('notifications').update({ read: true })
+    .eq('recipient_id', me).eq('read', false).in('id', unique).select('id')
+  if (error) return false
+  const changed = data?.length ?? 0
+  if (changed > 0) {
+    latest++ // invalidate any older count request that could restore the previous badge
+    count = Math.max(0, count - changed)
+    paint()
+    changes.forEach((listener) => listener())
+  }
+  return true
+}
 
-/** Clears the badge at once, then saves. Only marks what is as old as the newest row shown. */
-export async function markActivityRead(me: string, upTo: string) {
-  latest++ // a count requested before this must not bring the badge back
-  count = 0
-  paint()
-  const { error } = await supabase.from('notifications').update({ read: true })
-    .eq('recipient_id', me).eq('read', false).lte('created_at', upTo)
-  return !error
+/** Mark every unread notification as read and clear the global badge immediately. */
+export async function markAllActivityRead(me: string) {
+  const { data, error } = await supabase.from('notifications').update({ read: true })
+    .eq('recipient_id', me).eq('read', false).select('id')
+  if (error) return false
+  if ((data?.length ?? 0) > 0) {
+    latest++
+    count = 0
+    paint()
+    changes.forEach((listener) => listener())
+  }
+  return true
 }
 
 /** Unread count for the Heart icon. Mounted once, app-wide: it owns the only live connection. */
@@ -68,5 +85,5 @@ export function useActivityBadge(me: string) {
       void supabase.removeChannel(channel)
     }
   }, [me])
-  return useSyncExternalStore(subscribe, () => (viewing && !document.hidden ? 0 : count))
+  return useSyncExternalStore(subscribe, () => count)
 }

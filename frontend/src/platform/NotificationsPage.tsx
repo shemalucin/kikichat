@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Heart, Link2, Play, X } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
-import { onActivity, rememberActivity, setViewingActivity } from './activity'
+import { markActivityIdsRead, markAllActivityRead, onActivity, rememberActivity } from './activity'
 import { avatarOf, imagesOf, mediaOf, onChange, type Post, type Profile } from './data'
 import { suspendPostAudioAutoplay } from './postAudioAutoplay'
 import { href } from './route'
@@ -139,10 +139,6 @@ export function NotificationsPage({ me, active }: { me: string; active: boolean 
     return () => document.removeEventListener('visibilitychange', change)
   }, [])
   useEffect(() => {
-    setViewingActivity(active)
-    return () => setViewingActivity(false)
-  }, [active])
-  useEffect(() => {
     if (!items || !active || !visible) return
     const arrived = items.filter((item) => item.unread).flatMap((item) => item.ids).filter((id) => !seen.current.has(id))
     if (!arrived.length) return
@@ -194,8 +190,27 @@ export function NotificationsPage({ me, active }: { me: string; active: boolean 
     if (error) { toast('error', 'Could not delete the notification.'); void load() }
   }
 
-  const markRead = async (item: Item) => { if (!item.unread) return; const {error}=await supabase.from('notifications').update({read:true}).in('id',item.ids).eq('recipient_id',me); if(error){toast('error','Could not mark as read.');return} void load() }
-  const markAllRead = async () => { const {error}=await supabase.from('notifications').update({read:true}).eq('recipient_id',me).eq('read',false); if(error){toast('error','Could not mark notifications as read.');return} void load() }
+  const markRead = async (item: Item) => {
+    if (!item.unread) return
+    const ok = await markActivityIdsRead(me, item.ids)
+    if (!ok) { toast('error', 'Could not mark as read.'); return }
+    setItems((old) => {
+      if (!old) return old
+      const next = old.map((row) => row.key === item.key ? { ...row, unread: false } : row)
+      cache.set(me, next)
+      return next
+    })
+  }
+  const markAllRead = async () => {
+    const ok = await markAllActivityRead(me)
+    if (!ok) { toast('error', 'Could not mark notifications as read.'); return }
+    setItems((old) => {
+      if (!old) return old
+      const next = old.map((row) => ({ ...row, unread: false }))
+      cache.set(me, next)
+      return next
+    })
+  }
   const filtered = (items ?? []).filter(item => filter==='all' ? true : filter==='unread' ? item.unread : filter==='system' ? item.category==='system' : item.type==='mention')
   const sections = useMemo(() => sectionsOf(filtered, fresh), [filtered, fresh])
 
