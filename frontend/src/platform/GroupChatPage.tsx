@@ -62,11 +62,11 @@ export function GroupChatPage({me}:{me:string}) {
  },[me,selected,toast])
  const loadThread=useCallback(async(id:string)=>{
   if(!id)return
-  const [m,ms,rs]=await Promise.all([
+  const [m,ms]=await Promise.all([
    supabase.from('chat_group_members').select('group_id,user_id,role').eq('group_id',id).order('joined_at'),
    supabase.from('chat_group_messages').select('*').eq('group_id',id).is('deleted_at',null).order('created_at',{ascending:true}).limit(120)
   ])
-  if(m.error||ms.error||rs.error){toast('error','Could not load this group conversation.');return}
+  if(m.error||ms.error){toast('error','Could not load this group conversation.');return}
   const memberRows=(m.data??[]) as {group_id:string;user_id:string;role:string}[]
   const rows=(ms.data??[]) as unknown as Message[]
   const userIds=[...new Set([...memberRows.map(x=>x.user_id),...rows.map(x=>x.sender_id)])]
