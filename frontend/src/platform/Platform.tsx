@@ -21,6 +21,7 @@ import { getPrefs, setPrefs, usePrefs } from './prefs'
 import { translate } from './i18n'
 import './platform.css'
 import './refined-ui.css'
+import './platform-completion.css'
 
 const ChatPage = lazy(() => import('./ChatPage').then((m) => ({ default: m.ChatPage })))
 const Settings = lazy(() => import('./Settings').then((m) => ({ default: m.Settings })))
