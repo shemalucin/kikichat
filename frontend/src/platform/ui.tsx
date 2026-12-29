@@ -6,6 +6,8 @@ import { PostAudioBadge } from './PostAudioBadge'
 import { avatarOf, mediaOf, nameOf, notifyChange, onChange, type Post, type Profile } from './data'
 import { href } from './route'
 
+let followChannelSequence = 0
+
 export function FollowButton({ me, userId, label = 'Follow', className = '' }: { me: string; userId: string; label?: string; className?: string }) {
   const toast = useToast()
   const [following, setFollowing] = useState<boolean | null>(null)
@@ -23,8 +25,14 @@ export function FollowButton({ me, userId, label = 'Follow', className = '' }: {
     }
     void load()
     const stop = onChange(() => void load())
-    const channel = supabase.channel(`follow-state-${me}-${userId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'follows' }, () => void load()).subscribe()
+    const channelName = `follow-state-${me}-${userId}-${++followChannelSequence}`
+    // A FollowButton can appear multiple times on one screen (feed, profile, search).
+    // Supabase reuses channels with the same topic; a second component would then
+    // try to attach listeners to an already-subscribed channel. Give each effect
+    // instance its own topic and register every handler before subscribe().
+    const channel = supabase.channel(channelName)
+    channel.on('postgres_changes', { event: '*', schema: 'public', table: 'follows' }, () => void load())
+    channel.subscribe()
     return () => { live = false; stop(); void supabase.removeChannel(channel) }
   }, [me, userId])
 
