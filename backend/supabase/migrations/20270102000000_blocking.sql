@@ -6,7 +6,7 @@ stable
 security definer
 set search_path = pg_catalog, public, pg_temp
 as $$
-  select auth.uid() is not null and exists (
+  select exists (
     select 1 from public.blocks b
     where (b.blocker_id = auth.uid() and b.blocked_id = owner)
        or (b.blocker_id = owner and b.blocked_id = auth.uid())
@@ -24,7 +24,7 @@ begin
     ['follows','not public.hidden_from_me(follower_id) and not public.hidden_from_me(following_id)']]
   loop
     execute format('drop policy if exists hide_blocked on public.%I', item[1]);
-    execute format('create policy hide_blocked on public.%I as restrictive for select using (auth.uid() is not null and %s)', item[1], item[2]);
+    execute format('create policy hide_blocked on public.%I as restrictive for select using (%s)', item[1], item[2]);
   end loop;
 
   -- No liking or replying on a post you can no longer see.
