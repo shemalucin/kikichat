@@ -291,3 +291,26 @@
 .kc-voice .kc-speed{width:35px;height:28px;border-radius:8px;background:#ffffff18;font-size:11px;font-weight:700;flex:none}
 .kchat .mine .kc-voice .kc-speed{background:#00000025}
 .kc-voice audio{display:none}
+
+
+/* Compact, shrink-safe composer for narrow phones (320–420px). */
+@media (max-width: 420px) {
+  .kchat .kc-composer { width: 100%; min-width: 0; padding: 7px 6px max(8px, env(safe-area-inset-bottom)); }
+  .kchat .kc-line { width: 100%; min-width: 0; gap: 4px; align-items: flex-end; }
+  .kchat .kc-line > .kc-attach,
+  .kchat .kc-line > .kc-mic { width: 34px; height: 40px; }
+  .kchat .kc-line > .kc-attach svg,
+  .kchat .kc-line > .kc-mic svg { width: 18px; height: 18px; }
+  .kchat .kc-input { flex: 1 1 0; width: 0; min-width: 0; gap: 2px; padding: 3px; }
+  .kchat .kc-input > .ep-field.grow { flex: 1 1 0; width: 0; min-width: 0; align-self: flex-end; }
+  .kchat .kc-line .kc-input textarea { display: block; width: 100% !important; min-width: 0; max-width: 100%; padding: 10px 34px 10px 10px !important; font-size: 16px; line-height: 21px; }
+  .kchat .kc-input .kc-send { flex: 0 0 34px; width: 34px !important; height: 34px !important; margin: 0; }
+  html body .kchat .ep-field > button.ep-trigger.ep-trigger { right: 1px; width: 28px; height: 28px; }
+}
+@media (max-width: 350px) {
+  .kchat .kc-line { gap: 3px; }
+  .kchat .kc-line > .kc-attach,
+  .kchat .kc-line > .kc-mic { width: 30px; }
+  .kchat .kc-input .kc-send { flex-basis: 32px; width: 32px !important; height: 32px !important; }
+  .kchat .kc-line .kc-input textarea { padding-left: 8px !important; padding-right: 30px !important; }
+}
