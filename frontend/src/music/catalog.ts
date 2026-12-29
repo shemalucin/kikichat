@@ -39,52 +39,16 @@ function audiusStreamUrl(trackId: string) {
   return `${AUDIUS_API}/tracks/${encodeURIComponent(trackId)}/stream?${params}`
 }
 
-function fetchDeezerJsonp(path: string, signal: AbortSignal): Promise<unknown> {
-  return new Promise((resolve, reject) => {
-    if (signal.aborted) return reject(new DOMException('Request aborted.', 'AbortError'))
-    const callbackName = `kikichatDeezer_${crypto.randomUUID().replace(/-/g, '')}`
-    const script = document.createElement('script')
-    const params = new URLSearchParams({ output: 'jsonp', callback: callbackName })
-    const cleanup = () => {
-      window.clearTimeout(timeout)
-      signal.removeEventListener('abort', abort)
-      script.remove()
-      Reflect.deleteProperty(window, callbackName)
-    }
-    const abort = () => {
-      cleanup()
-      reject(new DOMException('Request aborted.', 'AbortError'))
-    }
-    const timeout = window.setTimeout(() => {
-      cleanup()
-      reject(new Error('Deezer request timed out.'))
-    }, 12000)
-    Object.defineProperty(window, callbackName, {
-      configurable: true,
-      value: (payload: unknown) => {
-        cleanup()
-        resolve(payload)
-      },
-    })
-    script.onerror = () => {
-      cleanup()
-      reject(new Error('Could not connect to Deezer.'))
-    }
-    signal.addEventListener('abort', abort, { once: true })
-    script.src = `${DEEZER_API}/${path}${path.includes('?') ? '&' : '?'}${params}`
-    document.head.appendChild(script)
-  })
-}
-
 async function fetchDeezerTracks(query: string, signal: AbortSignal, page = 0): Promise<MusicTrack[]> {
-  const params = new URLSearchParams({ limit: String(PAGE_SIZE), index: String(page * PAGE_SIZE) })
-  // "artist:Name" is used by the Rwandan feed.
-  const endpoint = query.trim() ? 'search' : 'chart/0/tracks'
+  const params = new URLSearchParams({ index: String(page * PAGE_SIZE) })
   if (query.trim()) params.set('q', query.trim())
-  const payload = await fetchDeezerJsonp(`${endpoint}?${params}`, signal)
-  if (!payload || typeof payload !== 'object' || !('data' in payload) || !Array.isArray(payload.data)) {
-    throw new Error('Deezer returned an unexpected response.')
+  const response = await fetch(`${API_URL}/api/music/search?${params}`, { signal, headers: { Accept: 'application/json' } })
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({})) as { message?: string }
+    throw new Error(body.message || `Deezer search failed (${response.status}).`)
   }
+  const payload = await response.json() as { data?: unknown[]; error?: { message?: string } }
+  if (payload.error || !Array.isArray(payload.data)) throw new Error(payload.error?.message || 'Deezer returned an unexpected response.')
   return payload.data.flatMap((value): MusicTrack[] => {
     if (!value || typeof value !== 'object') return []
     const track = value as Record<string, unknown>
@@ -97,20 +61,24 @@ async function fetchDeezerTracks(query: string, signal: AbortSignal, page = 0): 
     if ((typeof id !== 'string' && typeof id !== 'number') || typeof title !== 'string' || !title.trim() || typeof preview !== 'string' || !/^https:\/\//i.test(preview)) return []
     const providerId = String(id)
     return [{
-      id: `deezer:${providerId}`,
-      providerId,
-      source: 'deezer',
+      id: `deezer:${providerId}`, providerId, source: 'deezer',
       title: title.trim(),
       artist: typeof artist.name === 'string' && artist.name.trim() ? artist.name.trim() : 'Unknown artist',
       artworkUrl: typeof album.cover_medium === 'string' && /^https:\/\//i.test(album.cover_medium) ? album.cover_medium : null,
       duration: Number.isFinite(duration) && duration > 0 ? duration : 30,
-      previewDuration: 30,
-      previewUrl: preview,
-      streamable: true,
+      previewDuration: 30, previewUrl: preview, streamable: true,
     }]
   })
 }
 
+export type TrackLyrics = { available: boolean; plainLyrics: string | null; syncedLyrics: string | null; instrumental?: boolean }
+export async function fetchTrackLyrics(track: MusicTrack, signal: AbortSignal): Promise<TrackLyrics> {
+  if (track.source === 'upload') return { available: false, plainLyrics: null, syncedLyrics: null }
+  const params = new URLSearchParams({ title: track.title, artist: track.artist, duration: String(track.duration) })
+  const response = await fetch(`${API_URL}/api/music/lyrics?${params}`, { signal, headers: { Accept: 'application/json' } })
+  if (!response.ok) throw new Error(response.status === 429 ? 'Lyrics are temporarily rate-limited.' : 'Lyrics could not be loaded right now.')
+  return await response.json() as TrackLyrics
+}
 async function fetchAudiusTracks(query: string, genre: string | undefined, signal: AbortSignal, page: number): Promise<MusicTrack[]> {
   const params = new URLSearchParams({ app_name: 'KikiChat', limit: String(PAGE_SIZE), offset: String(page * PAGE_SIZE) })
   if (AUDIUS_KEY) params.set('api_key', AUDIUS_KEY)
