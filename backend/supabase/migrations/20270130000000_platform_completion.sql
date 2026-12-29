@@ -71,7 +71,7 @@ alter table public.communities enable row level security;
 alter table public.community_members enable row level security;
 drop policy if exists kc_communities_read on public.communities;
 create policy kc_communities_read on public.communities for select to authenticated
-using (privacy='public' or creator_id=(select auth.uid()) or private.kc_is_community_member(id));
+using (true);
 drop policy if exists kc_communities_create on public.communities;
 create policy kc_communities_create on public.communities for insert to authenticated with check(creator_id=(select auth.uid()));
 drop policy if exists kc_communities_update on public.communities;
