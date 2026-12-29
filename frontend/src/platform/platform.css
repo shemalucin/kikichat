@@ -1359,3 +1359,97 @@ textarea.field { min-height: 90px; resize: vertical; }
 .platform .sidebar .sidebar-shortcuts-close:hover{background:#ffffff12;color:#fff}
 @media(max-width:760px){.sidebar-more-popover{left:auto;right:0}.sidebar-more{display:none}}
 @media(prefers-reduced-motion:reduce){.sidebar-more-popover{animation:none}.platform .sidebar .sidebar-more-trigger,.platform .sidebar .sidebar-more-scroll>button{transition:none}}
+
+
+/* Settings navigation polish: dock directly to the app rail and align every item. */
+.settings.settings-v2 {
+  padding-left: 0;
+  grid-template-columns: minmax(218px, 244px) minmax(0, 720px);
+  column-gap: 26px;
+}
+.settings-v2 > .settings-nav {
+  margin: 0;
+  padding: 16px 12px 18px;
+  border-left: 0;
+  border-radius: 0 16px 16px 0;
+  box-shadow: 8px 8px 26px #00000012;
+}
+.settings-v2 > .settings-nav > h1 {
+  margin: 2px 8px 5px;
+  font-size: 21px;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+}
+.settings-v2 .settings-nav-subtitle {
+  margin: 0 8px 16px;
+  max-width: 190px;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.settings-v2 .settings-group {
+  gap: 3px;
+  margin: 6px 0 13px;
+}
+.settings-v2 .settings-group h3 {
+  margin: 8px 9px 5px;
+  line-height: 1.3;
+}
+.platform .settings-v2 .settings-nav button:not(.settings-logout) {
+  display: grid;
+  grid-template-columns: 19px minmax(0,1fr) 14px;
+  align-items: center;
+  column-gap: 10px;
+  min-height: 43px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  text-align: left;
+}
+.platform .settings-v2 .settings-nav button > svg:first-child {
+  width: 17px;
+  height: 17px;
+  color: #92929d;
+  stroke-width: 1.9;
+}
+.platform .settings-v2 .settings-nav button.active {
+  border-color: color-mix(in srgb,var(--accent) 22%,transparent);
+  background: color-mix(in srgb,var(--accent) 12%,transparent);
+}
+.platform .settings-v2 .settings-nav button.active > svg:first-child {
+  color: var(--accent);
+}
+.settings-v2 .settings-nav button > span {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  align-content: center;
+}
+.settings-v2 .settings-nav button strong {
+  overflow: hidden;
+  color: #e8e8ed;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-v2 .settings-nav button small {
+  overflow: hidden;
+  color: #777780;
+  font-size: 9px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+}
+.settings-v2 .settings-nav button .settings-chevron {
+  width: 14px;
+  height: 14px;
+  color: #62626b;
+}
+.settings-v2 > .settings-detail {
+  padding-top: 16px;
+}
+@media (max-width: 760px) {
+  .settings.settings-v2 { padding: 14px 12px 34px; }
+  .settings-v2 > .settings-nav { border-left: 1px solid var(--stroke); border-radius: 15px; }
+  .settings-v2 > .settings-detail { padding: 16px 0 24px; }
+}
