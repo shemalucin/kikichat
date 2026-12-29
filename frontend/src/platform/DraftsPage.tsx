@@ -1,5 +1,5 @@
 import { useCallback,useEffect,useState,type FormEvent } from 'react'
-import { FileText,Plus,Trash2,RefreshCw } from 'lucide-react'
+import { FileText, Plus, Trash2, RefreshCw } from 'lucide-react'
 import { API_URL } from '../config'
 import { supabase } from '../lib/supabase'
 import { Empty } from './ui'
