@@ -3,7 +3,7 @@ import { usePresence } from './presence'
 import { lazy, Suspense } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { BarChart3, Bell, ChevronRight, Compass, FileText, Home, LifeBuoy, MessageCircle, Plus, Search, Settings as Gear, Users, ShieldCheck, Sparkles, User } from 'lucide-react'
+import { BarChart3, Bell, ChevronRight, Compass, FileText, Home, LifeBuoy, MessageCircle, Plus, Search, Settings as Gear, Users, Users, ShieldCheck, Sparkles, User } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { avatarOf, type Profile } from './data'
@@ -24,6 +24,7 @@ import './refined-ui.css'
 import './platform-completion.css'
 
 const ChatPage = lazy(() => import('./ChatPage').then((m) => ({ default: m.ChatPage })))
+const GroupsPage = lazy(() => import('./GroupsPage').then((m) => ({ default: m.GroupsPage })))
 const GroupChatPage = lazy(() => import('./GroupChatPage').then((m) => ({ default: m.GroupChatPage })))
 const Settings = lazy(() => import('./Settings').then((m) => ({ default: m.Settings })))
 const Spotlight = lazy(() => import('./Spotlight').then((m) => ({ default: m.Spotlight })))
