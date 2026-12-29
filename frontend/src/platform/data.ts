@@ -196,15 +196,20 @@ export async function fetchTrending(limit: number, videosOnly: boolean): Promise
     .map((post) => ({ ...post, views: null }))
 }
 
-const viewed = new Set<string>()
+const viewedAt = new Map<string, number>()
+const VIEW_COOLDOWN_MS = 30 * 60 * 1000
 export function recordView(postId: string) {
-  if (viewed.has(postId)) return
-  viewed.add(postId)
-  // A missing migration or a network blip only means this view is not counted.
+  const now = Date.now()
+  const previous = viewedAt.get(postId) || 0
+  if (now - previous < VIEW_COOLDOWN_MS) return
+  viewedAt.set(postId, now)
+  // The database applies the same cooldown atomically across tabs and devices.
   void Promise.all([
     supabase.rpc('record_view', { p_post_id: postId }),
     supabase.rpc('record_creator_view', { p_post_id: postId }),
-  ]).then(([legacy, analytics]) => { if (legacy.error && analytics.error) viewed.delete(postId) })
+  ]).then(([legacy, analytics]) => {
+    if (legacy.error && analytics.error) viewedAt.delete(postId)
+  }).catch(() => viewedAt.delete(postId))
 }
 
 /** A still frame from a video file, used as its thumbnail. Returns null if the browser cannot decode it. */
