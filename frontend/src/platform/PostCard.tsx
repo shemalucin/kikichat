@@ -13,6 +13,7 @@ import { href, openPost } from './route'
 import { FollowButton } from './ui'
 import { saveItem, unsaveItem } from './SavedCollections'
 import { LikesPeople } from './LikesPeople'
+import { ProfileHoverCard } from './ProfileHoverCard'
 
 /** Like Instagram: the frame follows the media's shape, between 4:5 portrait and 1.91:1 landscape. */
 const frameRatio = (width: number, height: number) => width > 0 && height > 0 ? width / height : 1
@@ -128,10 +129,15 @@ export function PostHeader({ post, me, onDeleted }: { post: Post; me: string; on
 
   return (
     <header className="post-header">
-      <a href={href('u', post.profiles?.username)}>
+      {post.media_type === 'image' || post.media_type === 'video'
+        ? <ProfileHoverCard me={me} profile={post.profiles}>{<a href={href('u', post.profiles?.username)}>
         <img src={avatarOf(post.profiles)} alt="" />
         <span><strong>{nameOf(post.profiles)} <PremiumBadge userId={post.user_id} /></strong><small>@{post.profiles?.username}</small></span>
-      </a>
+      </a>}</ProfileHoverCard>
+        : <a href={href('u', post.profiles?.username)}>
+        <img src={avatarOf(post.profiles)} alt="" />
+        <span><strong>{nameOf(post.profiles)} <PremiumBadge userId={post.user_id} /></strong><small>@{post.profiles?.username}</small></span>
+      </a>}
       <FollowButton me={me} userId={post.user_id} />
       <div className="more-wrap">
         <button className="icon-button" aria-label="Post options" aria-expanded={menu} onClick={() => setMenu(!menu)}><MoreHorizontal size={20} /></button>
@@ -258,7 +264,9 @@ export function PostCard({ post, me }: { post: Post; me: string }) {
         <PostAudioBadge post={post} />
       </div>
       <PostActions post={post} me={me} onComment={() => openPost(post.id)} />
-      {post.caption && <p className="post-caption"><a href={href('u', post.profiles?.username)}>{post.profiles?.username}</a> {post.caption}</p>}
+      {post.caption && <p className="post-caption">{post.media_type === 'image' || post.media_type === 'video'
+        ? <ProfileHoverCard me={me} profile={post.profiles}><a href={href('u', post.profiles?.username)}>{post.profiles?.username}</a></ProfileHoverCard>
+        : <a href={href('u', post.profiles?.username)}>{post.profiles?.username}</a>} {post.caption}</p>}
       <footer className="post-foot">
         <button onClick={() => openPost(post.id)}>{comments ? `View all ${comments} comment${comments === 1 ? '' : 's'}` : 'Add a comment'}</button>
         <time dateTime={post.created_at}>{timeAgo(post.created_at)}</time>
