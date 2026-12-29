@@ -222,3 +222,5 @@
   .platform .sidebar-group-label { display:none; }
   .platform .sidebar-nav-group + .sidebar-nav-group { padding:0; border:0; }
 }
+
+@media(max-width:760px){.platform .sidebar nav>.nav-groups{display:none!important}}
