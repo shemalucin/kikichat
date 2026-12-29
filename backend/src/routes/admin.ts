@@ -99,9 +99,6 @@ adminRouter.post('/requests/:id/:decision', async (req, res) => {
   }
   res.json({ ok: true })
 })
-adminRouter.get('/help-tickets', async (_req, res) => {
-  res.json(check(await admin.from('help_center_tickets').select('id,user_id,contact_email,category,subject,status,priority,target_user_id,details,created_at,updated_at').order('created_at', { ascending: false }).limit(200)).data)
-})
 adminRouter.get('/announcements', async (_req, res) => {
   res.json(check(await admin.from('system_announcements').select('*').order('created_at', { ascending: false }).limit(100)).data)
 })
@@ -119,7 +116,7 @@ adminRouter.get('/settings', async (_req, res) => {
 })
 adminRouter.put('/settings/:key', async (req, res) => {
   const key = String(req.params.key)
-  if (!['maintenance_mode','registration_enabled','ai_support_enabled','content_moderation_enabled'].includes(key) || typeof req.body?.value !== 'boolean') throw new ApiError(400, 'bad_request', 'Invalid platform setting.')
+  if (!['maintenance_mode','registration_enabled','content_moderation_enabled'].includes(key) || typeof req.body?.value !== 'boolean') throw new ApiError(400, 'bad_request', 'Invalid platform setting.')
   const result = check(await admin.from('platform_settings').upsert({ key, value: req.body.value, updated_by: (req as unknown as AuthedRequest).user.id, updated_at: new Date().toISOString() }, { onConflict: 'key' }).select().single())
   await log((req as unknown as AuthedRequest).user.id, 'update_setting_' + key, String(req.body.value))
   res.json(result)
