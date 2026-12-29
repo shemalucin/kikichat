@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Bookmark, FolderPlus, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
+import { Bookmark, FolderPlus, Pencil, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/toast-context'
 import './saved-collections.css'
