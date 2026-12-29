@@ -51,3 +51,14 @@ export const api = {
   usernameAvailable: (username: string, signal: AbortSignal) =>
     request<{ available: boolean }>(`/username-available?username=${encodeURIComponent(username)}`, { signal }),
 }
+
+
+export async function submitContentReport(token: string, input: { targetType: 'post' | 'comment' | 'user' | 'story'; targetId: string; reason: 'spam' | 'harassment' | 'hate' | 'nudity' | 'violence' | 'scam' | 'impersonation' | 'other'; details: string }) {
+  let response: Response
+  try {
+    response = await fetch(API_URL + '/api/reports', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(input) })
+  } catch { throw new ApiError(OFFLINE) }
+  const body = await response.json().catch(() => null)
+  if (!response.ok) throw new ApiError(body?.error?.message ?? 'Could not submit your report.', body?.error?.code ?? 'report_failed')
+  return body as { ok: true; reportId: string }
+}
