@@ -1,8 +1,9 @@
 import { EmojiField } from '../emoji/EmojiField'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Heart, Send, X } from 'lucide-react'
+import { Flag, Heart, Send, X } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
+import { submitContentReport } from '../lib/api'
 import { avatarOf, notifyChange, timeAgo, type Post, type Profile } from './data'
 import { href } from './route'
 import { PremiumBadge } from './PremiumBadge'
@@ -55,6 +56,19 @@ export function Comments({ post, me, autoFocus, focus }: { post: Post; me: strin
     notifyChange()
   }
 
+  const reportComment = async (comment: Comment) => {
+    try {
+      const { data } = await supabase.auth.getSession()
+      if (!data.session?.access_token) throw new Error('Your session has ended. Sign in again.')
+      await submitContentReport(data.session.access_token, {
+        targetType: 'comment', targetId: comment.id, reason: 'other', details: 'Reported from the comment thread.',
+      })
+      toast('success', 'Comment report submitted for review.')
+    } catch (error) {
+      toast('error', error instanceof Error ? error.message : 'Could not report this comment.')
+    }
+  }
+
   const toggleLike = async (comment: Comment) => {
     const liked = comment.comment_likes.some((like) => like.user_id === me)
     const { error } = liked
@@ -87,6 +101,7 @@ export function Comments({ post, me, autoFocus, focus }: { post: Post; me: strin
                     <Heart size={13} fill={liked ? 'currentColor' : 'none'} /> {comment.comment_likes.length || 'Like'}
                   </button>
                   <button onClick={() => { setReplyTo(comment); input.current?.focus() }}>Reply</button>
+                  {comment.user_id !== me && <button aria-label="Report comment" title="Report comment" onClick={() => void reportComment(comment)}><Flag size={13} /></button>}
                 </div>
                 {replies.filter((reply) => reply.comment_id === comment.id).map((reply) => (
                   <div className={`comment-row reply ${reply.id === focus ? 'focused' : ''}`} key={reply.id} data-comment={reply.id}>{line(reply)}</div>
