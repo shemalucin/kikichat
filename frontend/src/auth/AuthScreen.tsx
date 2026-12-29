@@ -287,6 +287,7 @@ export function AuthScreen() {
         {mode === 'verify' && <button type="button" className="au-link" onClick={() => switchMode('signin')}>Back to sign in</button>}
         {mode === 'resend' && <button type="button" className="au-link" onClick={() => switchMode('signin')}>Back to sign in</button>}
       </p>
+      <div className="au-about-line"><span>Curious about KikiChat?</span><a href="/about">About KikiChat <span aria-hidden="true">↗</span></a></div>
     </AuthLayout>
   )
 }
