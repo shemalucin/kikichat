@@ -5,7 +5,7 @@ import { Empty } from './ui'
 import './creator-insights.css'
 
 type Summary = {
-  period_days:number; total_posts:number; views:number; reach:number; likes:number; comments:number; shares:number; saves:number;
+  period_days:number; total_posts:number; views:number; reach:number; likes:number; comments:number; shares:number; saves:number; all_time_views:number; all_time_reach:number; all_time_likes:number; all_time_comments:number; all_time_shares:number; all_time_saves:number;
   daily_views:{day:string;views:number;reach:number}[];
   top_posts:{id:string;caption:string;media_type:string;views:number;likes:number;comments:number}[];
 }
@@ -15,13 +15,32 @@ const fmt=(n:number)=>new Intl.NumberFormat().format(n||0)
 const dateLabel=(v:string)=>new Date(v+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})
 export function CreatorInsights() {
  const [days,setDays]=useState(30),[summary,setSummary]=useState<Summary|null>(null),[growth,setGrowth]=useState<Growth|null>(null),[detail,setDetail]=useState<Detail|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState('')
- const load=useCallback(async()=>{
-  setLoading(true);setError('')
+ const load=useCallback(async(silent=false)=>{
+  if(!silent)setLoading(true)
+  setError('')
   const [summaryResult,growthResult]=await Promise.all([supabase.rpc('creator_insights_summary',{p_days:days}),supabase.rpc('creator_growth_summary',{p_days:days})])
   if(summaryResult.error){setError('Insights are temporarily unavailable. Please try again.');setLoading(false);return}
   setSummary(summaryResult.data as Summary);setGrowth(growthResult.error?null:growthResult.data as Growth);setLoading(false)
  },[days])
- useEffect(()=>{void load()},[load])
+ useEffect(()=>{
+  let active=true, timer:ReturnType<typeof window.setTimeout>|undefined
+  let channel:ReturnType<typeof supabase.channel>|undefined
+  const refresh=()=>{if(timer)window.clearTimeout(timer);timer=window.setTimeout(()=>{if(active)void load(true)},350)}
+  void supabase.auth.getUser().then(({data})=>{
+   const uid=data.user?.id
+   if(!active||!uid)return
+   channel=supabase.channel('creator-insights-'+uid)
+    .on('postgres_changes',{event:'*',schema:'public',table:'likes'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'comments'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'posts',filter:'user_id=eq.'+uid},refresh)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'creator_view_events',filter:'creator_id=eq.'+uid},refresh)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'creator_share_events',filter:'creator_id=eq.'+uid},refresh)
+    .subscribe()
+  })
+  const fallback=window.setInterval(()=>{if(active)void load(true)},30000)
+  return()=>{active=false;window.clearInterval(fallback);if(timer)window.clearTimeout(timer);if(channel)void supabase.removeChannel(channel)}
+ },[load])
+
  const open=async(id:string)=>{
   setDetail(null)
   const {data,error}=await supabase.rpc('creator_item_insights',{p_post_id:id})
@@ -37,8 +56,9 @@ export function CreatorInsights() {
   {error&&<p className="ci-error" role="status">{error}</p>}
   {loading?<div className="ci-skeleton"><i/><i/><i/><i/><i/><i/></div>:summary&&<>
    <div className="ci-total"><span>Content published</span><strong>{fmt(summary.total_posts)}</strong></div>
+   <section className="ci-section ci-lifetime"><div className="ci-section-head"><div><h2>All-time performance</h2><p>Totals from the actual likes, comments, shares, saves and view records on your content.</p></div></div><div className="ci-metrics">{[['Views',summary.all_time_views,Eye],['Unique audience',summary.all_time_reach,BarChart3],['Likes',summary.all_time_likes,Heart],['Comments',summary.all_time_comments,MessageCircle],['Shares',summary.all_time_shares,Share2],['Saves',summary.all_time_saves,Bookmark]].map(([label,value,Icon])=>{const I=Icon as typeof Eye;return <div className="ci-metric" key={String(label)}><span><I size={16}/>{String(label)}</span><strong>{fmt(Number(value)||0)}</strong></div>})}</div></section>
    <div className="ci-metrics">{metrics.map(([label,value,Icon,key])=><div className="ci-metric" key={label}><span><Icon size={16}/>{label}</span><div><strong>{fmt(value)}</strong><small className="ci-growth">{growthFor(key)}</small></div></div>)}</div>
-   <section className="ci-section"><div className="ci-section-head"><div><h2>Views over time</h2><p>Unique viewers, with a 30-minute repeat-view cooldown per post.</p></div></div>
+   <section className="ci-section"><div className="ci-section-head"><div><h2>Views over time</h2><p>Unique post-viewer pairs per day. Repeat views count again after the 30-minute cooldown.</p></div></div>
     {summary.daily_views.length?<div className="ci-chart" role="img" aria-label="Daily views chart">{summary.daily_views.map(d=><div className="ci-bar-col" key={d.day}><strong>{d.views}</strong><i style={{height:Math.max(4,d.views/max*100)+'%'}}/><small>{dateLabel(d.day)}</small></div>)}</div>:<p className="ci-empty">No view activity in this period yet.</p>}
    </section>
    <section className="ci-section"><div className="ci-section-head"><div><h2>Top performing content</h2><p>Ranked by views, likes and comments.</p></div></div>
