@@ -8,7 +8,7 @@ import { requireAuth, type AuthedRequest } from '../middleware/auth.js'
 export const helpRouter = Router()
 const aiLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false })
 const ticketLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 8, standardHeaders: 'draft-8', legacyHeaders: false })
-const check = <T extends { error: { message: string } | null }>(result: T) => {
+const check = <T extends { data: unknown; error: { message: string } | null }>(result: T) => {
   if (result.error) throw new ApiError(503, 'database_error', 'The Help Center could not access its support data. Please retry.')
   return result
 }
@@ -75,7 +75,7 @@ helpRouter.post('/chat', aiLimiter, async (req,res) => {
   res.json({answer,model:process.env.NVIDIA_MODEL || 'nvidia/nemotron-3.5-lightning-30b-a3b',sources:ranked.map(x=>({title:x.article.title,category:x.article.category,slug:x.article.slug}))})
 })
 helpRouter.get('/tickets', async (req,res) => {
-  const result = check(await admin.from('help_support_tickets').select('id,subject,category,priority,status,created_at,updated_at,last_reply_at').eq('user_id',me(req as AuthedRequest)).order('updated_at',{ascending:false}).limit(50))
+  const result = check(await admin.from('help_support_tickets').select('id,subject,category,priority,status,description,created_at,updated_at,last_reply_at').eq('user_id',me(req as AuthedRequest)).order('updated_at',{ascending:false}).limit(50))
   res.json({tickets:result.data ?? []})
 })
 helpRouter.post('/tickets', ticketLimiter, async (req,res) => {
