@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Image as ImageIcon, Play } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { avatarOf, mediaOf, nameOf, notifyChange, onChange, POST_FIELDS, type Post, type Profile } from './data'
+import { avatarOf, mediaOf, nameOf, notifyChange, POST_FIELDS, type Post, type Profile } from './data'
 import { href } from './route'
 
 type PreviewStats = { posts: number; followers: number; following: number }
@@ -48,7 +48,7 @@ export function ProfileHoverCard({ me, profile, children }: { me: string; profil
     if (closeTimer.current) window.clearTimeout(closeTimer.current)
     const host = event?.currentTarget?.closest('.profile-hover-anchor') as HTMLElement | null
     const rect = host?.getBoundingClientRect()
-    if (rect) setPosition({ left: Math.max(12, Math.min(rect.left, window.innerWidth - 332)), top: Math.min(rect.bottom + 8, window.innerHeight - 360) })
+    if (rect) setPosition({ left: Math.max(12, Math.min(rect.left, window.innerWidth - 332)), top: Math.max(12, Math.min(rect.bottom + 8, window.innerHeight - 360)) })
     if (!open && !loaded.current) timer.current = window.setTimeout(() => { setOpen(true); void load() }, 420)
     else { if (timer.current) window.clearTimeout(timer.current); setOpen(true) }
   }
@@ -93,7 +93,8 @@ export function ProfileHoverCard({ me, profile, children }: { me: string; profil
               const media = mediaOf(post)
               return <a key={post.id} href={href('p', post.id)} aria-label={post.caption || 'Open recent post'} onClick={() => setOpen(false)}>
                 {media.kind === 'image' ? <img src={media.src} alt="" loading="lazy"/>
-                  : media.kind === 'video' ? <><img src={media.poster || media.src} alt="" loading="lazy"/><Play size={13}/></>
+                   : media.kind === 'video' && media.poster ? <><img src={media.poster} alt="" loading="lazy"/><Play size={13}/></>
+                  : media.kind === 'video' ? <span className="profile-hover-empty"><Play size={18}/></span>
                   : media.kind === 'embed' && media.poster ? <><img src={media.poster} alt="" loading="lazy"/><Play size={13}/></>
                   : <span className="profile-hover-empty"><ImageIcon size={18}/></span>}
               </a>
