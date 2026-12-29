@@ -38,7 +38,8 @@ function validateDraft(input: z.infer<typeof draftSchema>) {
     throw new ApiError(400,'bad_request','Choose a video before saving this draft.')
   }
   if (input.mediaType === 'voice' && !input.mediaUrl && !input.musicData) throw new ApiError(400,'bad_request','Add a voice recording or music track before saving this story.')
-  if (input.mediaType === 'text' && !input.caption.trim()) {
+  if (input.mediaType === 'link' && !input.externalUrl?.trim()) throw new ApiError(400,'bad_request','Add a valid web link before saving this draft.')
+  if (input.mediaType === 'text' && !input.caption.trim() && !(input.targetType === 'story' && Array.isArray(input.stickerData) && input.stickerData.length > 0)) {
     throw new ApiError(400,'bad_request','Write something before saving this draft.')
   }
   if (input.targetType === 'story' && input.mediaUrls?.length) {
