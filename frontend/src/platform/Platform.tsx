@@ -3,7 +3,7 @@ import { usePresence } from './presence'
 import { lazy, Suspense } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { Bell, ChevronRight, Home, MessageCircle, Plus, Search, Settings as Gear, ShieldCheck, Sparkles, User } from 'lucide-react'
+import { BarChart3, Bell, ChevronRight, Home, MessageCircle, Plus, Search, Settings as Gear, ShieldCheck, Sparkles, User } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { avatarOf, type Profile } from './data'
@@ -26,6 +26,7 @@ const NotificationsPage = lazy(() => import('./NotificationsPage').then((m) => (
 const AdminDashboard = lazy(() => import('./AdminDashboard').then((m) => ({ default: m.AdminDashboard })))
 const HelpCenter = lazy(() => import('./HelpCenter').then((m) => ({ default: m.HelpCenter })))
 const CreatePost = lazy(() => import('./CreatePost').then((m) => ({ default: m.CreatePost })))
+const CreatorInsights = lazy(() => import('./CreatorInsights').then((m) => ({ default: m.CreatorInsights })))
 
 const NAV = [
   { name: 'Home', page: 'home', icon: Home },
@@ -33,6 +34,7 @@ const NAV = [
   { name: 'Notifications', page: 'notifications', icon: Bell },
   { name: 'Post', page: 'create', icon: Plus },
   { name: 'Spotlight', page: 'spotlight', icon: Sparkles },
+  { name: 'Insights', page: 'insights', icon: BarChart3 },
   { name: 'Profile', page: 'profile', icon: User },
   { name: 'Settings', page: 'settings', icon: Gear },
 ]
@@ -122,6 +124,7 @@ export function Platform({ session }: { session: Session }) {
           : base.page === 'create' ? <CreatePost key={base.arg} me={me} initial={base.arg} />
           : base.page === 'chat' ? <ChatPage me={me} open={base.arg} />
           : base.page === 'spotlight' ? <Spotlight me={me} />
+          : base.page === 'insights' ? <CreatorInsights me={me} />
           : base.page === 'notifications' ? <NotificationsPage me={me} active={route.page !== 'p'} />
           : base.page === 'profile' ? <ProfilePage key={`me-${base.arg}`} me={me} initialTab={base.arg || 'Posts'} onChanged={loadProfile} />
           : base.page === 'settings' ? <Settings me={me} email={session.user.email ?? ''} profile={profile} onChanged={loadProfile} />
