@@ -24,11 +24,12 @@ export function useAttachmentUrl(path: string | null, local?: File) {
   return url
 }
 
-function Voice({ url }: { url: string }) {
+function Voice({ url, duration }: { url: string; duration?: number | null }) {
   const audio = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState(false)
   const [at, setAt] = useState(0)
-  const [total, setTotal] = useState(0)
+  const [total, setTotal] = useState(duration ?? 0)
+  const [speed, setSpeed] = useState(1)
   const length = (e: HTMLAudioElement) => {
     // Recorded WebM reports no length until it has been sought to the end once.
     if (e.duration === Infinity) e.currentTime = 1e9
@@ -37,7 +38,8 @@ function Voice({ url }: { url: string }) {
   return <div className="kc-voice">
     <button type="button" aria-label={playing ? 'Pause voice message' : 'Play voice message'} onClick={() => playing ? audio.current!.pause() : void audio.current!.play()}>{playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}</button>
     <input type="range" aria-label="Position" min={0} max={total || 1} step={.05} value={Math.min(at, total || 1)} onChange={(e) => { audio.current!.currentTime = Number(e.target.value); setAt(Number(e.target.value)) }} />
-    <span>{seconds(playing || at ? at : total)}</span>
+    <span>{seconds(at)} / {seconds(total)}</span>
+    <button type="button" className="kc-speed" aria-label="Change playback speed" title="Playback speed" onClick={() => { const next = speed === 1 ? 1.5 : speed === 1.5 ? 2 : 1; setSpeed(next); if (audio.current) audio.current.playbackRate = next }}>{speed}x</button>
     <audio ref={audio} src={url} preload="metadata" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setAt(0)}
       onLoadedMetadata={(e) => length(e.currentTarget)} onDurationChange={(e) => { const el = e.currentTarget; if (Number.isFinite(el.duration)) { setTotal(el.duration); if (el.paused) el.currentTime = 0 } }}
       onTimeUpdate={(e) => { if (e.currentTarget.currentTime < 1e8) setAt(e.currentTarget.currentTime) }} />
@@ -57,11 +59,11 @@ export function Lightbox({ url, kind, name, close }: { url: string; kind: 'image
 }
 
 export function MessageMedia({ m, local }: { m: Message; local?: File }) {
-  const url = useAttachmentUrl(m.media_url, local)
+  const url = useAttachmentUrl(m.storage_url || m.media_url, local)
   const [open, setOpen] = useState(false)
   const name = m.attachment_name ?? 'Attachment'
   if (!url) return <span className="kc-media-wait" role="status" aria-label="Loading attachment" />
-  if (m.message_type === 'voice') return <Voice url={url} />
+  if (m.message_type === 'voice') return <Voice url={url} duration={m.duration_seconds} />
   if (m.message_type === 'file') return <a className="kc-file" href={url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}><FileText size={22} /><span><strong>{name}</strong><small>{fileSize(m.file_size ?? local?.size)}</small></span></a>
   const kind = m.message_type === 'video' ? 'video' : 'image'
   return <>
