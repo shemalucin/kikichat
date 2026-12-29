@@ -47,7 +47,7 @@ const NAV_GROUPS = [
     { name: 'Spotlight', page: 'spotlight', icon: Sparkles },
   ] },
   { label: 'CREATOR TOOLS', items: [
-    { name: 'Insights', page: 'insights', icon: BarChart3 },
+    { name: 'Dashboard', page: 'insights', icon: BarChart3 },
     { name: 'Drafts', page: 'drafts', icon: FileText },
   ] },
   { label: 'YOUR ACCOUNT', items: [
