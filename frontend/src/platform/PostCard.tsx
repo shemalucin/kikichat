@@ -12,6 +12,7 @@ import { avatarOf, imagesOf, mediaOf, nameOf, notifyChange, recordView, timeAgo,
 import { href, openPost } from './route'
 import { FollowButton } from './ui'
 import { saveItem, unsaveItem } from './SavedCollections'
+import { LikesPeople } from './LikesPeople'
 
 /** Like Instagram: the frame follows the media's shape, between 4:5 portrait and 1.91:1 landscape. */
 const frameRatio = (width: number, height: number) => width > 0 && height > 0 ? width / height : 1
@@ -225,6 +226,7 @@ export function PostActions({ post, me, onComment }: { post: Post; me: string; o
       </div>
       <div className="post-stats">
         <p className="like-count">{likes} {likes === 1 ? 'like' : 'likes'}</p>
+        {(post.media_type === 'image' || post.media_type === 'video') && <LikesPeople postId={post.id} me={me} count={likes} />}
       </div>
     </>
   )
