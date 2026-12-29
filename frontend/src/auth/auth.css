@@ -8,7 +8,7 @@
 .au-brand span { color: color-mix(in srgb, var(--accent) 46%, white); }
 .au-mascot { width: 100%; display: grid; place-items: center; }
 
-.bunny { width: min(100%, 330px); height: auto; overflow: visible; filter: drop-shadow(0 22px 24px rgba(5, 3, 40, .45)); animation: bunny-float 3.8s ease-in-out infinite, bunny-bounce 2s ease-in-out infinite; }
+.bunny { width: min(100%, 330px); height: auto; overflow: visible; filter: drop-shadow(0 22px 24px rgba(0, 0, 0, .45)); animation: bunny-float 3.8s ease-in-out infinite, bunny-bounce 2s ease-in-out infinite; }
 @keyframes bunny-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 @keyframes bunny-bounce { 0%, 100% { transform: translateY(0) rotate(0deg); } 25% { transform: translateY(-5px) rotate(-2deg); } 75% { transform: translateY(-5px) rotate(2deg); } }
 .bunny-ear, .bunny-paw, .bunny-eyes { transition: transform .4s cubic-bezier(.34, 1.4, .64, 1); }
@@ -29,8 +29,8 @@
 .bunny.peeking .bunny-paw.right { transform: translate(-2px, -46px); }
 
 .au-panel { width: min(100%, 520px); min-width: 0; justify-self: center; display: flex; flex-direction: column; justify-content: center; padding: 24px 0; }
-.au-switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; margin-bottom: 26px; border-radius: 14px; background: #0a102f; border: 1px solid rgba(154, 168, 220, .13); }
-.au-switch::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 10px; background: #2a2c6e; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); transition: transform .35s cubic-bezier(.4, 0, .2, 1); }
+.au-switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; margin-bottom: 26px; border-radius: 14px; background: #111111; border: 1px solid rgba(154, 168, 220, .13); }
+.au-switch::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 10px; background: #242424; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); transition: transform .35s cubic-bezier(.4, 0, .2, 1); }
 .au-switch.signup::before { transform: translateX(100%); }
 .au-switch button { position: relative; height: 40px; border: 0; background: none; color: #9da7c7; font-weight: 700; font-size: 14px; }
 .au-switch button[aria-pressed='true'] { color: #fff; }
@@ -47,7 +47,7 @@
 
 .au-field { min-width: 0; margin-bottom: 14px; }
 .au-field > label { display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 700; color: #c8cfea; }
-.au-control { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 13px; border-radius: 11px; color: #8d97bd; background: #0c1334; border: 1px solid rgba(154, 168, 220, .2); transition: border-color .2s, box-shadow .2s; }
+.au-control { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 13px; border-radius: 11px; color: #8d97bd; background: #111111; border: 1px solid rgba(154, 168, 220, .2); transition: border-color .2s, box-shadow .2s; }
 .au-control > svg { flex: none; }
 .au-control:focus-within { border-color: color-mix(in srgb, var(--accent) 84%, white); box-shadow: 0 0 0 3px color-mix(in srgb, color-mix(in srgb, var(--accent) 84%, white) 22%, transparent); }
 .au-control input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: #fff; font-size: 16px; }
@@ -67,7 +67,7 @@
 .au-avatar-pick { position: relative; flex: 1; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 11px; border: 1px dashed color-mix(in srgb, color-mix(in srgb, var(--accent) 52%, white) 35%, transparent); cursor: pointer; }
 .au-avatar-pick:focus-within { border-color: color-mix(in srgb, var(--accent) 84%, white); box-shadow: 0 0 0 3px color-mix(in srgb, color-mix(in srgb, var(--accent) 84%, white) 22%, transparent); }
 .au-avatar-pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.au-avatar-preview { flex: none; display: grid; place-items: center; width: 46px; height: 46px; overflow: hidden; border-radius: 50%; background: #252a68; color: color-mix(in srgb, var(--accent) 38%, white); }
+.au-avatar-preview { flex: none; display: grid; place-items: center; width: 46px; height: 46px; overflow: hidden; border-radius: 50%; background: #242424; color: color-mix(in srgb, var(--accent) 38%, white); }
 .au-avatar-preview img { width: 100%; height: 100%; object-fit: cover; }
 .au-avatar-pick strong { display: block; font-size: 13px; }
 .au-avatar-pick small { color: #9da7c7; font-size: 11.5px; }
@@ -171,7 +171,7 @@
 .au-page::before, .au-page::after { content: ''; position: fixed; z-index: -1; pointer-events: none; }
 .au-page::before { inset: -20%; background:
     radial-gradient(closest-side, color-mix(in srgb, var(--accent, #f26a0d) 24%, transparent), transparent) 12% 18% / 55% 60% no-repeat,
-    radial-gradient(closest-side, #4f46e533, transparent) 88% 78% / 60% 65% no-repeat,
+    radial-gradient(closest-side, #00000000, transparent) 88% 78% / 60% 65% no-repeat,
     radial-gradient(closest-side, #d6297622, transparent) 72% 12% / 45% 50% no-repeat;
   animation: au-drift 22s ease-in-out infinite alternate; }
 .au-page::after { inset: 0 0 -240px; opacity: .5; background:
