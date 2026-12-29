@@ -24,11 +24,15 @@ export type Source = 'all' | 'deezer' | 'audius'
 const CATEGORIES = {
   'All Trending': {}, 'Rwandan': {},
   'Afrobeats': { q: 'afrobeats' }, 'Amapiano': { q: 'amapiano' }, 'Gospel': { q: 'gospel' },
-  'Hip-Hop': { q: 'hip hop', genre: 'Hip-Hop/Rap' }, 'Pop': { q: 'pop', genre: 'Pop' }, 'R&B': { q: 'rnb', genre: 'R&B/Soul' },
-  'Dancehall': { q: 'dancehall', genre: 'Dancehall' }, 'Latin': { q: 'latin', genre: 'Latin' },
-  'Electronic': { q: 'electronic', genre: 'Electronic' }, 'Lo-Fi': { q: 'lofi', genre: 'Lo-Fi' },
-  'Rock': { q: 'rock', genre: 'Rock' }, 'Jazz': { q: 'jazz', genre: 'Jazz' }, 'Classical': { q: 'classical', genre: 'Classical' },
-  'Acoustic': { q: 'acoustic', genre: 'Acoustic' },
+  'Hip-Hop': { q: 'hip hop', genre: 'Hip-Hop/Rap' }, 'Trap': { q: 'trap' }, 'Drill': { q: 'drill' },
+  'Pop': { q: 'pop', genre: 'Pop' }, 'K-Pop': { q: 'k-pop' }, 'R&B': { q: 'rnb', genre: 'R&B/Soul' },
+  'Soul': { q: 'soul' }, 'Dancehall': { q: 'dancehall', genre: 'Dancehall' }, 'Reggae': { q: 'reggae' },
+  'Latin': { q: 'latin', genre: 'Latin' }, 'Arabic': { q: 'arabic pop' }, 'Bongo Flava': { q: 'bongo flava' },
+  'Electronic': { q: 'electronic', genre: 'Electronic' }, 'House': { q: 'house music' }, 'Techno': { q: 'techno' },
+  'Afro House': { q: 'afro house' }, 'Lo-Fi': { q: 'lofi', genre: 'Lo-Fi' }, 'Rock': { q: 'rock', genre: 'Rock' },
+  'Jazz': { q: 'jazz', genre: 'Jazz' }, 'Classical': { q: 'classical', genre: 'Classical' },
+  'Acoustic': { q: 'acoustic', genre: 'Acoustic' }, 'Country': { q: 'country' }, 'Indie': { q: 'indie' },
+  'Soundtracks': { q: 'soundtrack' }, 'Chill': { q: 'chill' },
 } satisfies Record<string, { q?: string; genre?: string }>
 export type MusicFilter = keyof typeof CATEGORIES
 export const FILTERS = Object.keys(CATEGORIES) as MusicFilter[]
@@ -120,7 +124,7 @@ async function fetchAudiusTracks(query: string, genre: string | undefined, signa
   })
 }
 
-const RWANDAN_ARTISTS = ['Meddy', 'The Ben', 'Chriss Eazy', 'Element Eleeh', 'Bruce Melodie']
+const RWANDAN_ARTISTS = ['Meddy', 'The Ben', 'Chriss Eazy', 'Element Eleeh', 'Bruce Melodie', 'Alyn Sano', 'Kenny Sol', 'Ish Kevin', 'Juno Kizigenza', 'Dany Nanone', 'King James', 'Davis D', 'Knowless', 'Yvan Buravan', 'Riderman']
 const plain = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 /** Round-robin, so every source shows up near the top. */
