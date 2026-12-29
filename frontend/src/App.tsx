@@ -9,6 +9,7 @@ const AuthScreen = lazy(() => import('./auth/AuthScreen').then((m) => ({ default
 const ResetPassword = lazy(() => import('./auth/ResetPassword').then((m) => ({ default: m.ResetPassword })))
 const Platform = lazy(() => import('./platform/Platform').then((m) => ({ default: m.Platform })))
 const AboutPage = lazy(() => import('./platform/AboutPage').then((m) => ({ default: m.AboutPage })))
+const LegalPage = lazy(() => import('./platform/LegalPage').then((m) => ({ default: m.LegalPage })))
 
 const RECOVERY_KEY = 'kikichat.recovery'
 if (openedFromRecoveryLink) sessionStorage.setItem(RECOVERY_KEY, '1')
@@ -58,7 +59,9 @@ export default function App() {
     window.history.replaceState(null, '', window.location.pathname)
   }, [toast])
 
-  if (window.location.pathname.replace(/\/$/, '') === '/about') return <Suspense fallback={<main className="loading-screen"><span>Loading About KikiChat…</span></main>}><AboutPage /></Suspense>
+  const publicPath = window.location.pathname.replace(/\/$/, '')
+  if (publicPath === '/about') return <Suspense fallback={<main className="loading-screen"><span>Loading About KikiChat…</span></main>}><AboutPage /></Suspense>
+  if (publicPath === '/privacy') return <Suspense fallback={<main className="loading-screen"><span>Loading Privacy Policy…</span></main>}><LegalPage kind="privacy" /></Suspense>
   if (loading) return (
     <main className="loading-screen" role="status" aria-live="polite" aria-busy="true">
       <Bunny mood="idle" />
