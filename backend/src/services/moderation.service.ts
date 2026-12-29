@@ -12,22 +12,7 @@ const ffmpeg = createRequire(import.meta.url)('ffmpeg-static') as string
 const must = <T>(r: { data: T; error: unknown }) => { if (r.error) throw r.error; return r.data }
 
 export async function moderate(input: unknown): Promise<Verdict> {
-  const openAiKey = process.env.OPENAI_API_KEY?.trim()
-  if (openAiKey) {
-    const r = await fetch('https://api.openai.com/v1/moderations', {
-      method: 'POST', signal: AbortSignal.timeout(15000),
-      headers: { Authorization: `Bearer ${openAiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'omni-moderation-latest', input }),
-    })
-    if (!r.ok) throw new Error(`moderation ${r.status}`)
-    const { categories: c, category_scores: s } = ((await r.json()) as any).results[0]
-    // High thresholds limit false strikes. Self-harm never earns a strike.
-    const category = ['sexual/minors', 'sexual', 'harassment/threatening', 'hate/threatening', 'hate', 'violence/graphic']
-      .find((k) => c[k] && (k === 'sexual/minors' || s[k] > 0.7))
-    return { flagged: Boolean(category), category, score: category ? s[category] : 0 }
-  }
 
-  // Gemini is the configured fallback when the dedicated OpenAI moderation key is unavailable.
   const geminiKey = process.env.GEMINI_API_KEY?.trim()
   if (!geminiKey) throw new Error('No moderation provider is configured')
   const parts: any[] = []
@@ -112,12 +97,12 @@ async function handle(job: Job) {
     }))
   }
   must(await admin.from('moderation_logs').insert({ user_id: job.user_id, event_type: job.event_type, source_table: job.source_table,
-    source_id: job.source_id, decision: status, confidence: bad?.score ?? null, model: 'omni-moderation-latest' }))
+    source_id: job.source_id, decision: status, confidence: bad?.score ?? null, model: process.env.GEMINI_VISION_MODEL?.trim() || process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash' }))
 }
 
 let busy = false, reviewedAt = 0, moderationSettingCheckedAt = 0, moderationEnabled = true
 export async function runModerationBatch() {
-  if (busy || (!process.env.OPENAI_API_KEY && !process.env.GEMINI_API_KEY)) return
+  if (busy || !process.env.GEMINI_API_KEY?.trim()) return
   if (Date.now() - moderationSettingCheckedAt > 30_000) {
     moderationSettingCheckedAt = Date.now()
     const setting = await admin.from('platform_settings').select('value').eq('key', 'content_moderation_enabled').maybeSingle()
