@@ -182,3 +182,9 @@
 @keyframes au-drift { to { transform: translate3d(7%, 5%, 0) scale(1.12); } }
 @keyframes au-rise { to { transform: translate3d(0, -240px, 0); } }
 @media (prefers-reduced-motion: reduce) { .au-page::before, .au-page::after { animation: none !important; } }
+
+.au-about-line{display:flex;justify-content:center;align-items:center;gap:8px;margin:19px auto 0;padding-top:15px;border-top:1px solid rgba(255,255,255,.09);font-size:11px;color:#777}
+.au-about-line a{display:inline-flex;align-items:center;gap:5px;color:#ff7900;text-decoration:none;font-weight:800;transition:color .2s}
+.au-about-line a:hover{color:#ffad65}
+.au-about-line a span{font-size:13px}
+@media(max-width:480px){.au-about-line{font-size:10px;margin-top:15px}}
