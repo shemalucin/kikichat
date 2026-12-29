@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom'
 import { EmojiField } from '../emoji/EmojiField'
 import { useEffect, useRef, useState } from 'react'
-import { Bookmark, ExternalLink, Heart, MessageCircle, MoreHorizontal, Play, Share2 } from 'lucide-react'
+import { Bookmark, ExternalLink, Heart, MessageCircle, MoreHorizontal, Play, Send } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { PremiumBadge } from './PremiumBadge'
 import { supabase } from '../lib/supabase'
@@ -209,14 +209,18 @@ export function PostActions({ post, me, onComment }: { post: Post; me: string; o
 
   return (
     <>
-      <div className="post-actions">
-        <button className={liked ? 'liked' : ''} aria-label="Like" aria-pressed={liked} onClick={() => void toggleLike()}>
-          <Heart size={22} fill={liked ? 'currentColor' : 'none'} />
+      <div className="post-actions" aria-label="Post actions">
+        <button type="button" className={`action-button action-like ${liked ? 'liked' : ''}`} aria-label={liked ? 'Unlike' : 'Like'} title={liked ? 'Unlike' : 'Like'} aria-pressed={liked} onClick={() => void toggleLike()}>
+          <Heart size={23} strokeWidth={1.9} fill={liked ? 'currentColor' : 'none'} />
         </button>
-        <button className="comment-button" aria-label="Comment" onClick={onComment}><MessageCircle size={21} /></button>
-        <button aria-label="Share" onClick={share}><Share2 size={20} /></button>
-        <button className={`save ${saved ? 'saved' : ''}`} aria-label="Save" aria-pressed={saved} disabled={!saveReady} onClick={() => void toggleSave()}>
-          <Bookmark size={24} fill={saved ? 'currentColor' : 'none'} />
+        <button type="button" className="action-button action-comment" aria-label="Comment" title="Comment" onClick={onComment}>
+          <MessageCircle size={23} strokeWidth={1.9} />
+        </button>
+        <button type="button" className="action-button action-share" aria-label="Share" title="Share" onClick={share}>
+          <Send size={22} strokeWidth={1.9} />
+        </button>
+        <button type="button" className={`action-button action-save ${saved ? 'saved' : ''}`} aria-label={saved ? 'Remove saved post' : 'Save post'} title={saved ? 'Remove saved post' : 'Save post'} aria-pressed={saved} disabled={!saveReady} onClick={() => void toggleSave()}>
+          <Bookmark size={23} strokeWidth={1.9} fill={saved ? 'currentColor' : 'none'} />
         </button>
       </div>
       <div className="post-stats">
