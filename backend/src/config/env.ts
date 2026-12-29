@@ -22,6 +22,8 @@ const schema = z.object({
   OTP_TTL_SECONDS: z.coerce.number().int().min(300).max(900).default(600),
   APP_URL: z.url().default('https://kikichat.site.je'),
   CLIENT_ORIGINS: z.string().default('https://kikichat.site.je,https://www.kikichat.site.je,http://localhost:5173'),
+  NVIDIA_API_KEY: z.string().trim().optional(),
+  NVIDIA_MODEL: z.string().trim().min(1).default('nvidia/nemotron-3.5-lightning-30b-a3b'),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 })
 
