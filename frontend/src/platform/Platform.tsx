@@ -24,7 +24,7 @@ import './refined-ui.css'
 import './platform-completion.css'
 
 const ChatPage = lazy(() => import('./ChatPage').then((m) => ({ default: m.ChatPage })))
-const GroupsPage = lazy(() => import('./GroupsPage').then((m) => ({ default: m.GroupsPage })))
+const GroupChatPage = lazy(() => import('./GroupChatPage').then((m) => ({ default: m.GroupChatPage })))
 const GroupChatPage = lazy(() => import('./GroupChatPage').then((m) => ({ default: m.GroupChatPage })))
 const Settings = lazy(() => import('./Settings').then((m) => ({ default: m.Settings })))
 const Spotlight = lazy(() => import('./Spotlight').then((m) => ({ default: m.Spotlight })))
