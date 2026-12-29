@@ -8,7 +8,8 @@ import { authRouter } from './routes/auth.js'
 import { musicRouter } from './routes/music.js'
 import { aiRouter } from './routes/ai.js'
 import { adminRouter } from './routes/admin.js'
-import { helpRouter } from './routes/help.js'\nimport { contentRouter } from './routes/content.js'
+import { helpRouter } from './routes/help.js'
+import { contentRouter } from './routes/content.js'
 
 export const app = express()
 
@@ -71,6 +72,7 @@ app.use('/api/auth', authRouter)
 app.use('/api/music', musicRouter)
 app.use('/api/ai', aiRouter)
 app.use('/api/admin', adminRouter)
-app.use('/api/help', helpRouter)\napp.use('/api/content', contentRouter)
+app.use('/api/help', helpRouter)
+app.use('/api/content', contentRouter)
 app.use(notFound)
 app.use(errorHandler)
