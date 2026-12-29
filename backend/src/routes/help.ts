@@ -208,7 +208,7 @@ helpRouter.post('/tickets', async (req, res) => {
   const accountEmailValue = input.accountEmail || answers.accountEmail
   let targetUserId: string | null = null
   if (targetUsernameValue) {
-    const { data } = await admin.from('profiles').select('id').ilike('username', input.targetUsername.replace(/[\\%_]/g, '\\$&')).maybeSingle()
+    const { data } = await admin.from('profiles').select('id').ilike('username', targetUsernameValue.replace(/[\\%_]/g, '\\$&')).maybeSingle()
     targetUserId = data?.id ?? null
   } else if (accountEmailValue) {
     const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 })
