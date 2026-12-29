@@ -1,7 +1,6 @@
 import { EmojiField } from '../emoji/EmojiField'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Bell, ChevronRight, Database, FileText, KeyRound, Languages, LifeBuoy, LockKeyhole, Mail, MessageCircle, MonitorSmartphone, Palette, PlayCircle, ShieldBan, ShieldCheck, UserRound, VolumeX, type LucideIcon } from 'lucide-react'
-import { go } from './route'
+import { Bell, ChevronRight, Database, FileText, KeyRound, Languages, LockKeyhole, Mail, MessageCircle, MonitorSmartphone, Palette, PlayCircle, ShieldBan, ShieldCheck, UserRound, VolumeX, type LucideIcon } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { api } from '../lib/api'
 import { supabase } from '../lib/supabase'
@@ -39,8 +38,7 @@ const GROUPS = [
     { name: 'Appearance', icon: Palette, about: 'Theme, accent, text size and layout' },
     { name: 'Language & accessibility', icon: Languages, about: 'Language, motion and readability' },
   ] },
-  { title: 'Help, legal & about', items: [
-    { name: 'Help Center', icon: LifeBuoy, about: 'Get help from KikiChat support' },
+  { title: 'Legal & about', items: [
     { name: 'Legal & about', icon: FileText, about: 'Terms, privacy and app information' },
   ] },
 ] as const
@@ -262,7 +260,7 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
         <p className="settings-nav-subtitle">{t('Manage your KikiChat experience')}</p>
         {GROUPS.map((group) => <div className="settings-group" key={group.title}>
           <h3>{t(group.title)}</h3>
-          {group.items.map(({ name, icon: Icon, about }) => <button key={name} className={section === name ? 'active' : ''} onClick={() => { if (name === 'Help Center') go('help'); else { setSection(name); setMobileDetail(true) } }}>
+          {group.items.map(({ name, icon: Icon, about }) => <button key={name} className={section === name ? 'active' : ''} onClick={() => { { setSection(name); setMobileDetail(true) } }}>
             <Icon size={18} /><span><strong>{t(name)}</strong><small>{t(about)}</small></span><ChevronRight size={16} className="settings-chevron" />
           </button>)}
         </div>)}
@@ -275,7 +273,7 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
         {section === 'Account status' && <div className="setting-list">
           <div className="setting-row"><span>{t('Account standing')}<small>{t("Your account's current platform status")}</small></span><strong>{(profile as (Profile & { account_status?: string }) | null)?.account_status ?? 'Active'}</strong></div>
           <div className="setting-row"><span>{t('Moderation warnings')}<small>{t('Warnings currently associated with your account')}</small></span><strong>{(profile as (Profile & { warning_count?: number }) | null)?.warning_count ?? 0}</strong></div>
-          <p className="muted">Verification badges are issued by KikiChat after review. Contact support through the Help Center if you believe your status is incorrect.</p>
+          <p className="muted">Verification badges are issued by KikiChat after review.</p>
         </div>}
         {section === 'Interactions' && <div className="setting-list">
           <p className="muted">Choose who can interact with your posts and profile. These controls are stored with your account.</p>
@@ -291,13 +289,11 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
           <a className="settings-link-row" href="/terms" target="_blank" rel="noreferrer"><span>{t('Terms of Service')}</span><ChevronRight size={17}/></a>
           <a className="settings-link-row" href="/privacy" target="_blank" rel="noreferrer"><span>{t('Privacy Policy')}</span><ChevronRight size={17}/></a>
           <div className="setting-row"><span>KikiChat</span><strong>{t('Community platform')}</strong></div>
-          <button className="secondary-button" type="button" onClick={() => go('help')}>{t('Report a problem / Help Center')}</button>
         </div>}
         {section === 'Two-factor authentication' && <div className="setting-list">
           <p className="muted">Use an authenticator app to add a second sign-in step. If MFA is not configured for this project, Supabase will report that when you start setup.</p>
           <TwoFactorSettings />
         </div>}
-        {section === 'Help Center' && <div className="setting-list"><p className="muted">Get guided help for account access, security, reports and app issues.</p><button type="button" className="primary-button" onClick={() => go('help')}>Open Help Center</button></div>}
         {section === 'Edit profile' && (
           <form onSubmit={saveProfile}>
             <div className="setting-row">
