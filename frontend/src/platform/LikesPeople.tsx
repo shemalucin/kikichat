@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { X, Heart, Users } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { avatarOf, nameOf, type Profile } from './data'
@@ -15,7 +15,7 @@ export function LikesPeople({ postId, me, count }: { postId: string; me: string;
   const [loading, setLoading] = useState(false)
   const [loaded, setLoaded] = useState(false)
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true)
     const { data: likes, error } = await supabase.from('likes').select('user_id, created_at').eq('post_id', postId).order('created_at', { ascending: false })
     if (error) { setLoading(false); return }
@@ -33,9 +33,15 @@ export function LikesPeople({ postId, me, count }: { postId: string; me: string;
       .sort((a, b) => a.relationshipRank - b.relationshipRank || (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0)))
     setLoaded(true)
     setLoading(false)
-  }
+  }, [postId, me])
 
-  useEffect(() => { void load() }, [postId, me, count])
+  useEffect(() => { void load() }, [load, count])
+  useEffect(() => {
+    if (!open) return
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [open])
 
   const preview = useMemo(() => people.find(person => person.id !== me) ?? people[0], [people, me])
   const label = preview ? `Liked by ${nameOf(preview)}${count > 1 ? ' and others' : ''}` : `Liked by ${count} ${count === 1 ? 'person' : 'people'}`
