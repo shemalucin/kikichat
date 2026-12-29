@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { Heart, Lock, MessageCircle, MoreHorizontal, SendHorizontal, Volume2, VolumeX, X } from 'lucide-react'
 import { useToast } from '../../components/toast-context'
 import { supabase } from '../../lib/supabase'
+import { submitContentReport } from '../../lib/api'
 import { freshAudioUrl } from '../../music/catalog'
 import { avatarOf, nameOf, timeAgo, type Profile } from '../data'
 import { Canvas, mediaUrl, type Group, type Story } from './Stories'
@@ -144,9 +145,17 @@ function One({ me, story, count, index, muted, setMuted, next, prev, close }: { 
     close()
   }
   const report = async () => {
-    const { error } = await supabase.from('story_reports').insert({ story_id: story.id, reporter_id: me })
-    toast(error && error.code !== '23505' ? 'error' : 'success', error && error.code !== '23505' ? 'Could not report.' : 'Story reported.')
     setMenu(false)
+    try {
+      const { data } = await supabase.auth.getSession()
+      if (!data.session?.access_token) throw new Error('Your session has ended. Sign in again.')
+      await submitContentReport(data.session.access_token, {
+        targetType: 'story', targetId: story.id, reason: 'other', details: 'Reported from the story viewer.',
+      })
+      toast('success', 'Story report submitted for review.')
+    } catch (error) {
+      toast('error', error instanceof Error ? error.message : 'Could not report this story.')
+    }
   }
   const liked = likes.includes(me)
   const like = async () => {
