@@ -1,0 +1,152 @@
+name: Export full KikiChat source ZIP
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/export-full-source.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout complete repository
+        uses: actions/checkout@v4
+
+      - name: Assemble clean source project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p package/KikiChat
+          rsync -a ./ package/KikiChat/ \
+            --exclude='.git/' \
+            --exclude='.env*' \
+            --exclude='node_modules/' \
+            --exclude='dist/' \
+            --exclude='build/' \
+            --exclude='coverage/' \
+            --exclude='*.log' \
+            --exclude='*.zip' \
+            --exclude='.DS_Store' \
+            --exclude='Thumbs.db'
+
+          cat > package/KikiChat/frontend/.env.example <<'EOF'
+          # Public browser configuration. Use your own Supabase project.
+          VITE_API_URL=https://kikichatbackend.onrender.com
+          VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
+          EOF
+
+          cat > package/KikiChat/backend/.env.example <<'EOF'
+          # Server configuration. Never commit real values to Git.
+          NODE_ENV=development
+          PORT=10000
+          ADMIN_EMAIL=YOUR_ADMIN_EMAIL
+          APP_URL=http://localhost:5173
+          CLIENT_ORIGINS=http://localhost:5173
+          TRUST_PROXY=0
+
+          SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+          SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
+          SUPABASE_SECRET_KEY=YOUR_SUPABASE_SECRET_KEY
+
+          BREVO_API_KEY=YOUR_BREVO_API_KEY
+          BREVO_SENDER_EMAIL=YOUR_VERIFIED_SENDER_EMAIL
+          BREVO_SENDER_NAME=KikiChat
+
+          OTP_HMAC_SECRET=REPLACE_WITH_A_RANDOM_SECRET_OF_AT_LEAST_32_CHARACTERS
+          OTP_TTL_SECONDS=600
+
+          GEMINI_API_KEY=YOUR_GEMINI_API_KEY
+          GEMINI_MODEL=gemini-3.8-flash
+          GEMINI_VISION_MODEL=gemini-3.8-flash
+          EOF
+
+          cat > package/KikiChat/PROJECT_SETUP.txt <<'EOF'
+          KIKICHAT — FULL WEBSITE SOURCE PROJECT
+
+          INCLUDED
+          - frontend/        React + TypeScript + Vite application
+          - backend/         Express + TypeScript API
+          - backend/supabase/ setup SQL and ordered migrations
+          - render.yaml      Render Blueprint configuration
+          - package files    dependency manifests and lockfiles
+          - .github/         CI and deployment workflows
+          - assets and public files tracked by the repository
+
+          REQUIREMENTS
+          - Node.js 22.12 or newer in the Node 22 series
+          - A Supabase project
+          - Brevo API key and verified sender for email verification
+          - Gemini API key for AI-powered features
+
+          CONFIGURATION
+          1. Copy frontend/.env.example to frontend/.env.local.
+          2. Copy backend/.env.example to backend/.env.
+          3. Fill in your own values. Never share or commit populated .env files.
+          4. Set SUPABASE_SECRET_KEY and BREVO_API_KEY only on the backend.
+          5. Keep GEMINI_API_KEY on the backend only. Never use a VITE_ prefix for secrets.
+
+          DATABASE
+          - For a new Supabase project, review backend/supabase/setup.sql and run it
+            from the Supabase SQL Editor.
+          - For an existing database, back it up first, then apply only migrations
+            that have not already been applied, in filename order.
+          - Do not rerun migrations blindly on a live database.
+
+          INSTALL AND RUN
+          Terminal 1:
+            cd backend
+            npm ci
+            npm run build
+            npm start
+
+          Terminal 2:
+            cd frontend
+            npm ci
+            npm run build
+
+          For local frontend development, use the Vite dev command configured
+          in frontend/package.json. Configure VITE_API_URL to reach the backend.
+
+          DEPLOYMENT
+          - Render: use the root render.yaml Blueprint and configure all secret
+            environment variables in the Render Dashboard.
+          - InfinityFree: build the frontend with npm run build in frontend/,
+            then upload the contents of frontend/dist (or the separately generated
+            htdocs package) to the hosting account. The Express backend must remain
+            hosted on a Node-capable service such as Render.
+
+          SECURITY
+          This archive intentionally excludes all populated .env files, node_modules,
+          build output and archives. The .env.example files contain placeholders only.
+          Rotate any credentials that were previously exposed in an older archive.
+          Do not put Supabase secret/service keys, Brevo keys, Gemini keys, OTP secrets,
+          or passwords in frontend files or source control.
+          EOF
+
+          test ! -e package/KikiChat/frontend/.env.production
+          test -f package/KikiChat/frontend/.env.example
+          test -f package/KikiChat/backend/.env.example
+          test -f package/KikiChat/backend/supabase/setup.sql
+          test -f package/KikiChat/render.yaml
+
+          cd package
+          zip -qr KikiChat-Full-Website-Source.zip KikiChat
+          unzip -t KikiChat-Full-Website-Source.zip
+          echo "Archive size:"
+          du -h KikiChat-Full-Website-Source.zip
+          echo "Files packaged:"
+          find KikiChat -type f | wc -l
+
+      - name: Upload full source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: KikiChat-Full-Website-Source
+          path: package/KikiChat-Full-Website-Source.zip
+          if-no-files-found: error
+          retention-days: 30
