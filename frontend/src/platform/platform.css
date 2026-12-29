@@ -1185,3 +1185,26 @@ textarea.field { min-height: 90px; resize: vertical; }
  .platform .composer-wallpaper-panel{animation:none}
  .platform .composer-publish-button,.platform .composer-background-button,.platform .feed-composer-action-list button{transition:none}
 }
+
+/* Unified social action buttons — clean outline icons with calm hover states */
+.platform .post-actions{display:flex;align-items:center;gap:7px;padding:8px 12px 0}
+.platform .post-actions .action-button{
+  width:42px;height:42px;min-width:42px;display:grid;place-items:center;
+  padding:0;border:0;border-radius:50%;background:transparent;color:currentColor;
+  opacity:.94;cursor:pointer;transform:none;transition:background-color .16s ease,color .16s ease,transform .16s ease,opacity .16s ease;
+}
+.platform .post-actions .action-button svg{display:block;flex:none;stroke-width:1.9;transition:transform .16s ease,fill .16s ease}
+.platform .post-actions .action-button:hover:not(:disabled){background:var(--soft);opacity:1;transform:none}
+.platform .post-actions .action-button:active:not(:disabled){transform:scale(.91)}
+.platform .post-actions .action-button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 70%,white);outline-offset:2px}
+.platform .post-actions .action-like.liked{color:#ff3858}
+.platform .post-actions .action-like.liked svg{transform:scale(1.03)}
+.platform .post-actions .action-comment,.platform .post-actions .action-share{border:0;background:transparent}
+.platform .post-actions .action-comment:hover:not(:disabled),.platform .post-actions .action-share:hover:not(:disabled){color:#fff}
+.platform .post-actions .action-save{margin-left:auto}
+.platform .post-actions .action-save.saved{color:var(--accent)}
+.platform .post-actions .action-button:disabled{opacity:.35;cursor:wait}
+@media(max-width:600px){
+ .platform .post-actions{gap:5px;padding:7px 10px 0}
+ .platform .post-actions .action-button{width:40px;height:40px;min-width:40px}
+}
