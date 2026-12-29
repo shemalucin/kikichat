@@ -77,10 +77,10 @@ export function AccountSections({ section, me, email }: { section: string; me: s
     toast('success', 'Changes saved.')
   }
   const toggle = (key: string, label: string, hint?: string) => (
-    <label className="setting-row"><span>{label}{hint && <small>{hint}</small>}</span><input type="checkbox" role="switch" className="switch" checked={row[key] !== false} disabled={saving} onChange={(e) => void save({ [key]: e.target.checked })} /></label>
+    <label className="setting-row"><span>{t(label)}{hint && <small>{t(hint)}</small>}</span><input type="checkbox" role="switch" className="switch" checked={row[key] !== false} disabled={saving} onChange={(e) => void save({ [key]: e.target.checked })} /></label>
   )
   const select = (key: string, label: string, options: [string,string][], fallback: string) => (
-    <label className="setting-row"><span>{label}</span><select className="field" value={String(row[key] ?? fallback)} disabled={saving} onChange={(e)=>void save({[key]:e.target.value})}>{options.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
+    <label className="setting-row"><span>{t(label)}</span><select className="field" value={String(row[key] ?? fallback)} disabled={saving} onChange={(e)=>void save({[key]:e.target.value})}>{options.map(([v,l])=><option key={v} value={v}>{t(l)}</option>)}</select></label>
   )
   const youngest = new Date()
   youngest.setFullYear(youngest.getFullYear() - 13)
@@ -122,9 +122,9 @@ export function AccountSections({ section, me, email }: { section: string; me: s
   const listPeople = (items: Profile[], kind: 'blocked'|'muted'|'restricted') => (
     <div className="setting-list">
       <EmojiField><input className="field" placeholder={`Search ${kind} accounts`} value={query} onChange={(e)=>setQuery(e.target.value)} /></EmojiField>
-      {items.filter((p)=>`${p.username} ${nameOf(p)}`.toLowerCase().includes(query.toLowerCase())).map((p)=><div className="setting-row" key={p.id}><span>@{p.username}</span><button className="secondary-button" onClick={()=>kind==='blocked'?void unblock(p.id):void removePerson(kind==='muted'?'muted_accounts':'restricted_accounts',p.id)}>{kind==='blocked'?'Unblock':'Remove'}</button></div>)}
+      {items.filter((p)=>`${p.username} ${nameOf(p)}`.toLowerCase().includes(query.toLowerCase())).map((p)=><div className="setting-row" key={p.id}><span>@{p.username}</span><button className="secondary-button" onClick={()=>kind==='blocked'?void unblock(p.id):void removePerson(kind==='muted'?'muted_accounts':'restricted_accounts',p.id)}>{kind==='blocked'?t('Unblock'):t('Remove')}</button></div>)}
       {kind !== 'blocked' && searchResults.filter((p)=>!items.some((item)=>item.id===p.id)).map((p)=><div className="setting-row" key={p.id}><span>@{p.username}</span><button className="secondary-button" onClick={()=>void addPerson(kind==='muted'?'muted_accounts':'restricted_accounts',p)}>{kind==='muted'?'Mute':'Restrict'}</button></div>)}
-      {!items.length&&<p className="muted">No {kind} accounts yet.</p>}
+      {!items.length&&<p className="muted">{t('No accounts yet')} ({t(kind)}).</p>}
     </div>
   )
 
@@ -140,13 +140,13 @@ export function AccountSections({ section, me, email }: { section: string; me: s
         {toggle('show_activity_status','Show activity status','Let people you message see when you are active.')}
         {select('who_can_message','Who can message me',[['mutual','People I follow / mutual connections'],['following','People who follow me'],['everyone','Everyone'],['none','No one']],'mutual')}
         {toggle('read_receipts','Send read receipts')}
-        <h3>Blocked accounts</h3>{listPeople(blocked,'blocked')}
+        <h3>{t('Blocked accounts')}</h3>{listPeople(blocked,'blocked')}
       </>}
       {section === 'Blocked accounts' && listPeople(blocked,'blocked')}
       {section === 'Muted & restricted' && <>
-        <h3>Muted accounts</h3>{listPeople(muted,'muted')}
-        <h3>Restricted accounts</h3>{listPeople(restricted,'restricted')}
-        <p className="muted">Mute and restrict controls are available from account interaction menus. These lists are private to you.</p>
+        <h3>{t('Muted accounts')}</h3>{listPeople(muted,'muted')}
+        <h3>{t('Restricted accounts')}</h3>{listPeople(restricted,'restricted')}
+        <p className="muted">{t('Mute and restrict controls are available from account interaction menus. These lists are private to you.')}</p>
       </>}
       {section === 'Playback' && <>
         {toggle('Data saver mode','data_saver','Reduce mobile data usage where supported.')}
@@ -154,17 +154,17 @@ export function AccountSections({ section, me, email }: { section: string; me: s
       {section === 'Interactions' && <>
         {select('allow_comments','Who can comment',[['everyone','Everyone'],['following','People I follow'],['mutual','Mutual connections'],['none','No one']],'everyone')}
         {select('allow_tags','Who can tag or mention me',[['everyone','Everyone'],['following','People I follow'],['mutual','Mutual connections'],['none','No one']],'everyone')}
-        <label>Hidden words and phrases<small className="muted">Separate words with commas. Matching terms can be filtered from supported comment and message surfaces.</small><textarea className="field" rows={3} value={hiddenWords} onChange={(e)=>setHiddenWords(e.target.value)} onBlur={()=>void save({hidden_words:hiddenWords.split(',').map((x)=>x.trim().toLowerCase()).filter(Boolean).slice(0,100)})}/></label>
+        <label>{t('Hidden words and phrases')}<small className="muted">{t('Separate words with commas. Matching terms can be filtered from supported comment and message surfaces.')}</small><textarea className="field" rows={3} value={hiddenWords} onChange={(e)=>setHiddenWords(e.target.value)} onBlur={()=>void save({hidden_words:hiddenWords.split(',').map((x)=>x.trim().toLowerCase()).filter(Boolean).slice(0,100)})}/></label>
       </>}
       {section === 'Notifications' && <>
-        <p className="muted">Choose which channels and social updates you want. Security and moderation notices remain enabled.</p>
-        {([['push_enabled','Push notifications'],['email_enabled','Email notifications'],['in_app_enabled','In-app notifications'],['likes','Likes'],['comments','Comments'],['replies','Replies'],['follows','New followers'],['follow_backs','Follow backs'],['messages','Direct messages'],['mentions','Mentions'],['system_updates','System updates']] as const).map(([key,label])=><label className="setting-row" key={key}>{label}<input type="checkbox" role="switch" className="switch" checked={noticePrefs[key]??true} onChange={(e)=>void saveNotices({[key]:e.target.checked})}/></label>)}
+        <p className="muted">{t('Choose which channels and social updates you want. Security and moderation notices remain enabled.')}</p>
+        {([['push_enabled','Push notifications'],['email_enabled','Email notifications'],['in_app_enabled','In-app notifications'],['likes','Likes'],['comments','Comments'],['replies','Replies'],['follows','New followers'],['follow_backs','Follow backs'],['messages','Direct messages'],['mentions','Mentions'],['system_updates','System updates']] as const).map(([key,label])=><label className="setting-row" key={key}>{t(label)}<input type="checkbox" role="switch" className="switch" checked={noticePrefs[key]??true} onChange={(e)=>void saveNotices({[key]:e.target.checked})}/></label>)}
       </>}
       {section === 'Deactivate or delete' && <>
-        <p className="muted">For permanent deletion, confirm your password. Deletion removes your account and associated content and cannot be undone.</p>
-        <input className="field" type="password" autoComplete="current-password" placeholder="Your password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        <button className="secondary-button" disabled={!password} onClick={()=>void destroy()}>Permanently delete my account</button>
-        <p className="muted">Temporary deactivation is not available yet; contact support if you need your account disabled.</p>
+        <p className="muted">{t('For permanent deletion, confirm your password. Deletion removes your account and associated content and cannot be undone.')}</p>
+        <input className="field" type="password" autoComplete="current-password" placeholder={t('Your password')} value={password} onChange={(e) => setPassword(e.target.value)} />
+        <button className="secondary-button" disabled={!password} onClick={()=>void destroy()}{t('Permanently delete my account')}</button>
+        <p className="muted">{t('Temporary deactivation is not available yet; contact support if you need your account disabled.')}</p>
       </>}
     </div>
   )
