@@ -9,7 +9,7 @@ const nativeNames = (code: string) => {
   try { return new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? englishNames.of(code) ?? code }
   catch { return englishNames.of(code) ?? code }
 }
-const LANGUAGES = LANGUAGE_CODES.split(/\\s+/).map((code) => ({
+const LANGUAGES = LANGUAGE_CODES.split(/\s+/).map((code) => ({
   code,
   name: englishNames.of(code) ?? code,
   nativeName: nativeNames(code),
