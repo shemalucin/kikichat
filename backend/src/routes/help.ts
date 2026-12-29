@@ -20,7 +20,7 @@ const ticketSchema = z.object({
   newEmail: z.string().email().max(254).optional().or(z.literal('')),
   newPhone: z.string().trim().max(40).optional(),
   evidence: z.array(z.string().url()).max(8).optional(),
-  topic: z.string().trim().max(300).optional(),
+  topic: z.string().trim().max(1200).optional(),
   answers: z.object({}).catchall(z.string().max(2000)).optional(),
 })
 const messages: Record<(typeof categories)[number], string> = {
