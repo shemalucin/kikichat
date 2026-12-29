@@ -43,6 +43,7 @@ const assistantLimiter = rateLimit({
   message: { message: 'The Help Center is receiving too many requests. Please try again in a minute.' },
 })
 
+type IntakeField = { key?: string; label: string; placeholder: string; type: 'text' | 'email' | 'url' | 'textarea'; required: boolean }
 const intakeFields: Record<(typeof categories)[number], Record<string, { label: string; placeholder: string; type: 'text' | 'email' | 'url' | 'textarea'; required: boolean }>> = {
   personal_issue: {
     username: { label: 'KikiChat username', placeholder: '@yourname', type: 'text', required: false },
@@ -185,7 +186,7 @@ helpRouter.post('/assistant', assistantLimiter, async (req, res) => {
       if (!config) return []
       return [{ key, ...config, required: config.required || field.required === true }]
     })
-    const fieldMap = new Map(fields.map((field: Field) => [field.key, field]))
+    const fieldMap = new Map(fields.map((field: IntakeField) => [field.key, field]))
     const requiredKeys = Object.entries(catalogue).filter(([, config]) => config.required).map(([key]) => key)
     const selectedKeys = [...new Set([...requiredKeys, ...fields.map((field: Field) => field.key)])].slice(0, 6)
     const selected = selectedKeys.map((fieldKey) => fieldMap.get(fieldKey) || { key: fieldKey, ...catalogue[fieldKey] })
