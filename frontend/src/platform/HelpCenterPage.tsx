@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { API_URL } from '../config'
 import { supabase } from '../lib/supabase'
-import { ArrowLeft, ArrowUpRight, BookOpen, Bot, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, Clock3, FileText, Headphones, LifeBuoy, LockKeyhole, MessageCircle, Plus, Search, Send, ShieldAlert, ShieldCheck, Sparkles, Ticket, X } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, BookOpen, Bot, ChevronDown, ChevronRight, CircleHelp, FileText, Headphones, LifeBuoy, LockKeyhole, MessageCircle, Plus, Search, Send, ShieldAlert, ShieldCheck, Sparkles, Ticket, X } from 'lucide-react'
 import './help-center.css'
 
 type Article={id:string;slug:string;category:string;title:string;summary:string;content:string;keywords:string[];sort_order:number}
