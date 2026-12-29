@@ -4,7 +4,6 @@ import { api, ApiError, type Tokens } from '../lib/api'
 import { setRememberMe, supabase } from '../lib/supabase'
 import { useToast } from '../components/toast-context'
 import { AuthLayout } from './AuthLayout'
-import { HelpCenter } from '../platform/HelpCenter'
 import type { BunnyMood } from './Bunny'
 import { Field, RevealButton } from './Field'
 import { PasswordStrength } from './PasswordStrength'
@@ -33,7 +32,6 @@ export function AuthScreen() {
   const toast = useToast()
   const formRef = useRef<HTMLFormElement>(null)
   const [mode, setMode] = useState<Mode>('signin')
-  const [helpOpen, setHelpOpen] = useState(false)
   const [values, setValues] = useState<Values>(EMPTY)
   const [errors, setErrors] = useState<Errors>({})
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
@@ -199,7 +197,6 @@ export function AuthScreen() {
   const action = mode === 'signin' ? 'Sign in' : signup ? 'Create account' : mode === 'verify' ? 'Verify email' : mode === 'resend' ? 'Send verification code' : 'Send reset link'
   const working = mode === 'signin' ? 'Signing in…' : signup ? 'Creating account…' : mode === 'verify' ? 'Verifying code…' : mode === 'resend' ? 'Sending code…' : 'Sending link…'
 
-  if (helpOpen) return <HelpCenter onBack={() => setHelpOpen(false)} />
 
   return (
     <AuthLayout mood={mood}>
@@ -289,7 +286,6 @@ export function AuthScreen() {
         {mode === 'forgot' && <button type="button" className="au-link" onClick={() => switchMode('signin')}>Back to sign in</button>}
         {mode === 'verify' && <button type="button" className="au-link" onClick={() => switchMode('signin')}>Back to sign in</button>}
         {mode === 'resend' && <button type="button" className="au-link" onClick={() => switchMode('signin')}>Back to sign in</button>}
-        <span className="au-footnote-separator"> · </span><button type="button" className="au-link" onClick={() => setHelpOpen(true)}>Help Center</button>
       </p>
     </AuthLayout>
   )
