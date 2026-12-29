@@ -4,6 +4,8 @@ import { requireAuth, type AuthedRequest } from '../middleware/auth.js'
 import { admin } from '../lib/supabase.js'
 import { rateLimit } from 'express-rate-limit'
 
+import { KNOWLEDGE, logInteraction, memoryContext, memorySettings, redact, remember } from '../services/ai.service.js'
+
 export const aiRouter = Router()
 const bodySchema = z.object({ message: z.string().trim().min(1).max(4000) })
 aiRouter.use(requireAuth)
@@ -80,6 +82,7 @@ aiRouter.put('/companion', async(req,res)=>{
 aiRouter.delete('/companion',async(req,res)=>{
  const user=(req as AuthedRequest).user
  const {error}=await admin.from('ai_companion_messages').delete().eq('user_id',user.id)
+ if(!error)await admin.from('user_ai_settings').update({conversation_summary:''}).eq('user_id',user.id)
  if(error)return res.status(503).json({message:'Could not start a new conversation. Please try again.'})
  res.status(204).end()
 })
@@ -100,26 +103,53 @@ aiRouter.post('/companion',async(req,res)=>{
  const history=(recent.data||[]).reverse().map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}))
  const contents=[...history,{role:'user',parts:[{text:parsed.data.message}]}]
  let answer=''
+ const started=Date.now()
  const writePiece=(piece:string)=>{if(!piece)return;if(!answer)res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store, no-transform','X-Accel-Buffering':'no'});answer+=piece;res.write(piece)}
  try{
   const model=process.env.GEMINI_MODEL?.trim()||'gemini-3.8-flash'
   const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse&key='+encodeURIComponent(geminiKey)
-  const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system_instruction:{parts:[{text:systemInstruction}]},contents,generationConfig:{temperature:0.7,maxOutputTokens:2048,topP:0.92}}),signal:AbortSignal.timeout(45000)})
+  const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system_instruction:{parts:[{text:systemInstruction+' Understand typos and short messages, ask one follow-up when unclear, and do not repeat fixes that already failed.\n'+KNOWLEDGE+await memoryContext(user.id,parsed.data.message).catch(()=>'')}]},contents,generationConfig:{temperature:0.7,maxOutputTokens:2048,topP:0.92}}),signal:AbortSignal.timeout(45000)})
   if(!response.ok)throw new Error('Gemini request failed ('+response.status+')')
   if(!response.body)throw new Error('Gemini did not return a response stream')
   const reader=response.body.getReader(),decoder=new TextDecoder();let pending=''
   while(true){const {done,value}=await reader.read();if(done)break;pending+=decoder.decode(value,{stream:true});const lines=pending.split(/\r?\n/);pending=lines.pop()||'';for(const line of lines){if(!line.startsWith('data:'))continue;const raw=line.slice(5).trim();if(!raw)continue;const event=JSON.parse(raw);const piece=event.candidates?.[0]?.content?.parts?.map((p:any)=>p.text||'').join('')||'';writePiece(piece)}}
   if(!answer.trim())throw new Error('Gemini returned an empty response')
- }catch(error){console.error('Gemini companion request failed:',error);if(!answer)return res.status(502).json({message:'Your AI is having trouble responding right now. Please try again in a moment.'})}
+ }catch(error){console.error('Gemini companion request failed:',error);void logInteraction(user.id,'companion',false,started);if(!answer)return res.status(502).json({message:'Your AI is having trouble responding right now. Please try again in a moment.'})}
 
  if(!answer.trim())return res.status(502).json({message:'Your AI could not prepare a response. Please try again.'})
  const now=Date.now()
  const saved=await admin.from('ai_companion_messages').insert([
-  {user_id:user.id,role:'user',content:parsed.data.message,created_at:new Date(now).toISOString()},
+  {user_id:user.id,role:'user',content:redact(parsed.data.message),created_at:new Date(now).toISOString()},
   {user_id:user.id,role:'assistant',content:answer.slice(0,8000),created_at:new Date(now+1).toISOString()}
  ])
  if(saved.error)console.error('Could not save AI conversation:',saved.error)
  res.end()
+ void logInteraction(user.id,'companion',true,started)
+ void remember(user.id,parsed.data.message).catch(error=>console.error('AI memory update failed:',error))
+})
+
+aiRouter.get('/memory',async(req,res)=>{
+ const user=(req as AuthedRequest).user
+ const {data,error}=await admin.from('user_ai_memories').select('id,kind,content,updated_at').eq('user_id',user.id).order('updated_at',{ascending:false}).limit(100)
+ if(error)return res.status(503).json({message:'Could not load your AI memory.'})
+ res.set('Cache-Control','no-store').json({...await memorySettings(user.id),memories:data})
+})
+aiRouter.put('/memory',async(req,res)=>{
+ const user=(req as AuthedRequest).user,parsed=z.object({enabled:z.boolean().optional(),style:z.enum(['short','balanced','detailed']).optional()}).safeParse(req.body)
+ if(!parsed.success)return res.status(400).json({message:'Choose a valid setting.'})
+ const {error}=await admin.from('user_ai_settings').upsert({user_id:user.id,...(parsed.data.enabled===undefined?{}:{memory_enabled:parsed.data.enabled}),...(parsed.data.style?{reply_style:parsed.data.style}:{}),updated_at:new Date().toISOString()})
+ if(error)return res.status(503).json({message:'Could not save this setting.'})
+ res.json(parsed.data)
+})
+aiRouter.delete('/memory{/:id}',async(req,res)=>{
+ const user=(req as AuthedRequest).user,id=req.params.id
+ if(id&&!z.uuid().safeParse(id).success)return res.status(400).json({message:'Unknown memory.'})
+ let query=admin.from('user_ai_memories').delete().eq('user_id',user.id)
+ if(id)query=query.eq('id',String(id))
+ const {error}=await query
+ if(!error)await admin.from('user_ai_settings').update({conversation_summary:''}).eq('user_id',user.id)
+ if(error)return res.status(503).json({message:'Could not delete your AI memory.'})
+ res.status(204).end()
 })
 
 aiRouter.get('/account-status',async(req,res)=>{
