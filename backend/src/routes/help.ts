@@ -108,7 +108,6 @@ const intakeSchema = z.object({
   clarification: z.string().trim().max(1200).optional(),
 })
 
-assistantLimiter // keep the limiter declared once for the public AI intake endpoint
 helpRouter.post('/assistant', assistantLimiter, async (req, res) => {
   const parsed = intakeSchema.safeParse(req.body)
   if (!parsed.success) return res.status(400).json({ message: 'Please enter a little more detail so the assistant can guide you.' })
@@ -205,7 +204,7 @@ helpRouter.post('/tickets', async (req, res) => {
   }
   const input = parsed.data
   const answers = input.answers ?? {}
-  const targetUsernameValue = input.targetUsername || answers.targetUsername || answers.username
+  const targetUsernameValue = (input.targetUsername || answers.targetUsername || answers.username)?.replace(/^@/, '')
   const accountEmailValue = input.accountEmail || answers.accountEmail
   let targetUserId: string | null = null
   if (targetUsernameValue) {
