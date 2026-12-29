@@ -70,7 +70,7 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
 
   return (
     <div className="profile-page">
-      <section className="card profile-card">
+      <section className={`card profile-card ${tab === 'Liked' ? 'is-liked-view' : ''}`}>
         <header>
           <label className={`profile-avatar ${mine ? 'editable' : ''}`}>
             <img src={avatarOf(profile)} alt="" />
