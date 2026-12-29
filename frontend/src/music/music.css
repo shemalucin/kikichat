@@ -30,3 +30,10 @@
 .mu .mu-handle { position: absolute; inset-block: 0; width: 16px; margin-left: -8px; padding: 0; border-radius: 5px; background: #fff; border: 5px solid var(--accent, #f26a0d); cursor: ew-resize; }
 .mu-times { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .mu-times button, .mu-times span { display: flex; align-items: center; gap: 6px; }
+
+.mu-lyrics { min-width: 0; max-height: 260px; overflow: auto; padding: 12px 14px; border: 1px solid #303036; border-radius: 12px; background: #141416; }
+.mu-lyrics-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.mu-lyrics-head small { color: var(--accent, #f26a0d); }
+.mu-lyrics pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #e7e7eb; font: inherit; font-size: 13px; line-height: 1.8; }
+.mu-lyrics .mu-note { margin: 0; line-height: 1.6; }
+@media (max-width: 560px) { .mu-lyrics { max-height: 220px; padding: 10px 12px; } .mu-list { max-height: 300px; } }
