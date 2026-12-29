@@ -10,7 +10,10 @@ contentRouter.use(requireAuth)
 const mediaUrl = z.string().url().max(2048).refine(value => /^https?:\/\//i.test(value), 'Media URL must use HTTP or HTTPS')
 const draftSchema = z.object({
   caption: z.string().max(5000).default(''),
-  mediaType: z.enum(['text','image','video','link']).default('text'),
+  mediaType: z.enum(['text','image','video','link','voice']).default('text'),
+  wallpaperId: z.string().max(80).default('black'),
+  musicData: z.unknown().nullable().optional(),
+  stickerData: z.unknown().nullable().optional(),
   targetType: z.enum(['post','story']).default('post'),
   mediaUrl: mediaUrl.nullable().optional(),
   mediaUrls: z.array(mediaUrl).max(10).optional(),
@@ -21,16 +24,17 @@ const draftSchema = z.object({
 })
 const idSchema = z.string().uuid()
 const owner = (req: Request) => (req as AuthedRequest).user.id
-const fields = 'id,caption,media_type,target_type,media_url,media_urls,external_url,background_style,audience,status,scheduled_at,published_post_id,published_story_id,last_error,created_at,updated_at'
+const fields = 'id,caption,media_type,target_type,media_url,media_urls,external_url,background_style,audience,wallpaper_id,music_data,sticker_data,status,scheduled_at,published_post_id,published_story_id,last_error,created_at,updated_at'
 
 function validateDraft(input: z.infer<typeof draftSchema>) {
   if (input.targetType === 'story' && input.mediaType === 'link') {
     throw new ApiError(400,'bad_request','Stories support text, image or video media.')
   }
+  if (input.targetType === 'post' && input.mediaType === 'voice') throw new ApiError(400,'bad_request','Voice notes can only be saved as stories.')
   if (input.mediaType === 'image' && !(input.mediaUrl || input.mediaUrls?.length)) {
     throw new ApiError(400,'bad_request','Choose at least one image before saving this draft.')
   }
-  if (input.mediaType === 'video' && !input.mediaUrl) {
+  if ((input.mediaType === 'video' || input.mediaType === 'voice') && !input.mediaUrl) {
     throw new ApiError(400,'bad_request','Choose a video before saving this draft.')
   }
   if (input.mediaType === 'text' && !input.caption.trim()) {
@@ -57,7 +61,7 @@ contentRouter.post('/drafts', async (req,res) => {
   const {data,error}=await admin.from('content_drafts').insert({
     user_id:owner(req),caption:input.caption,media_type:input.mediaType,target_type:input.targetType,
     media_url:input.mediaUrl??null,media_urls:input.mediaUrls??null,external_url:input.externalUrl||null,
-    background_style:input.backgroundStyle,audience:input.audience,
+    background_style:input.backgroundStyle,audience:input.audience,wallpaper_id:input.wallpaperId,music_data:input.musicData??null,sticker_data:input.stickerData??null,
     status:scheduledAt?'scheduled':'draft',scheduled_at:scheduledAt,
   }).select(fields).single()
   if(error) throw new ApiError(500,'database_error','Could not save this draft.')
@@ -74,7 +78,7 @@ contentRouter.patch('/drafts/:id', async (req,res) => {
   const merged={caption:input.caption??current.data.caption,mediaType:input.mediaType??current.data.media_type,
     targetType:input.targetType??current.data.target_type,mediaUrl:input.mediaUrl===undefined?current.data.media_url:input.mediaUrl,
     mediaUrls:input.mediaUrls??current.data.media_urls??[],externalUrl:input.externalUrl??current.data.external_url??'',
-    backgroundStyle:input.backgroundStyle??current.data.background_style,audience:input.audience??current.data.audience}
+    backgroundStyle:input.backgroundStyle??current.data.background_style,audience:input.audience??current.data.audience,wallpaperId:input.wallpaperId??current.data.wallpaper_id,musicData:input.musicData??current.data.music_data,stickerData:input.stickerData??current.data.sticker_data}
   validateDraft(merged as z.infer<typeof draftSchema>)
   const patch:Record<string,unknown>={updated_at:new Date().toISOString()}
   if(input.caption!==undefined)patch.caption=input.caption
@@ -85,6 +89,9 @@ contentRouter.patch('/drafts/:id', async (req,res) => {
   if(input.externalUrl!==undefined)patch.external_url=input.externalUrl||null
   if(input.backgroundStyle!==undefined)patch.background_style=input.backgroundStyle
   if(input.audience!==undefined)patch.audience=input.audience
+  if(input.wallpaperId!==undefined)patch.wallpaper_id=input.wallpaperId
+  if(input.musicData!==undefined)patch.music_data=input.musicData
+  if(input.stickerData!==undefined)patch.sticker_data=input.stickerData
   if(input.scheduledAt!==undefined){
     if(input.scheduledAt&&new Date(input.scheduledAt).getTime()<=Date.now()) throw new ApiError(400,'bad_request','Choose a future publishing time.')
     patch.scheduled_at=input.scheduledAt
