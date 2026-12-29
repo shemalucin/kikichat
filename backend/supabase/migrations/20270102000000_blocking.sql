@@ -11,33 +11,50 @@ as $$
     where (b.blocker_id = auth.uid() and b.blocked_id = owner)
        or (b.blocker_id = owner and b.blocked_id = auth.uid())
   );
-$;
+$$;
 
 grant execute on function public.hidden_from_me(uuid) to anon, authenticated;
 
 -- Restrictive policies apply on top of every existing read policy.
-do $$
-declare item text[];
-begin
-  foreach item slice 1 in array array[
-    ['profiles','not public.hidden_from_me(id)'], ['posts','not public.hidden_from_me(user_id)'],
-    ['likes','not public.hidden_from_me(user_id)'], ['comments','not public.hidden_from_me(user_id)'],
-    ['replies','not public.hidden_from_me(user_id)'],
-    ['follows','not public.hidden_from_me(follower_id) and not public.hidden_from_me(following_id)']]
-  loop
-    execute format('drop policy if exists hide_blocked on public.%I', item[1]);
-    execute format('create policy hide_blocked on public.%I as restrictive for select using (%s)', item[1], item[2]);
-  end loop;
+drop policy if exists hide_blocked on public.profiles;
+create policy hide_blocked on public.profiles as restrictive for select to anon, authenticated
+using (not public.hidden_from_me(id));
 
-  -- No liking or replying on a post you can no longer see.
-  foreach item slice 1 in array array[['likes'],['comments'],['replies']] loop
-    execute format('drop policy if exists visible_post_only on public.%I', item[1]);
-    execute format('create policy visible_post_only on public.%I as restrictive for insert with check (exists(select 1 from public.posts p where p.id = post_id))', item[1]);
-  end loop;
-end $$;
+drop policy if exists hide_blocked on public.posts;
+create policy hide_blocked on public.posts as restrictive for select to anon, authenticated
+using (not public.hidden_from_me(user_id));
+
+drop policy if exists hide_blocked on public.likes;
+create policy hide_blocked on public.likes as restrictive for select to anon, authenticated
+using (not public.hidden_from_me(user_id));
+
+drop policy if exists hide_blocked on public.comments;
+create policy hide_blocked on public.comments as restrictive for select to anon, authenticated
+using (not public.hidden_from_me(user_id));
+
+drop policy if exists hide_blocked on public.replies;
+create policy hide_blocked on public.replies as restrictive for select to anon, authenticated
+using (not public.hidden_from_me(user_id));
+
+drop policy if exists hide_blocked on public.follows;
+create policy hide_blocked on public.follows as restrictive for select to anon, authenticated
+using (not public.hidden_from_me(follower_id) and not public.hidden_from_me(following_id));
+
+-- No liking or replying on a post you can no longer see.
+drop policy if exists visible_post_only on public.likes;
+create policy visible_post_only on public.likes as restrictive for insert to authenticated
+with check (exists(select 1 from public.posts p where p.id = post_id));
+
+drop policy if exists visible_post_only on public.comments;
+create policy visible_post_only on public.comments as restrictive for insert to authenticated
+with check (exists(select 1 from public.posts p where p.id = post_id));
+
+drop policy if exists visible_post_only on public.replies;
+create policy visible_post_only on public.replies as restrictive for insert to authenticated
+with check (exists(select 1 from public.posts p where p.id = post_id));
 
 drop policy if exists no_follow_blocked on public.follows;
-create policy no_follow_blocked on public.follows as restrictive for insert
+create policy no_follow_blocked on public.follows as restrictive for insert to authenticated
 with check (not public.hidden_from_me(following_id));
 
 -- Search must obey the policies above.
