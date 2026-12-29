@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { Router, type Request } from 'express'
 import { z } from 'zod'
 import { admin } from '../lib/supabase.js'
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js'
@@ -12,7 +12,7 @@ const draftSchema = z.object({
   externalUrl: z.string().url().max(2048).optional().or(z.literal('')),
 })
 const idSchema = z.string().uuid()
-const owner = (req: import('express').Request) => (req as AuthedRequest).user.id
+const owner = (req: Request) => (req as AuthedRequest).user.id
 
 contentRouter.get('/drafts', async (req, res) => {
   const userId = owner(req)
