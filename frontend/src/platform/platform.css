@@ -1689,3 +1689,41 @@ textarea.field { min-height: 90px; resize: vertical; }
   .profile-hover-card { display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) { .profile-hover-card { animation: none; } }
+
+
+/* Profile hover and likes loading states */
+.profile-hover-status {
+  margin: 9px 0 0;
+  color: #969696;
+  font-size: 11px;
+  text-align: center;
+}
+.profile-hover-card .profile-hover-retry {
+  display: flex;
+  width: 100%;
+  min-height: 30px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 8px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 9px;
+  background: #222;
+  color: #ddd;
+  font-size: 11px;
+  cursor: pointer;
+}
+.profile-hover-card .profile-hover-retry:hover { background: #2b2b2b; }
+.likes-people-empty button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 9px;
+  background: #242424;
+  color: #eee;
+  cursor: pointer;
+}
+.likes-people-empty button:hover { background: #303030; }
