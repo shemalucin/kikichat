@@ -1,5 +1,5 @@
 import { useCallback,useEffect,useRef,useState,type ChangeEvent,type FormEvent } from 'react'
-import { FileText,Plus,Trash2,RefreshCw,CalendarClock,Edit2,Save,X,ExternalLink,ImagePlus,Video,Film,Clock3,Send,Images,Layers3,LoaderCircle } from 'lucide-react'
+import { FileText,Trash2,RefreshCw,CalendarClock,Edit2,Save,X,ExternalLink,ImagePlus,Video,Film,Clock3,Send,Images,Layers3,LoaderCircle } from 'lucide-react'
 import { API_URL } from '../config'
 import { supabase } from '../lib/supabase'
 import { Empty } from './ui'
