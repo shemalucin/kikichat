@@ -227,9 +227,25 @@ export function PostActions({ post, me, onComment }: { post: Post; me: string; o
 }
 
 export function PostCard({ post, me }: { post: Post; me: string }) {
+  const cardRef = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    const node = cardRef.current
+    if (!node || typeof IntersectionObserver === 'undefined') return
+    let timer: ReturnType<typeof window.setTimeout> | undefined
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+        timer = window.setTimeout(() => recordView(post.id), 1000)
+      } else if (timer) {
+        window.clearTimeout(timer)
+        timer = undefined
+      }
+    }, { threshold: [0, 0.6] })
+    observer.observe(node)
+    return () => { observer.disconnect(); if (timer) window.clearTimeout(timer) }
+  }, [post.id])
   const comments = (post.comments?.length || 0) + (post.replies?.length || 0)
   return (
-    <article className={"post-card wallpaper-surface wp-" + (post.wallpaper_id || "black")}>
+    <article ref={cardRef} data-post-id={post.id} className={"post-card wallpaper-surface wp-" + (post.wallpaper_id || "black")}>
       <PostHeader post={post} me={me} />
       <div className="post-media-audio-stage">
         <PostMedia post={post} me={me} />
