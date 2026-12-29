@@ -11,7 +11,9 @@ as $$
     where (b.blocker_id = auth.uid() and b.blocked_id = owner)
        or (b.blocker_id = owner and b.blocked_id = auth.uid())
   );
-$$;
+$;
+
+grant execute on function public.hidden_from_me(uuid) to anon, authenticated;
 
 -- Restrictive policies apply on top of every existing read policy.
 do $$
