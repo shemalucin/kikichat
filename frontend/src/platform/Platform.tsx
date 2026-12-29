@@ -38,6 +38,7 @@ const NAV_GROUPS = [
   { label: 'MAIN', items: [
     { name: 'Home', page: 'home', icon: Home },
     { name: 'Explore', page: 'explore', icon: Compass },
+    { name: 'Explore', page: 'explore', icon: Compass },
     { name: 'Chat', page: 'chat', icon: MessageCircle, hasPreview: true },
     { name: 'Notifications', page: 'notifications', icon: Bell },
   ] },
@@ -48,6 +49,10 @@ const NAV_GROUPS = [
   { label: 'CREATOR TOOLS', items: [
     { name: 'Insights', page: 'insights', icon: BarChart3 },
     { name: 'Drafts', page: 'drafts', icon: FileText },
+    { name: 'Drafts', page: 'drafts', icon: FileText },
+  ] },
+  { label: 'SUPPORT', items: [
+    { name: 'Help Center', page: 'help', icon: LifeBuoy },
   ] },
   { label: 'SUPPORT', items: [
     { name: 'Help Center', page: 'help', icon: LifeBuoy },
