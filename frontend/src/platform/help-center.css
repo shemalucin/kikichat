@@ -326,3 +326,20 @@
 @media(prefers-reduced-motion:reduce){
  .hc-drawer-backdrop,.hc-chat-drawer{animation:none!important}
 }
+/* Black mirror theme */
+.help-center{--hc-bg:#000;--hc-panel:#000;--hc-panel-2:#000;--hc-text:#fff;--hc-muted:#b9b9b9;--hc-faint:#8c8c8c;--hc-amber:#ff7a00;--hc-amber-2:#ff7a00;--hc-line:rgba(255,122,0,.22);--hc-glow:rgba(255,122,0,.28);
+ --hc-gloss:linear-gradient(168deg,rgba(255,255,255,.11),rgba(255,255,255,.025) 38%,transparent 39%),#000;background:#000}
+.help-center :is(.hc-topic-card,.hc-ask-bar,.hc-support-options>button,.hc-guide-grid>*,.hc-assurance-row>*,.hc-info-callout){background:var(--hc-gloss);border:1px solid var(--hc-line);border-radius:16px;box-shadow:inset 0 1px rgba(255,255,255,.14)}
+.help-center :is(.hc-topic-card,.hc-support-options>button){transition:transform .2s,border-color .2s,box-shadow .2s}
+.help-center :is(.hc-topic-card,.hc-support-options>button):hover{transform:translateY(-3px);border-color:#ff7a00;box-shadow:inset 0 1px rgba(255,255,255,.2),0 14px 34px -12px rgba(255,122,0,.55)}
+.help-center .hc-ask-bar:focus-within{border-color:#ff7a00;box-shadow:0 0 0 3px rgba(255,122,0,.25),0 0 44px -10px #ff7a00}
+.help-center .hc-chat-drawer{background:#000;border-left:1px solid #ff7a00;box-shadow:-24px 0 70px -30px #ff7a00}
+.help-center .hc-drawer-heading,.help-center .hc-convo-top{background:var(--hc-gloss)}
+.help-center .hc-chat-message>div{background:var(--hc-gloss);border:1px solid var(--hc-line);border-radius:14px}
+.help-center .hc-chat-message.user>div{border-color:#ff7a00}
+.help-center .hc-logo{width:100%;height:100%;object-fit:contain;border-radius:inherit}
+.help-center :is(.hc-brand-mark,.hc-chat-avatar,.hc-support-avatar){width:38px;height:38px;flex:none;padding:3px;background:#000;overflow:hidden}
+.help-center .hc-orb{background:#000;padding:8px;-webkit-box-reflect:below 6px linear-gradient(transparent 58%,rgba(0,0,0,.34))}
+.help-center :is(button,input,textarea,select):focus-visible{outline:2px solid #ff7a00;outline-offset:2px}
+@media (max-width:640px){.help-center .hc-chat-drawer{width:100%;border-left:0}.help-center :is(input,textarea,select){font-size:16px}}
+@media (prefers-reduced-motion:reduce){.help-center *{animation:none!important;transition:none!important}}

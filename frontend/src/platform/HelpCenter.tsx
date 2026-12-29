@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ArrowLeft, ArrowRight, Bot, BookOpen, ShieldAlert, LifeBuoy, LockKeyhole, KeyRound,
+  ArrowLeft, ArrowRight, BookOpen, ShieldAlert, LifeBuoy, LockKeyhole, KeyRound,
   AtSign, ContactRound, Users, Search, X, Send, Sparkles, MessageCircle, ShieldCheck,
   CheckCircle2, ChevronRight, Zap, FileText, Smartphone, Headphones, CircleHelp, Clock3,
 } from 'lucide-react'
@@ -75,6 +75,8 @@ export function HelpCenter({ onBack }: { onBack: () => void }) {
     setAnswers({})
     setResult(null)
     setMessages([{ role: 'user', content: firstMessage }])
+    setConversationId(crypto.randomUUID())
+    setFollowUp('')
     setTopicOptions([])
     setError('')
     setStep('clarify')
@@ -109,6 +111,31 @@ export function HelpCenter({ onBack }: { onBack: () => void }) {
       setError(err instanceof Error ? err.message : 'Could not prepare the next step.')
     } finally {
       setBusy(null)
+    }
+  }
+
+  const [followUp, setFollowUp] = useState('')
+  const [conversationId, setConversationId] = useState(() => crypto.randomUUID())
+  const [replying, setReplying] = useState(false)
+  const askFollowUp = async () => {
+    const content = followUp.trim()
+    if (!content || replying) return
+    const next = [...messages, { role: 'user' as const, content }]
+    setMessages(next); setFollowUp(''); setError(''); setReplying(true)
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const response = await fetch(`${API_URL}/api/help/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}) },
+        body: JSON.stringify({ category, conversationId, messages: next.slice(-12).map((m) => ({ role: m.role, content: m.content.slice(0, 1500) })) }),
+      })
+      const body = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(body?.message || 'The assistant could not reply.')
+      setMessages((old) => [...old, { role: 'assistant', content: body.reply }])
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The assistant could not reply.')
+    } finally {
+      setReplying(false)
     }
   }
 
@@ -197,7 +224,7 @@ export function HelpCenter({ onBack }: { onBack: () => void }) {
     <div className="help-center">
       <header className="hc-topbar">
         <div className="hc-brand">
-          <span className="hc-brand-mark"><Bot size={23} /></span>
+          <span className="hc-brand-mark"><img className="hc-logo" src="/logo.png" alt="" /></span>
           <span><b>AI HELP CENTER</b><small> KIKICHAT SUPPORT</small></span>
         </div>
         <nav className="hc-nav" aria-label="Help Center navigation">
@@ -215,7 +242,7 @@ export function HelpCenter({ onBack }: { onBack: () => void }) {
         <section className="hc-hero">
           <div className="hc-orb-wrap">
             <span className="hc-orbit hc-orbit-one" /><span className="hc-orbit hc-orbit-two" />
-            <span className="hc-orb"><Bot size={46} /></span>
+            <span className="hc-orb"><img className="hc-logo" src="/logo.png" alt="" /></span>
             <span className="hc-orb-spark hc-spark-one">✦</span><span className="hc-orb-spark hc-spark-two">✧</span>
           </div>
           <span className="hc-hero-kicker"><i /> YOUR AI SUPPORT ASSISTANT</span>
@@ -291,7 +318,7 @@ export function HelpCenter({ onBack }: { onBack: () => void }) {
           </header>
 
           <main className="hc-conversation">
-            <div className="hc-convo-top"><span className="hc-support-avatar"><Bot size={19}/></span><span><b>KikiChat AI Support</b><small><i/> Here to help</small></span><span className="hc-encrypted"><ShieldCheck size={13}/> Private</span></div>
+            <div className="hc-convo-top"><span className="hc-support-avatar"><img className="hc-logo" src="/logo.png" alt="" /></span><span><b>KikiChat AI Support</b><small><i/> Here to help</small></span><span className="hc-encrypted"><ShieldCheck size={13}/> Private</span></div>
 
             {step === 'done' && result ? <div className="hc-ticket-success">
               <span className="hc-success-icon"><CheckCircle2 size={30}/></span><span className="hc-hero-kicker"><i/> REQUEST RECEIVED</span>
@@ -304,10 +331,10 @@ export function HelpCenter({ onBack }: { onBack: () => void }) {
               <div className="hc-chat-scroll">
                 <div className="hc-date-divider"><span>SUPPORT CONVERSATION</span></div>
                 {messages.map((message, index) => <div className={`hc-chat-message ${message.role}`} key={index}>
-                  {message.role === 'assistant' && <span className="hc-chat-avatar"><Bot size={16}/></span>}
+                  {message.role === 'assistant' && <span className="hc-chat-avatar"><img className="hc-logo" src="/logo.png" alt="" /></span>}
                   <div><small>{message.role === 'assistant' ? 'KikiChat AI' : 'You'}</small><p>{message.content}</p></div>
                 </div>)}
-                {busy && <div className="hc-chat-message assistant"><span className="hc-chat-avatar"><Bot size={16}/></span><div><small>KikiChat AI</small><p className="hc-typing"><i/><i/><i/> Thinking through the next step…</p></div></div>}
+                {busy && <div className="hc-chat-message assistant"><span className="hc-chat-avatar"><img className="hc-logo" src="/logo.png" alt="" /></span><div><small>KikiChat AI</small><p className="hc-typing"><i/><i/><i/> Thinking through the next step…</p></div></div>}
                 {error && <div className="hc-flow-error" role="alert">{error}<button onClick={() => setError('')} aria-label="Dismiss error"><X size={14}/></button></div>}
                 <div ref={endRef}/>
               </div>
@@ -321,6 +348,10 @@ export function HelpCenter({ onBack }: { onBack: () => void }) {
                 </form>
               </>}
 
+              {step === 'details' && <div style={{ display: 'flex', gap: 8, padding: '8px 0' }}>
+  <input style={{ flex: 1, minWidth: 0, padding: 10, borderRadius: 10, border: '1px solid #f97316', background: 'transparent', color: 'inherit' }} value={followUp} maxLength={1500} aria-label="Ask a follow-up question" placeholder="Ask a follow-up or say what you tried" onChange={(e) => setFollowUp(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void askFollowUp() }}/>
+  <button type="button" disabled={replying} onClick={() => void askFollowUp()} style={{ padding: '0 16px', borderRadius: 10, border: 0, background: '#f97316', color: '#000', fontWeight: 700 }}>{replying ? '…' : 'Ask'}</button>
+</div>}
               {step === 'details' && <form className="hc-details-form" onSubmit={submitTicket}>
                 <div className="hc-form-intro"><span><FileText size={17}/></span><div><b>Details for this request</b><small>The assistant selected these fields based on your clarification.</small></div></div>
                 <div className="hc-fields-grid">
