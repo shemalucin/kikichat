@@ -5,7 +5,6 @@ import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { suspendAutoplay } from './AutoplayVideo'
 import { ReelComments } from './ReelComments'
-import { ReelProgress } from './ReelProgress'
 import { avatarOf, mediaOf, POST_FIELDS, recordView, type Post } from './data'
 import { suspendPostAudioAutoplay } from './postAudioAutoplay'
 import { postUrl } from './PostCard'
@@ -148,8 +147,7 @@ function Slide({ post, me, active, near, ahead, muted, setMuted, next, chat, com
     const v = video.current
     if (!active) { if (v) { v.pause(); v.currentTime = 0 } return }
     if (media.kind === 'embed') recordView(post.id)
-    // Browsers may refuse sound before a tap, so fall back to muted playback.
-    v?.play().catch(() => { v.muted = true; setMuted(true); void v.play().catch(() => setPaused(true)) })
+    // Never autoplay while the viewer is being scrolled. Playback starts only after a user tap.
   }, [active, near, media.kind, post.id, setMuted])
 
   // Fresh likes and comment counts each time a Reel comes into view.
@@ -194,7 +192,6 @@ function Slide({ post, me, active, near, ahead, muted, setMuted, next, chat, com
           onClick={(e) => { const v = e.currentTarget; if (v.paused) void v.play(); else v.pause() }}
           onPlay={() => setPaused(false)} onPause={() => setPaused(active)} onPlaying={() => { setBuffering(false); if (active) { recordView(post.id); if (!playbackNotified.current) { playbackNotified.current = true; onPlaybackStarted() } } }} />}
         {active && media.kind === 'embed' && <iframe src={`${media.src}${muted ? '&mute=1&muted=1' : ''}`} title="Reel" allow="autoplay; encrypted-media; fullscreen" allowFullScreen onLoad={() => { if (!playbackNotified.current) { playbackNotified.current = true; onPlaybackStarted() } }} />}
-        {near && media.kind === 'video' && <ReelProgress videoRef={video} active={active} />}
         {buffering && active && !paused && <span className="rv-buffer" role="status" aria-label="Loading video" />}
         {paused && active && <span className="sp-play"><Play fill="currentColor" /></span>}
         <div className="rv-side">
