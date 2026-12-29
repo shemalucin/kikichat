@@ -29,7 +29,7 @@ create index if not exists community_members_community_idx on public.community_m
 
 create or replace function public.kc_is_community_member(p_community_id uuid)
 returns boolean language sql stable security definer set search_path = ''
-as $ select exists(select 1 from public.community_members m where m.community_id=p_community_id and m.user_id=(select auth.uid()) and m.status='active') $;
+as $fn$ select exists(select 1 from public.community_members m where m.community_id=p_community_id and m.user_id=(select auth.uid()) and m.status='active') $fn$;
 revoke all on function public.kc_is_community_member(uuid) from public,anon;
 grant execute on function public.kc_is_community_member(uuid) to authenticated;
 
