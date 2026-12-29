@@ -197,9 +197,14 @@ export function PostActions({ post, me, onComment }: { post: Post; me: string; o
   }
 
   const share = async () => {
-    if (!navigator.share) return copyPostLink(post.id, toast)
-    // Closing the share sheet rejects the promise; that is not an error.
-    await navigator.share({ title: 'KikiChat', text: post.caption, url: postUrl(post.id) }).catch(() => {})
+    if (!navigator.share) {
+      await copyPostLink(post.id, toast)
+      void supabase.rpc('record_creator_share', { p_post_id: post.id })
+      return
+    }
+    // Only count a share when the native share sheet resolves successfully.
+    try { await navigator.share({ title: 'KikiChat', text: post.caption, url: postUrl(post.id) }); void supabase.rpc('record_creator_share', { p_post_id: post.id }) }
+    catch { /* The share sheet was dismissed. */ }
   }
 
   return (
