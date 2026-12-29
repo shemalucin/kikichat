@@ -1,9 +1,9 @@
 import { admin } from '../lib/supabase.js'
 
 type DueDraft={
-  id:string;user_id:string;caption:string;media_type:'text'|'image'|'video'|'link'
+  id:string;user_id:string;caption:string;media_type:'text'|'image'|'video'|'link'|'voice'
   target_type:'post'|'story';media_url:string|null;media_urls:string[]|null
-  external_url:string|null;background_style:string|null;audience:'followers'|'close_friends'
+  external_url:string|null;background_style:string|null;audience:'followers'|'close_friends';wallpaper_id:string;music_data:unknown;sticker_data:unknown
 }
 let running=false
 
@@ -21,9 +21,9 @@ export async function publishScheduledDrafts(){
           let storyId=existing.data?.id
           if(!storyId){
             const created=await admin.from('stories').insert({
-              draft_id:draft.id,user_id:draft.user_id,media_type:draft.media_type==='text'?'text':draft.media_type,
+              draft_id:draft.id,user_id:draft.user_id,media_type:draft.media_type,
               media_url:draft.media_url,caption:draft.caption,background_style:draft.background_style??'cyber_dark',
-              audience:draft.audience,expires_at:new Date(Date.now()+24*60*60*1000).toISOString(),
+              music_data:draft.music_data,sticker_data:draft.sticker_data,audience:draft.audience,expires_at:new Date(Date.now()+24*60*60*1000).toISOString(),
             }).select('id').single()
             if(created.error)throw created.error
             storyId=created.data.id
@@ -39,7 +39,7 @@ export async function publishScheduledDrafts(){
           if(!postId){
             const created=await admin.from('posts').insert({
               draft_id:draft.id,user_id:draft.user_id,caption:draft.caption,media_type:draft.media_type,
-              media_url:draft.media_url,media_urls:draft.media_urls,external_url:draft.external_url,
+              media_url:draft.media_url,media_urls:draft.media_urls,external_url:draft.external_url,wallpaper_id:draft.wallpaper_id,
             }).select('id').single()
             if(created.error)throw created.error
             postId=created.data.id
