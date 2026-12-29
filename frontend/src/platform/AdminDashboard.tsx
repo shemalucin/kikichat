@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { API_URL } from '../config'
 import { supabase } from '../lib/supabase'
-import { ArrowLeft, Check, ChevronDown, CircleAlert, FileImage, LayoutDashboard, Megaphone, RefreshCw, ShieldCheck, Trash2, Users, X, Flag } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, CircleAlert, FileImage, LayoutDashboard, Megaphone, RefreshCw, ShieldCheck, Trash2, Users, X, Flag, LifeBuoy, MessageSquare } from 'lucide-react'
 import './admin.css'
 
 type Overview = Record<string, number>
@@ -10,7 +10,8 @@ type PostRow = { id:string; user_id:string; caption?:string; media_type?:string;
 type RequestRow = { id:string; action:string; recommendation:string; priority:string; evidence:Record<string,unknown>; target_user_id:string; created_at:string }
 type LogRow = { id:number; action:string; target?:string; created_at:string }
 type ReportRow = { id:string; reporter_id:string; target_type:'post'|'comment'|'user'|'story'; target_id:string; reason:string; details:string; status:'pending'|'reviewed'|'actioned'|'dismissed'; created_at:string }
-type SettingRow = { key:string; value:boolean; description:string }\ntype SupportTicket = { id:string; user_id:string; subject:string; category:string; priority:string; status:string; description:string; created_at:string; updated_at:string }
+type SettingRow = { key:string; value:boolean; description:string }
+type SupportTicket = { id:string; user_id:string; subject:string; category:string; priority:string; status:string; description:string; created_at:string; updated_at:string }
 type Tab = 'overview'|'users'|'content'|'reports'|'requests'|'logs'|'announcements'|'settings'|'support'
 
 async function adminFetch<T>(path:string, init:RequestInit = {}):Promise<T> {
@@ -22,6 +23,16 @@ async function adminFetch<T>(path:string, init:RequestInit = {}):Promise<T> {
   return body as T
 }
 
+
+async function helpAdminFetch<T>(path:string, init:RequestInit = {}):Promise<T> {
+  const {data:{session}} = await supabase.auth.getSession()
+  if (!session) throw new Error('Your session has expired. Sign in again.')
+  const response = await fetch(`${API_URL}/api/help${path}`, { ...init, headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${session.access_token}`, ...(init.headers||{}) } })
+  const body = await response.json().catch(()=>null)
+  if (!response.ok) throw new Error(body?.error?.message || body?.message || 'Support request failed.')
+  return body as T
+}
+
 export function AdminDashboard({ onWebsite }: { onWebsite:()=>void }) {
   const [tab,setTab]=useState<Tab>('overview')
   const [overview,setOverview]=useState<Overview>({})
@@ -30,7 +41,11 @@ export function AdminDashboard({ onWebsite }: { onWebsite:()=>void }) {
   const [reports,setReports]=useState<ReportRow[]>([])
   const [requests,setRequests]=useState<RequestRow[]>([])
   const [logs,setLogs]=useState<LogRow[]>([])
-  const [settings,setSettings]=useState<SettingRow[]>([])\n  const [supportTickets,setSupportTickets]=useState<SupportTicket[]>([])\n  const [selectedTicket,setSelectedTicket]=useState<SupportTicket|null>(null)\n  const [supportMessages,setSupportMessages]=useState<Array<{id:string;sender_role:string;body:string;created_at:string}>>([])\n  const [supportReply,setSupportReply]=useState('')
+  const [settings,setSettings]=useState<SettingRow[]>([])
+  const [supportTickets,setSupportTickets]=useState<SupportTicket[]>([])
+  const [selectedTicket,setSelectedTicket]=useState<SupportTicket|null>(null)
+  const [supportMessages,setSupportMessages]=useState<Array<{id:string;sender_role:string;body:string;created_at:string}>>([])
+  const [supportReply,setSupportReply]=useState('')
   const [search,setSearch]=useState('')
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
@@ -45,7 +60,8 @@ export function AdminDashboard({ onWebsite }: { onWebsite:()=>void }) {
       if(tab==='reports') setReports(await adminFetch<ReportRow[]>('/reports'))
       if(tab==='requests') setRequests(await adminFetch<RequestRow[]>('/requests'))
       if(tab==='logs') setLogs(await adminFetch<LogRow[]>('/logs'))
-      if(tab==='settings') setSettings(await adminFetch<SettingRow[]>('/settings'))\n      if(tab==='support') setSupportTickets((await adminFetch<{tickets:SupportTicket[]}>('/help/admin/tickets')).tickets)
+      if(tab==='settings') setSettings(await adminFetch<SettingRow[]>('/settings'))
+      if(tab==='support') setSupportTickets((await helpAdminFetch<{tickets:SupportTicket[]}>('/admin/tickets')).tickets)
     } catch(e) { setError((e as Error).message) } finally { setBusy(false) }
   },[tab])
   useEffect(()=>{void load();if(tab!=='overview')return;const timer=window.setInterval(()=>void load(),30000);return()=>window.clearInterval(timer)},[load,tab])
@@ -71,8 +87,8 @@ export function AdminDashboard({ onWebsite }: { onWebsite:()=>void }) {
   const changeSetting=async(key:string,value:boolean)=>{
     try { await adminFetch('/settings/'+key,{method:'PUT',body:JSON.stringify({value})}); setSettings(all=>all.map(s=>s.key===key?{...s,value}:s)); setError('Platform setting updated.') } catch(e) { setError((e as Error).message) }
   }
-  const openSupportTicket=async(ticket:SupportTicket)=>{setSelectedTicket(ticket);try{const r=await adminFetch<{messages:Array<{id:string;sender_role:string;body:string;created_at:string}>}>('/help/tickets/'+ticket.id+'/messages');setSupportMessages(r.messages)}catch(e){setError((e as Error).message)}}
-  const updateSupportStatus=async(status:string)=>{if(!selectedTicket)return;try{await adminFetch('/help/admin/tickets/'+selectedTicket.id,{method:'PATCH',body:JSON.stringify({status})});setSelectedTicket({...selectedTicket,status});await load()}catch(e){setError((e as Error).message)}}
+  const openSupportTicket=async(ticket:SupportTicket)=>{setSelectedTicket(ticket);try{const r=await helpAdminFetch<{messages:Array<{id:string;sender_role:string;body:string;created_at:string}>}>('/tickets/'+ticket.id+'/messages');setSupportMessages(r.messages)}catch(e){setError((e as Error).message)}}
+  const updateSupportStatus=async(status:string)=>{if(!selectedTicket)return;try{await helpAdminFetch('/admin/tickets/'+selectedTicket.id,{method:'PATCH',body:JSON.stringify({status})});setSelectedTicket({...selectedTicket,status});await load()}catch(e){setError((e as Error).message)}}
   const sendSupportReply=async(e:React.FormEvent)=>{e.preventDefault();if(!selectedTicket||!supportReply.trim())return;try{await adminFetch('/help/admin/tickets/'+selectedTicket.id+'/reply',{method:'POST',body:JSON.stringify({body:supportReply})});setSupportReply('');await openSupportTicket({...selectedTicket,status:'waiting_user'});await load()}catch(e){setError((e as Error).message)}}
   const publish=async(e:React.FormEvent)=>{
     e.preventDefault()
@@ -106,7 +122,7 @@ export function AdminDashboard({ onWebsite }: { onWebsite:()=>void }) {
       {tab==='requests'&&<section className="admin-panel"><h2>Human approval required</h2>{requests.length===0&&<p className="admin-empty">No pending AI requests.</p>}{requests.map(r=><article className="admin-request" key={r.id}><div className="admin-request-top"><span className={r.priority==='high'?'status-bad':'status-good'}>{r.priority} priority</span><small>{new Date(r.created_at).toLocaleString()}</small></div><h3>{r.action.toUpperCase()} · {r.target_user_id}</h3><p>{r.recommendation}</p><details><summary>Review submitted evidence <ChevronDown size={15}/></summary><pre>{JSON.stringify(r.evidence,null,2)}</pre></details><div className="admin-actions"><button className="admin-primary" onClick={()=>void decide(r.id,'approve')}><Check size={15}/> Approve</button><button className="danger" onClick={()=>void decide(r.id,'reject')}><X size={15}/> Reject</button></div></article>)}</section>}
             {tab==='logs'&&<section className="admin-panel"><h2>Recent administrator activity</h2>{logs.map(l=><div className="admin-log" key={l.id}><b>{l.action}</b><span>{l.target||'—'}</span><small>{new Date(l.created_at).toLocaleString()}</small></div>)}</section>}
       {tab==='settings'&&<section className="admin-panel"><h2>Platform controls</h2><p>Changes are saved immediately and recorded in the administrator activity log.</p>{settings.map(s=><label className="admin-setting" key={s.key}><span><b>{s.key.replaceAll('_',' ')}</b><small>{s.description}</small></span><input type="checkbox" role="switch" checked={s.value===true} onChange={e=>void changeSetting(s.key,e.target.checked)}/></label>)}</section>}
-      {tab==='support'&&<section className="admin-panel"><div className="admin-panel-head"><h2>Customer support requests</h2><select value="all" onChange={async e=>{try{setSupportTickets((await adminFetch<{tickets:SupportTicket[]}>('/help/admin/tickets?status='+e.target.value)).tickets)}catch(err){setError((err as Error).message)}}}><option value="all">All tickets</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="waiting_user">Waiting for user</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></div>
+      {tab==='support'&&<section className="admin-panel"><div className="admin-panel-head"><h2>Customer support requests</h2><select value="all" onChange={async e=>{try{setSupportTickets((await helpAdminFetch<{tickets:SupportTicket[]}>('/admin/tickets?status='+e.target.value)).tickets)}catch(err){setError((err as Error).message)}}}><option value="all">All tickets</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="waiting_user">Waiting for user</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></div>
         {!selectedTicket?<div className="admin-table-wrap"><table><thead><tr><th>Request</th><th>Category</th><th>Priority</th><th>Status</th><th>Submitted</th><th></th></tr></thead><tbody>{supportTickets.map(t=><tr key={t.id}><td><b>{t.subject}</b><small>{t.user_id}</small></td><td>{t.category}</td><td>{t.priority}</td><td>{t.status.replace('_',' ')}</td><td>{new Date(t.created_at).toLocaleString()}</td><td><button onClick={()=>void openSupportTicket(t)}>Open</button></td></tr>)}</tbody></table></div>
         :<div className="admin-support-detail"><button onClick={()=>setSelectedTicket(null)} className="admin-back"><ArrowLeft size={15}/> Back to tickets</button><h3>{selectedTicket.subject}</h3><p>{selectedTicket.description}</p><div className="admin-support-meta"><span>{selectedTicket.category}</span><span>{selectedTicket.priority} priority</span><select value={selectedTicket.status} onChange={e=>void updateSupportStatus(e.target.value)}><option value="open">Open</option><option value="in_progress">In progress</option><option value="waiting_user">Waiting for user</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></div><div className="admin-support-thread">{supportMessages.map(m=><article key={m.id}><small>{m.sender_role==='admin'?'Admin':'User'} · {new Date(m.created_at).toLocaleString()}</small><p>{m.body}</p></article>)}</div><form className="admin-support-reply" onSubmit={sendSupportReply}><textarea required value={supportReply} onChange={e=>setSupportReply(e.target.value)} placeholder="Write a reply to the user…"/><button className="admin-primary"><MessageSquare size={15}/> Send reply</button></form></div>}
       </section>}
