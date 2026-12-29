@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Music2, Pause, Play, Search, Trash2, Upload } from 'lucide-react'
 import { EmojiField } from '../emoji/EmojiField'
-import { fetchMusicTracks, fetchTrackBlob, FILTERS, type MusicFilter, type MusicTrack, type Source } from './catalog'
+import { fetchMusicTracks, fetchTrackBlob, fetchTrackLyrics, FILTERS, type MusicFilter, type MusicTrack, type Source, type TrackLyrics } from './catalog'
 import { cutToWav, decode, peaks, removeSong, saveSong, savedSongs, type SavedSong } from './audioFile'
 import { AudioTrimmer } from './AudioTrimmer'
 import './music.css'
@@ -29,6 +29,9 @@ export function MusicPicker({ asFile, maxLength, defaultLength, actionLabel, onP
   const [draft, setDraft] = useState<Draft | null>(null)
   const [opening, setOpening] = useState('')
   const [playing, setPlaying] = useState('')
+  const [lyrics, setLyrics] = useState<TrackLyrics | null>(null)
+  const [lyricsLoading, setLyricsLoading] = useState(false)
+  const [lyricsError, setLyricsError] = useState('')
   const player = useRef<HTMLAudioElement>(null)
   const job = useRef<AbortController | null>(null)
   const urls = useRef<string[]>([])
@@ -55,17 +58,23 @@ export function MusicPicker({ asFile, maxLength, defaultLength, actionLabel, onP
 
   const restart = () => { setPage(0); setList({ tracks: [], more: false }) }
   const stop = () => { player.current?.pause(); setPlaying('') }
+  const loadLyrics = async (t: MusicTrack) => {
+    setLyrics(null); setLyricsError(''); setLyricsLoading(true)
+    try { setLyrics(await fetchTrackLyrics(t, new AbortController().signal)) }
+    catch (e) { setLyricsError((e as Error).message || 'Lyrics are unavailable.') }
+    finally { setLyricsLoading(false) }
+  }
   const preview = (t: MusicTrack) => {
     const a = player.current!
     if (playing === t.id) return stop()
-    a.src = t.previewUrl; setPlaying(t.id)
+    a.src = t.previewUrl; setPlaying(t.id); void loadLyrics(t)
     void a.play().catch((e: Error) => { if (e.name !== 'AbortError') { setPlaying(''); setError('Could not play that song. Try another.') } })
   }
   const link = (blob: Blob) => { const u = URL.createObjectURL(blob); urls.current.push(u); return u }
 
   /** Opens the trimmer for a catalogue song or an uploaded file. */
   const open = async (track: MusicTrack, local?: Blob) => {
-    stop(); job.current?.abort()
+    stop(); void loadLyrics(track); job.current?.abort()
     const controller = job.current = new AbortController()
     setOpening(track.id); setError('')
     let audio: AudioBuffer | null = null, blob: Blob | null = null
@@ -142,6 +151,7 @@ export function MusicPicker({ asFile, maxLength, defaultLength, actionLabel, onP
         <ul className="mu-list">{songs.map((s) => row(asTrack(s), s))}</ul>
       </>}
     </>}
+    {(playing || lyricsLoading || lyrics || lyricsError) && <section className="mu-lyrics" aria-live="polite"><div className="mu-lyrics-head"><strong>Song lyrics</strong>{lyrics?.instrumental && <small>Instrumental</small>}</div>{lyricsLoading ? <p className="mu-note">Finding lyrics…</p> : lyricsError ? <p className="mu-note">{lyricsError}</p> : lyrics?.available ? <pre>{lyrics.syncedLyrics || lyrics.plainLyrics}</pre> : <p className="mu-note">Lyrics aren't available for this song yet.</p>}</section>}
     {error && <p className="mu-error" role="alert">{error}</p>}
     <audio ref={player} onEnded={() => setPlaying('')} />
   </div>
