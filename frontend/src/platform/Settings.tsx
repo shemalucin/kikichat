@@ -7,7 +7,9 @@ import { api } from '../lib/api'
 import { supabase } from '../lib/supabase'
 import { AccountSections } from './AccountSections'
 import { avatarOf, safeUrl, type Profile } from './data'
-import { DEFAULTS, getPrefs, setPrefs, type Prefs } from './prefs'
+import { DEFAULTS, normalizeLanguage, setPrefs, usePrefs, type Prefs } from './prefs'
+import { LanguagePicker } from './LanguagePicker'
+import { translate } from './i18n'
 
 const GROUPS = [
   { title: 'Account', items: [
@@ -99,18 +101,19 @@ function TwoFactorSettings() {
 export function Settings({ me, email, profile, onChanged }: { me: string; email: string; profile: Profile | null; onChanged: () => Promise<void> }) {
   const toast = useToast()
   const [section, setSection] = useState<(typeof SECTIONS)[number]['name']>('Edit profile')
-  const [prefs, setState] = useState(getPrefs)
+  const prefs = usePrefs()
+  const t = (value: string) => translate(value, prefs.language)
   const save = (change: Partial<Prefs>) => {
     const previous = prefs
     const next = { ...prefs, ...change }
-    setPrefs(next); setState(next)
+    setPrefs(next)
     void supabase.from('user_settings').upsert({
       user_id: me, theme: next.theme, language: next.language,
       reduce_motion: !next.motion, text_scale: next.text,
       accent_color: next.accent, feed_width: next.feed,
       autoplay_videos: next.autoplay
     }).then(({ error }) => {
-      if (error) { setPrefs(previous); setState(previous); toast('error', 'Could not save your preferences.') }
+      if (error) { setPrefs(previous); toast('error', 'Could not save your preferences.') }
       else toast('success', 'Changes saved.')
     })
   }
@@ -122,7 +125,7 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
     let live = true
     void supabase.from('user_settings').select('theme,language,reduce_motion,text_scale,autoplay_videos,accent_color,feed_width').eq('user_id', me).maybeSingle().then(({ data }) => {
       if (!live || !data) return
-      const next = { ...getPrefs(), theme: data.theme ?? 'dark', language: data.language ?? 'English',
+      const next = { ...getPrefs(), theme: data.theme ?? 'dark', language: normalizeLanguage(data.language ?? 'en'),
         motion: !(data.reduce_motion ?? false), text: data.text_scale ?? 'normal', autoplay: data.autoplay_videos ?? true,
         accent: data.accent_color ?? 'orange', feed: data.feed_width ?? 'standard' }
       setPrefs(next); setState(next)
@@ -255,19 +258,19 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
   return (
     <div className="settings settings-v2">
       <nav className={mobileDetail ? "settings-nav mobile-hidden" : "settings-nav"} aria-label="Settings">
-        <h1>Settings</h1>
-        <p className="settings-nav-subtitle">Manage your KikiChat experience</p>
+        <h1>{t('Settings')}</h1>
+        <p className="settings-nav-subtitle">{t('Manage your KikiChat experience')}</p>
         {GROUPS.map((group) => <div className="settings-group" key={group.title}>
-          <h3>{group.title}</h3>
+          <h3>{t(group.title)}</h3>
           {group.items.map(({ name, icon: Icon, about }) => <button key={name} className={section === name ? 'active' : ''} onClick={() => { if (name === 'Help Center') go('help'); else { setSection(name); setMobileDetail(true) } }}>
-            <Icon size={18} /><span><strong>{name}</strong><small>{about}</small></span><ChevronRight size={16} className="settings-chevron" />
+            <Icon size={18} /><span><strong>{t(name)}</strong><small>{t(about)}</small></span><ChevronRight size={16} className="settings-chevron" />
           </button>)}
         </div>)}
         <button className="settings-logout" onClick={async () => { const { error } = await supabase.auth.signOut({ scope: 'local' }); if (error) toast('error', 'Could not sign out. Try again.'); else toast('success', 'Signed out.') }}>Log out</button>
       </nav>
       <section className={mobileDetail ? "settings-detail mobile-detail" : "settings-detail"}>
-        <button type="button" className="settings-mobile-back" onClick={() => setMobileDetail(false)}>← All settings</button>
-        <h2>{section}</h2>
+        <button type="button" className="settings-mobile-back" onClick={() => setMobileDetail(false)}>← {t('All settings')}</button>
+        <h2>{t(section)}</h2>
         <p className="muted">{SECTIONS.find((item) => item.name === section)!.about}</p>
         {section === 'Account status' && <div className="setting-list">
           <div className="setting-row"><span>Account standing<small>Your account's current platform status</small></span><strong>{(profile as (Profile & { account_status?: string }) | null)?.account_status ?? 'Active'}</strong></div>
@@ -279,9 +282,9 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
           <AccountSections key="interaction-controls" section="Interactions" me={me} email={email} />
         </div>}
         {section === 'Language & accessibility' && <div className="setting-list">
-          <label>Language<select className="field" value={prefs.language ?? 'English'} onChange={(e) => save({ language: e.target.value })}><option>English</option><option>Kinyarwanda</option><option>French</option><option>Swahili</option><option>Spanish</option><option>German</option></select></label>
-          <label className="setting-row">Reduce motion<input type="checkbox" role="switch" className="switch" checked={!prefs.motion} onChange={(e) => save({ motion: !e.target.checked })} /></label>
-          <label className="setting-row">Larger text<input type="checkbox" role="switch" className="switch" checked={prefs.text === 'large'} onChange={(e) => save({ text: e.target.checked ? 'large' : 'normal' })} /></label>
+          <LanguagePicker value={prefs.language} onChange={(language) => save({ language })} />
+          <label className="setting-row">{t('Reduce motion')}<input type="checkbox" role="switch" className="switch" checked={!prefs.motion} onChange={(e) => save({ motion: !e.target.checked })} /></label>
+          <label className="setting-row">{t('Larger text')}<input type="checkbox" role="switch" className="switch" checked={prefs.text === 'large'} onChange={(e) => save({ text: e.target.checked ? 'large' : 'normal' })} /></label>
           <p className="muted">Accessibility preferences are saved to this account and applied on this device.</p>
         </div>}
         {section === 'Legal & about' && <div className="setting-list">
