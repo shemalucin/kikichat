@@ -51,7 +51,12 @@ export function ExplorePage({ me }: { me:string }) {
     setRsvps(Object.fromEntries((r.data??[]).map(x=>[x.event_id,x.response])))
   },[me])
 
-  useEffect(()=>{void load();const channel=supabase.channel('explore-live-'+me).on('postgres_changes',{event:'*',schema:'public',table:'communities'},()=>void load()).on('postgres_changes',{event:'*',schema:'public',table:'platform_events'},()=>void load()).subscribe();return()=>{void supabase.removeChannel(channel)}},[load])
+  useEffect(()=>{void load();const channel=supabase.channel('explore-live-'+me)
+    .on('postgres_changes',{event:'*',schema:'public',table:'communities'},()=>void load())
+    .on('postgres_changes',{event:'*',schema:'public',table:'community_members',filter:'user_id=eq.'+me},()=>void load())
+    .on('postgres_changes',{event:'*',schema:'public',table:'platform_events'},()=>void load())
+    .on('postgres_changes',{event:'*',schema:'public',table:'event_rsvps',filter:'user_id=eq.'+me},()=>void load())
+    .subscribe();return()=>{void supabase.removeChannel(channel)}},[load,me])
 
   const createCommunity=async(e:FormEvent)=>{
     e.preventDefault();if(busy)return
