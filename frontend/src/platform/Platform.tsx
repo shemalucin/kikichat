@@ -3,7 +3,7 @@ import { usePresence } from './presence'
 import { lazy, Suspense } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { BarChart3, Bell, ChevronRight, Compass, FileText, Home, MessageCircle, Plus, Search, Settings as Gear, ShieldCheck, Sparkles, User } from 'lucide-react'
+import { BarChart3, Bell, ChevronRight, Compass, FileText, Home, LifeBuoy, MessageCircle, Plus, Search, Settings as Gear, ShieldCheck, Sparkles, User } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { avatarOf, type Profile } from './data'
@@ -36,6 +36,7 @@ const DraftsPage = lazy(() => import('./DraftsPage').then((m) => ({ default: m.D
 const NAV_GROUPS = [
   { label: 'MAIN', items: [
     { name: 'Home', page: 'home', icon: Home },
+    { name: 'Explore', page: 'explore', icon: Compass },
     { name: 'Chat', page: 'chat', icon: MessageCircle, hasPreview: true },
     { name: 'Notifications', page: 'notifications', icon: Bell },
   ] },
@@ -45,6 +46,10 @@ const NAV_GROUPS = [
   ] },
   { label: 'CREATOR TOOLS', items: [
     { name: 'Insights', page: 'insights', icon: BarChart3 },
+    { name: 'Drafts', page: 'drafts', icon: FileText },
+  ] },
+  { label: 'SUPPORT', items: [
+    { name: 'Help Center', page: 'help', icon: LifeBuoy },
   ] },
   { label: 'YOUR ACCOUNT', items: [
     { name: 'Profile', page: 'profile', icon: User },
