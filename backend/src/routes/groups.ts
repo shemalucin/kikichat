@@ -26,14 +26,16 @@ groupsRouter.post('/', async (req, res) => {
     throw new ApiError(400, 'bad_request', 'Choose a valid group avatar.')
   }
 
-  if (memberIds.length) {
-    const { data: profiles, error: profileError } = await admin
-      .from('profiles').select('id').in('id', memberIds)
-    if (profileError) throw new ApiError(500, 'database_error', 'Could not verify the invited members.')
-    const validIds = new Set((profiles ?? []).map(profile => profile.id))
-    if (memberIds.some(id => !validIds.has(id))) {
-      throw new ApiError(400, 'bad_request', 'One or more invited accounts are no longer available.')
-    }
+  const requestedIds = [ownerId, ...memberIds]
+  const { data: profiles, error: profileError } = await admin
+    .from('profiles').select('id').in('id', requestedIds)
+  if (profileError) throw new ApiError(500, 'database_error', 'Could not verify the group members.')
+  const validIds = new Set((profiles ?? []).map(profile => profile.id))
+  if (!validIds.has(ownerId)) {
+    throw new ApiError(409, 'profile_not_ready', 'Finish setting up your profile before creating a group.')
+  }
+  if (memberIds.some(id => !validIds.has(id))) {
+    throw new ApiError(400, 'bad_request', 'One or more invited accounts are no longer available.')
   }
 
   // The caller's Supabase token is verified by requireAuth. The server performs
