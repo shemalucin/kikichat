@@ -19,7 +19,7 @@ app.use(cors({
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
 }))
-app.use(express.json({ limit: '10kb' }))
+app.use(express.json({ limit: '20kb' }))
 app.use('/api', (_req, res, next) => {
   res.set('Cache-Control', 'no-store')
   next()
