@@ -17,6 +17,8 @@ import { HeaderMenu } from './HeaderMenu'
 import { HeaderNotifications } from './HeaderNotifications'
 import { useUnreadTotal } from './unread'
 import { useActivityBadge } from './activity'
+import { getPrefs, setPrefs, usePrefs } from './prefs'
+import { translate } from './i18n'
 import './platform.css'
 
 const ChatPage = lazy(() => import('./ChatPage').then((m) => ({ default: m.ChatPage })))
@@ -43,6 +45,8 @@ export function Platform({ session }: { session: Session }) {
   const me = session.user.id
   const toast = useToast()
   const { route, base } = useRoute()
+  const prefs = usePrefs()
+  const t = (value: string) => translate(value, prefs.language)
   usePresence(me)
   const unreadChats = useUnreadTotal(me)
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -60,6 +64,16 @@ export function Platform({ session }: { session: Session }) {
   }, [me])
 
   useEffect(() => { loadProfile() }, [loadProfile])
+  useEffect(() => {
+    let live = true
+    void supabase.from('user_settings').select('theme,language,reduce_motion,text_scale,autoplay_videos,accent_color,feed_width').eq('user_id', me).maybeSingle().then(({ data }) => {
+      if (!live || !data) return
+      setPrefs({ ...getPrefs(), theme: data.theme ?? 'dark', language: data.language ?? getPrefs().language,
+        motion: !(data.reduce_motion ?? false), text: data.text_scale ?? 'normal', autoplay: data.autoplay_videos ?? true,
+        accent: data.accent_color ?? 'orange', feed: data.feed_width ?? 'standard' })
+    })
+    return () => { live = false }
+  }, [me])
   useEffect(() => {
     let live = true
     void supabase.auth.getSession().then(async ({ data }) => {
@@ -100,8 +114,8 @@ export function Platform({ session }: { session: Session }) {
         <nav>
           {NAV.map(({ name, page, icon: Icon, hasPreview }) => (
             <div key={page} className={`nav-${page} ${hasPreview ? 'sidebar-chat-wrap' : ''}`}>
-              <button className={base.page === page ? 'active' : ''} title={name} aria-current={base.page === page ? 'page' : undefined} onClick={() => go(page)}>
-                {badges[page] ? <i className="nav-icon"><Icon size={23} />{badges[page].count > 0 && <b className="nav-badge" aria-label={`${badges[page].count} unread ${badges[page].what}`}>{badges[page].count > 99 ? '99+' : badges[page].count}</b>}</i> : <Icon size={23} />}<span>{name}</span>
+              <button className={base.page === page ? 'active' : ''} title={t(name)} aria-current={base.page === page ? 'page' : undefined} onClick={() => go(page)}>
+                {badges[page] ? <i className="nav-icon"><Icon size={23} />{badges[page].count > 0 && <b className="nav-badge" aria-label={`${badges[page].count} unread ${badges[page].what}`}>{badges[page].count > 99 ? '99+' : badges[page].count}</b>}</i> : <Icon size={23} />}<span>{t(name)}</span>
               </button>
             </div>
           ))}
