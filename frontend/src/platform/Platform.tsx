@@ -1,4 +1,4 @@
-import { API_URL } from '../config'
+import { API_URL, fetchWithRetry } from '../config'
 import { usePresence } from './presence'
 import { lazy, Suspense } from 'react'
 import { useCallback, useEffect, useState } from 'react'
@@ -95,7 +95,7 @@ export function Platform({ session }: { session: Session }) {
     void supabase.auth.getSession().then(async ({ data }) => {
       if (!data.session) return
       try {
-        const response = await fetch(API_URL + '/api/admin/me', { headers: { Authorization: 'Bearer ' + data.session.access_token } })
+        const response = await fetchWithRetry(API_URL + '/api/admin/me', { headers: { Authorization: 'Bearer ' + data.session.access_token } })
         const result = await response.json().catch(() => null)
         if (!live || !response.ok || !result?.admin) return
         setAdminAccess(true)
