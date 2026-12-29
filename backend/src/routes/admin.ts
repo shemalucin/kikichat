@@ -131,6 +131,32 @@ adminRouter.patch('/reports/:id', async (req, res) => {
   const status = req.body?.status
   if (!['reviewed', 'actioned', 'dismissed'].includes(status)) throw new ApiError(400, 'bad_request', 'Invalid report status.')
   const adminId = (req as unknown as AuthedRequest).user.id
+  const report = check(await admin.from('content_reports').select('*').eq('id', id).eq('status', 'pending').maybeSingle()).data
+  if (!report) throw new ApiError(409, 'conflict', 'This report has already been reviewed.')
+
+  // "Actioned" applies a concrete moderation action while retaining the report as an audit record.
+  if (status === 'actioned') {
+    if (report.target_type === 'post') {
+      check(await admin.from('posts').update({ moderation_status: 'removed' }).eq('id', report.target_id))
+    } else if (report.target_type === 'comment') {
+      check(await admin.from('comments').delete().eq('id', report.target_id))
+    } else if (report.target_type === 'story') {
+      const story = check(await admin.from('stories').select('media_url').eq('id', report.target_id).maybeSingle()).data
+      check(await admin.from('stories').delete().eq('id', report.target_id))
+      if (story?.media_url) {
+        const removed = await admin.storage.from('stories-media').remove([story.media_url])
+        if (removed.error) console.error('Reported story media cleanup failed:', removed.error.message)
+      }
+    } else if (report.target_type === 'user') {
+      if (await isAdmin(report.target_id)) throw new ApiError(400, 'bad_request', 'Admin accounts cannot be suspended from a user report.')
+      check(await admin.auth.admin.updateUserById(report.target_id, { ban_duration: DURATION.suspend }))
+      check(await admin.from('profiles').update({
+        account_status: 'suspended',
+        suspended_until: new Date(Date.now() + 30 * 86400000).toISOString(),
+      }).eq('id', report.target_id))
+    }
+  }
+
   const result = check(await admin.from('content_reports')
     .update({ status, reviewed_by: adminId, reviewed_at: new Date().toISOString() })
     .eq('id', id).eq('status', 'pending').select('id').maybeSingle())
