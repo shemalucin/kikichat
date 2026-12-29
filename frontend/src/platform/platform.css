@@ -1679,11 +1679,11 @@ textarea.field { min-height: 90px; resize: vertical; }
 .profile-hover-recent a > svg { position: absolute; right: 6px; top: 6px; color: #fff; filter: drop-shadow(0 1px 3px #000); }
 .profile-hover-empty { color: #686868; }
 .profile-hover-empty svg { width: 20px; height: 20px; }
-.platform .profile-hover-action { display: flex; width: 100%; min-height: 36px; align-items: center; justify-content: center; margin-top: 13px; padding: 0 14px; border: 1px solid transparent; border-radius: 10px; background: var(--accent, #f97316); color: #111; font-size: 12px; font-weight: 800; cursor: pointer; transition: filter .16s ease, background .16s ease, border-color .16s ease; }
-.platform .profile-hover-action:hover { filter: brightness(1.08); }
-.platform .profile-hover-action:disabled { cursor: default; opacity: .65; }
-.platform .profile-hover-action.following { border-color: rgba(255,255,255,.15); background: #292929; color: #eee; }
-.platform .profile-hover-action.message { background: #f97316; color: #111; }
+.profile-hover-card .profile-hover-action { display: flex; width: 100%; min-height: 36px; align-items: center; justify-content: center; margin-top: 13px; padding: 0 14px; border: 1px solid transparent; border-radius: 10px; background: var(--accent, #f97316); color: #111; font-size: 12px; font-weight: 800; cursor: pointer; transition: filter .16s ease, background .16s ease, border-color .16s ease; }
+.profile-hover-card .profile-hover-action:hover { filter: brightness(1.08); }
+.profile-hover-card .profile-hover-action:disabled { cursor: default; opacity: .65; }
+.profile-hover-card .profile-hover-action.following { border-color: rgba(255,255,255,.15); background: #292929; color: #eee; }
+.profile-hover-card .profile-hover-action.message { background: #f97316; color: #111; }
 @keyframes profile-hover-enter { from { opacity: 0; transform: translateY(-5px) scale(.985) } to { opacity: 1; transform: translateY(0) scale(1) } }
 @media (hover: none), (max-width: 760px) {
   .profile-hover-card { display: none !important; }
