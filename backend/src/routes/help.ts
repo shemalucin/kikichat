@@ -43,7 +43,7 @@ const assistantLimiter = rateLimit({
   message: { message: 'The Help Center is receiving too many requests. Please try again in a minute.' },
 })
 
-type IntakeField = { key?: string; label: string; placeholder: string; type: 'text' | 'email' | 'url' | 'textarea'; required: boolean }
+type IntakeField = { key: string; label: string; placeholder: string; type: 'text' | 'email' | 'url' | 'textarea'; required: boolean }
 const intakeFields: Record<(typeof categories)[number], Record<string, { label: string; placeholder: string; type: 'text' | 'email' | 'url' | 'textarea'; required: boolean }>> = {
   personal_issue: {
     username: { label: 'KikiChat username', placeholder: '@yourname', type: 'text', required: false },
