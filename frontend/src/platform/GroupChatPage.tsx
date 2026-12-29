@@ -38,6 +38,7 @@ export function GroupChatPage({me}:{me:string}) {
  const [filter,setFilter]=useState('')
  const [loading,setLoading]=useState(true)
  const [creating,setCreating]=useState(false)
+ const [inviteOnly,setInviteOnly]=useState(false)
  const [groupName,setGroupName]=useState('')
  const [groupDescription,setGroupDescription]=useState('')
  const [inviteQuery,setInviteQuery]=useState('')
@@ -136,6 +137,14 @@ export function GroupChatPage({me}:{me:string}) {
   if(error)return toast('error','Could not add members. Only group admins can invite people.')
   setInvited([]);setInviteQuery('');setPanel('members');void loadThread(selected);toast('success','Members added.')
  }
+ const addMembers=async()=>{
+  if(!selected||!invited.length)return
+  setBusy(true)
+  const {error}=await supabase.from('chat_group_members').insert(invited.map(p=>({group_id:selected,user_id:p.id,role:'member'})))
+  setBusy(false)
+  if(error)return toast('error','Could not add members. Only group admins can invite people.')
+  setInvited([]);setInviteQuery('');setInviteOnly(false);setCreating(false);setPanel('members');void loadThread(selected);toast('success','Members added.')
+ }
  const leave=async()=>{
   if(!selected)return
   if(group?.owner_id===me)return toast('error','The group owner cannot leave until ownership is transferred.')
@@ -184,7 +193,7 @@ export function GroupChatPage({me}:{me:string}) {
    </div>
    {panel==='members'&&<div className="gc-members-panel"><div className="gc-panel-head"><strong>Group members · {members.length}</strong><button onClick={()=>setPanel('none')}><X size={18}/></button></div>
     {members.map(m=><div className="gc-member-row" key={m.user_id}><img src={avatarOf(m.profiles)} alt=""/><span><b>{nameOf(m.profiles)}</b><small>@{m.profiles?.username}</small></span>{m.role!=='member'&&<span className="gc-role"><Crown size={13}/>{m.role}</span>}</div>)}
-    <button className="gc-add-member" onClick={()=>{setInvited([]);setPanel('none');setCreating(true)}}><Plus size={16}/> Invite people</button>
+    <button className="gc-add-member" onClick={()=>{setInvited([]);setInviteOnly(true);setPanel('none');setCreating(true)}}><Plus size={16}/> Invite people</button>
     {group.owner_id!==me&&<button className="gc-leave" onClick={()=>void leave()}>Leave group</button>}</div>}
    <div className="gc-composer-wrap">
     {panel==='emoji'&&<div className="gc-picker gc-emoji-picker">{EMOJIS.map(e=><button key={e} onClick={()=>setComposer(v=>v+e)}>{e}</button>)}</div>}
@@ -201,14 +210,14 @@ export function GroupChatPage({me}:{me:string}) {
    </div></>:<div className="gc-no-thread"><div className="gc-no-thread-icon"><MessageCircle size={34}/></div><h2>Your people, one conversation.</h2><p>Choose a group or create a new one to start sharing moments.</p><button onClick={()=>setCreating(true)}><Plus size={18}/> Create a group</button></div>}
   </section>
   {creating&&<div className="gc-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setCreating(false)}}><section className="gc-create-modal" role="dialog" aria-modal="true" aria-labelledby="gc-create-title">
-   <div className="gc-modal-head"><div><span className="gc-eyebrow">BRING YOUR PEOPLE TOGETHER</span><h2 id="gc-create-title">Create a group</h2></div><button onClick={()=>setCreating(false)} aria-label="Close"><X/></button></div>
-   <label className="gc-avatar-label">Choose a group avatar</label><div className="gc-avatar-options">{['🫶','👥','🚀','🎮','🎨','🎵','⚽','💬','🌍','🔥','🌟','🐼'].map(a=><button className={groupAvatar===a?'chosen':''} key={a} onClick={()=>setGroupAvatar(a)}>{a}</button>)}</div>
+   <div className="gc-modal-head"><div><span className="gc-eyebrow">BRING YOUR PEOPLE TOGETHER</span><h2 id="gc-create-title">{inviteOnly?'Invite people':'Create a group'}</h2></div><button onClick={()=>setCreating(false)} aria-label="Close"><X/></button></div>
+   {!inviteOnly&&<><label className="gc-avatar-label">Choose a group avatar</label><div className="gc-avatar-options">{['🫶','👥','🚀','🎮','🎨','🎵','⚽','💬','🌍','🔥','🌟','🐼'].map(a=><button className={groupAvatar===a?'chosen':''} key={a} onClick={()=>setGroupAvatar(a)}>{a}</button>)}</div>
    <label className="gc-form-label">Group name<input value={groupName} onChange={e=>setGroupName(e.target.value)} placeholder="e.g. Weekend Crew" maxLength={60}/></label>
    <label className="gc-form-label">Description <small>Optional</small><textarea value={groupDescription} onChange={e=>setGroupDescription(e.target.value)} placeholder="What brings this group together?" maxLength={500}/></label>
-   <label className="gc-form-label">Invite members <small>Optional</small><div className="gc-invite-search"><Search size={16}/><input value={inviteQuery} onChange={e=>setInviteQuery(e.target.value)} placeholder="Search people by name or username"/></div></label>
+   </>}<label className="gc-form-label">Invite members <small>Optional</small><div className="gc-invite-search"><Search size={16}/><input value={inviteQuery} onChange={e=>setInviteQuery(e.target.value)} placeholder="Search people by name or username"/></div></label>
    {people.length>0&&<div className="gc-people-results">{people.map(p=><button key={p.id} onClick={()=>{setInvited(v=>[...v,p]);setPeople([]);setInviteQuery('')}}><img src={avatarOf(p)} alt=""/><span><b>{nameOf(p)}</b><small>@{p.username}</small></span><Plus size={17}/></button>)}</div>}
    {invited.length>0&&<div className="gc-invited">{invited.map(p=><button key={p.id} onClick={()=>setInvited(v=>v.filter(x=>x.id!==p.id))}><img src={avatarOf(p)} alt=""/>{p.username}<X size={13}/></button>)}</div>}
-   <button className="gc-create-submit" disabled={busy||groupName.trim().length<2} onClick={()=>void createGroup()}>{busy?'Creating…':<><Users size={18}/> Create group{invited.length?' · '+invited.length+' invited':''}</>}</button>
+   <button className="gc-create-submit" disabled={busy||groupName.trim().length<2} onClick={()=>void (inviteOnly?addMembers():createGroup())}>{busy?'Please wait…':<><Users size={18}/> {inviteOnly?'Add members':'Create group'}{invited.length?' · '+invited.length+' selected':''}</>}</button>
   </section></div>}
  </div>
 }
