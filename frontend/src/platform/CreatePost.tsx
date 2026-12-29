@@ -1,4 +1,5 @@
 import { prepareUpload } from '../lib/media'
+import { API_URL } from '../config'
 import { EmojiField } from '../emoji/EmojiField'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Image as ImageIcon, Link2, Plus, Upload, Video, X } from 'lucide-react'
@@ -126,6 +127,36 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
     return supabase.storage.from('post-media').getPublicUrl(path).data.publicUrl
   }
 
+  const saveDraft = async () => {
+    setError('')
+    setPublishing(true);setProgress('Preparing your draft…')
+    const uploaded:string[]=[]
+    try{
+      const urls:string[]=[]
+      for(const {file} of picked){
+        const prepared=await prepareUpload(file)
+        const name=`${me}/drafts/${crypto.randomUUID()}.${extensionOf(prepared,tab==='video'?'mp4':'jpg')}`
+        const url=await upload(name,prepared);uploaded.push(name);urls.push(url)
+      }
+      const {data}=await supabase.auth.getSession()
+      if(!data.session)throw new Error('Please sign in again.')
+      const link=tab==='link'?safeUrl(externalUrl):null
+      if(tab==='link'&&!link)throw new Error('Paste a valid https:// link before saving.')
+      setProgress('Saving your draft…')
+      const response=await fetch(API_URL+'/api/content/drafts',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({
+        caption:caption.trim(),mediaType:tab,targetType:'post',mediaUrl:urls[0]??null,mediaUrls:urls.length>1?urls:[],
+        externalUrl:link?.href??'',wallpaperId:wallpaper,
+      })})
+      const body=await response.json().catch(()=>null)
+      if(!response.ok)throw new Error(body?.error?.message||'Could not save this draft.')
+      toast('success','Your edited post is saved in Drafts.')
+      go('drafts')
+    }catch(e){
+      if(uploaded.length)void supabase.storage.from('post-media').remove(uploaded)
+      setError((e as Error).message||'Could not save draft.')
+    }finally{setPublishing(false);setProgress('')}
+  }
+
   const publish = async (audio?: AudioSelection | null) => {
     setError('')
     if (tab !== 'link' && !picked.length) return setError(`Choose ${tab === 'video' ? 'a video' : 'an image'} to publish.`)
@@ -220,6 +251,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
       {editorOpen && picked.length > 0 && <PhotoStudio photos={picked.map(item => ({ id: item.id, ...source(item) }))} edits={photoEdits} onBack={() => setEditorOpen(false)} onDone={acceptEditedPhotos} />}
       {tab === 'image' && imagesEdited && audioStep ? (
         <div className="create-audio-step">
+          <button type="button" className="secondary-button" disabled={publishing} onClick={() => void saveDraft()}>Save edited post to Drafts</button>
           <WallpaperStrip selected={wallpaper} onSelect={setWallpaper as (id: import("./wallpaperLibrary").WallpaperId) => void} />
           <NewPostAudio photos={picked} caption={caption} onCaptionChange={setCaption} onBack={() => setEditorOpen(true)}
             onShare={audio => publish(audio)} sharing={publishing} progress={progress} shareError={error} />
@@ -282,7 +314,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
           <WallpaperStrip selected={wallpaper} onSelect={setWallpaper as (id: import("./wallpaperLibrary").WallpaperId) => void} />
           <EmojiField><textarea className="field" aria-label="Caption" value={caption} onChange={(event) => setCaption(event.target.value)} placeholder="Add a caption. People can search for these words." maxLength={2000} /></EmojiField>
           <AICaptionSuggest draft={caption} theme={wallpaper} mediaContext={tab === "video" ? "video" : tab === "image" ? "photo" : "none"} onInsert={(value) => setCaption(value.slice(0, 2000))} />
-          <button className="primary-button" onClick={() => publish()} disabled={publishing}>{publishing ? progress || 'Publishing…' : 'Publish post'}</button>
+          <div className="create-post-actions"><button type="button" className="secondary-button" onClick={() => void saveDraft()} disabled={publishing}>{publishing ? progress || 'Saving…' : 'Save to Drafts'}</button><button className="primary-button" onClick={() => publish()} disabled={publishing}>{publishing ? progress || 'Publishing…' : 'Publish post'}</button></div>
         </>}
       </section>
       )}
