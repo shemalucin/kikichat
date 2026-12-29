@@ -37,4 +37,29 @@ const sessionStore = {
   },
 }
 
-export const supabase = createClient(supabaseUrl, supabaseKey, { auth: { storage: sessionStore } })
+const retryableMethods = new Set(['GET', 'HEAD'])
+const transientStatuses = new Set([502, 503, 504])
+const delay = (ms: number) => new Promise(resolve => window.setTimeout(resolve, ms))
+
+/** Retry only safe reads when a short ISP/DNS or upstream interruption occurs. */
+const resilientFetch: typeof fetch = async (input, init) => {
+  const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
+  if (!retryableMethods.has(method)) return fetch(input, init)
+
+  const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined)
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetch(input, init)
+      if (!transientStatuses.has(response.status) || attempt >= 2) return response
+    } catch (error) {
+      if (signal?.aborted || attempt >= 2) throw error
+    }
+    if (signal?.aborted) throw new DOMException('The request was aborted.', 'AbortError')
+    await delay(250 * (2 ** attempt))
+  }
+}
+
+export const supabase = createClient(supabaseUrl, supabaseKey, {
+  auth: { storage: sessionStore },
+  global: { fetch: resilientFetch },
+})
