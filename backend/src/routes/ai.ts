@@ -87,8 +87,7 @@ aiRouter.post('/companion',async(req,res)=>{
  const user=(req as AuthedRequest).user, parsed=bodySchema.safeParse(req.body)
  if(!parsed.success)return res.status(400).json({message:'Write a message of up to 4,000 characters.'})
  const geminiKey=process.env.GEMINI_API_KEY?.trim()
- const groqKey=process.env.GROQ_API_KEY?.trim()
- if(!geminiKey&&!groqKey)return res.status(503).json({message:'The AI assistant is not configured yet. Please contact support.'})
+ if(!geminiKey)return res.status(503).json({message:'The AI assistant is temporarily unavailable. Please try again later.'})
  const [profile,companion,recent]=await Promise.all([
   admin.from('profiles').select('account_status').eq('id',user.id).maybeSingle(),
   admin.from('user_ai_companions').select('ai_name').eq('user_id',user.id).maybeSingle(),
@@ -102,28 +101,17 @@ aiRouter.post('/companion',async(req,res)=>{
  const contents=[...history,{role:'user',parts:[{text:parsed.data.message}]}]
  let answer=''
  const writePiece=(piece:string)=>{if(!piece)return;if(!answer)res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store, no-transform','X-Accel-Buffering':'no'});answer+=piece;res.write(piece)}
- if(geminiKey){
-  try{
-   const model=process.env.GEMINI_MODEL?.trim()||'gemini-3.8-flash'
-   const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse&key='+encodeURIComponent(geminiKey)
-   const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system_instruction:{parts:[{text:systemInstruction}]},contents,generationConfig:{temperature:0.7,maxOutputTokens:2048,topP:0.92}}),signal:AbortSignal.timeout(45000)})
-   if(!response.ok)throw new Error('Gemini request failed ('+response.status+')')
-   if(!response.body)throw new Error('Gemini did not return a response stream')
-   const reader=response.body.getReader(),decoder=new TextDecoder();let pending=''
-   while(true){const {done,value}=await reader.read();if(done)break;pending+=decoder.decode(value,{stream:true});const lines=pending.split(/\r?\n/);pending=lines.pop()||'';for(const line of lines){if(!line.startsWith('data:'))continue;const raw=line.slice(5).trim();if(!raw)continue;const event=JSON.parse(raw);const piece=event.candidates?.[0]?.content?.parts?.map((p:any)=>p.text||'').join('')||'';writePiece(piece)}}
-   if(!answer.trim())throw new Error('Gemini returned an empty response')
-  }catch(error){console.error('Gemini companion request failed:',error);if(!answer&&groqKey){console.warn('Trying configured secondary AI provider.')}else if(!answer)return res.status(502).json({message:'Your AI is having trouble responding right now. Please try again in a moment.'})}
- }
- if(!answer&&groqKey){
-  try{
-   const model=process.env.GROQ_MODEL||'openai/gpt-oss-20b'
-   const messages=[{role:'system',content:systemInstruction},...(recent.data||[]).reverse().map(m=>({role:m.role,content:m.content})),{role:'user',content:parsed.data.message}]
-   const response=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+groqKey},body:JSON.stringify({model,messages,stream:true,max_completion_tokens:1800,reasoning_effort:'low'}),signal:AbortSignal.timeout(30000)})
-   if(!response.ok||!response.body)throw new Error('Secondary provider request failed ('+response.status+')')
-   const decoder=new TextDecoder(),reader=response.body.getReader();let pending=''
-   while(true){const {done,value}=await reader.read();if(done)break;pending+=decoder.decode(value,{stream:true});const lines=pending.split(/\r?\n/);pending=lines.pop()||'';for(const line of lines){if(!line.startsWith('data: ')||line.includes('[DONE]'))continue;const event=JSON.parse(line.slice(6));writePiece(event.choices?.[0]?.delta?.content||'')}}
-  }catch(error){console.error('Secondary AI provider failed:',error);if(!answer)return res.status(502).json({message:'Your AI is having trouble responding right now. Please try again in a moment.'})}
- }
+ try{
+  const model=process.env.GEMINI_MODEL?.trim()||'gemini-3.8-flash'
+  const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':streamGenerateContent?alt=sse&key='+encodeURIComponent(geminiKey)
+  const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system_instruction:{parts:[{text:systemInstruction}]},contents,generationConfig:{temperature:0.7,maxOutputTokens:2048,topP:0.92}}),signal:AbortSignal.timeout(45000)})
+  if(!response.ok)throw new Error('Gemini request failed ('+response.status+')')
+  if(!response.body)throw new Error('Gemini did not return a response stream')
+  const reader=response.body.getReader(),decoder=new TextDecoder();let pending=''
+  while(true){const {done,value}=await reader.read();if(done)break;pending+=decoder.decode(value,{stream:true});const lines=pending.split(/\\r?\\n/);pending=lines.pop()||'';for(const line of lines){if(!line.startsWith('data:'))continue;const raw=line.slice(5).trim();if(!raw)continue;const event=JSON.parse(raw);const piece=event.candidates?.[0]?.content?.parts?.map((p:any)=>p.text||'').join('')||'';writePiece(piece)}}
+  if(!answer.trim())throw new Error('Gemini returned an empty response')
+ }catch(error){console.error('Gemini companion request failed:',error);if(!answer)return res.status(502).json({message:'Your AI is having trouble responding right now. Please try again in a moment.'})}
+
  if(!answer.trim())return res.status(502).json({message:'Your AI could not prepare a response. Please try again.'})
  const now=Date.now()
  const saved=await admin.from('ai_companion_messages').insert([
