@@ -9,6 +9,7 @@ import { Empty, FollowButton, PostGrid } from './ui'
 import { FollowPanel } from './FollowPanel'
 import { ProfileMenu } from './ProfileMenu'
 import { MessageButton } from './MessageButton'
+import { SavedCollections } from './SavedCollections'
 
 /** Your own profile (no username) or anyone else's. */
 export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
@@ -30,7 +31,7 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
     const mine = person.id === me
     const [postsResult, savedResult, followers, following] = await Promise.all([
       supabase.from('posts').select(POST_FIELDS).eq('user_id', person.id).order('created_at', { ascending: false }),
-      mine ? supabase.from('saved_posts').select(`posts(${POST_FIELDS})`).eq('user_id', me).order('created_at', { ascending: false }) : null,
+      mine ? supabase.from('saved_items').select('item_id,item_type,created_at').eq('user_id', me).in('item_type', ['post','video','spotlight']).order('created_at', { ascending: false }) : null,
       supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', person.id),
       supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', person.id),
     ])
@@ -40,7 +41,7 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
       const likes = await supabase.from('likes').select(`posts(${POST_FIELDS})`).eq('user_id', me).order('created_at', { ascending: false }).limit(60)
       setLiked(((likes.data ?? []) as unknown as { posts: Post | null }[]).flatMap((row) => row.posts ?? []))
     }
-    setSaved(((savedResult?.data ?? []) as unknown as { posts: Post | null }[]).flatMap((row) => row.posts ?? []))
+    if (mine) { const ids = (savedResult?.data ?? []).map((row: any) => row.item_id); if (ids.length) { const savedPosts = await supabase.from('posts').select(POST_FIELDS).in('id', ids); const byId = new Map(asPosts(savedPosts.data).map(post => [post.id, post])); setSaved(ids.flatMap((id: string) => byId.has(id) ? [byId.get(id)!] : [])) } else setSaved([]) }
     setCounts({ followers: followers.count || 0, following: following.count || 0 })
   }, [me, username])
   useEffect(() => { load(); return onChange(load) }, [load])
@@ -103,6 +104,7 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
         <nav className="tabs">{['Posts', 'Videos', 'Images', ...(mine ? ['Saved', 'Liked'] : [])].map((name) => (
           <button key={name} className={tab === name ? 'active' : ''} onClick={() => setTab(name)}>{name}</button>
         ))}</nav>
+        {tab === 'Saved' && mine && <SavedCollections me={me} />}
         {visible.length ? <PostGrid posts={visible} /> : <Empty title={`No ${tab.toLowerCase()} yet`} />}
       </section>
       {followPanel && profile && (
