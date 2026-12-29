@@ -50,7 +50,7 @@ adminRouter.get('/overview', async (_req, res) => {
     'Posts': await count('posts'),
     'Uploaded media': (await count('post_media')) + (await count('stories')),
     'Messages (24h)': await count('messages', day),
-    'Story reports': await count('story_reports'),
+    'Story reports': check(await admin.from('content_reports').select('*', { count: 'exact', head: true }).eq('target_type', 'story')).count ?? 0,
     'Content reports': await count('content_reports'),
     'AI requests': check(await admin.from('ai_action_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending')).count ?? 0,
   })
