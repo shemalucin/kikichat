@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { isVideo, type Post } from './data'
+import { isVideo } from './data'
 import { Empty, PersonRow, PostGrid } from './ui'
 import { SearchBox } from './SearchBox'
 import { useSearch } from './searchHooks'
