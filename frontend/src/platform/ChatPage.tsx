@@ -289,7 +289,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
     return job
   }
 
-  const deliver = async (m: Local, known?: string) => {
+  const deliver = async (m: Local, known?: string, voiceDuration?: number) => {
     try {
       const id = await ensure(m.peer, known)
       let path: string | null = null
@@ -301,7 +301,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
         if (up.error && !/exists/i.test(up.error.message)) throw up.error
       }
       const { error } = await supabase.from('messages').insert({ id: m.id, conversation_id: id, sender_id: me, content: m.content, reply_to_id: m.reply_to_id,
-        message_type: m.message_type, media_url: path, attachment_name: file?.name ?? null, mime_type: file?.type ?? null, file_size: file?.size ?? null })
+        message_type: m.message_type, media_url: path, storage_url: m.message_type === 'voice' ? path : null, duration_seconds: m.message_type === 'voice' ? Math.min(180, Math.max(0, voiceDuration ?? 0)) : null, attachment_name: file?.name ?? null, mime_type: file?.type ?? null, file_size: file?.size ?? null })
       if (error && error.code !== '23505') throw error
       if (error?.code === '23505') {
         const { data: saved, error: verifyError } = await supabase.from('messages').select('id').eq('id', m.id).maybeSingle()
@@ -317,7 +317,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
     }
   }
 
-  const post = (content: string, file?: File, replyTo = reply?.id ?? null) => {
+  const post = (content: string, file?: File, replyTo = reply?.id ?? null, voiceDuration?: number) => {
     if (!allowed) return
     if (file && file.size > 26214400) return toast('error', 'Files must be 25 MB or smaller.')
     const kind = !file ? 'text' : file.type.startsWith('image/') || /\.hei[cf]$/i.test(file.name) ? 'image' : file.type.startsWith('video/') ? 'video' : file.type.startsWith('audio/') ? 'voice' : 'file'
@@ -326,7 +326,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
       reply_to_id: replyTo, is_edited: false, is_deleted: false, created_at: now, updated_at: now, read_at: null, delivered_at: null }
     bottom.current = true
     setPending((all) => [...all, m]); setReply(null)
-    void deliver(m, conv)
+    void deliver(m, conv, voiceDuration)
   }
 
   const addFiles = (added: File[]) => {
@@ -503,7 +503,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
             {(reply || edit) && <div className="kc-context"><span><strong>{edit ? 'Editing message' : 'Replying'}</strong><small>{preview(edit ?? reply)}</small></span><button aria-label="Cancel" onClick={() => { setReply(null); setEdit(null); setText('') }}><X size={16} /></button></div>}
             {allowed === null ? null : !allowed ? <div className="kc-context">{current?.followed ? 'Messaging is unavailable with this person.' : <>Follow @{person.username} to reply.<button className="kc-follow" onClick={() => void follow()}>Follow</button></>}</div> : (
               <Composer key={peer} text={text} setText={type} files={files} addFiles={addFiles} removeFile={(i) => setFiles((all) => all.filter((_, x) => x !== i))}
-                editing={Boolean(edit)} send={() => void submit()} sendVoice={(file) => post('', file)} />)}
+                editing={Boolean(edit)} send={() => void submit()} sendVoice={(file, duration) => post('', file, reply?.id ?? null, duration)} />)}
           </div>
           {dropping && <div className="kc-drop">Drop to attach</div>}
         </>}
