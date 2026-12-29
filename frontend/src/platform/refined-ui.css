@@ -224,3 +224,18 @@
 }
 
 @media(max-width:760px){.platform .sidebar nav>.nav-groups{display:none!important}}
+
+/* Group chat remains reachable on phones: the bottom rail scrolls horizontally
+   instead of compressing or hiding navigation items. */
+@media(max-width:760px){
+  .platform .sidebar{overflow-x:auto;overflow-y:hidden}
+  .platform .sidebar nav{width:max-content;min-width:100%;overflow-x:auto;overflow-y:hidden;gap:4px;scrollbar-width:none}
+  .platform .sidebar nav::-webkit-scrollbar{display:none}
+  .platform .sidebar-nav-group{display:contents}
+  .platform .sidebar-group-label{display:none}
+  .platform .sidebar nav>.nav-groups{display:block!important}
+  .platform .sidebar-nav-group>div{flex:0 0 52px}
+  .platform .sidebar nav button{width:48px;min-width:48px;height:48px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+  .platform .sidebar nav button span{display:block!important;font-size:8px;line-height:1;white-space:nowrap}
+  .platform .sidebar nav button svg{width:18px;height:18px}
+}
