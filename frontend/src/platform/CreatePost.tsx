@@ -178,6 +178,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
       for (const [i, { file }] of picked.entries()) {
         if (picked.length > 1) setProgress(`Uploading ${i + 1} of ${picked.length}…`)
         const prepared = await prepareUpload(file)
+        const name = `${me}/${crypto.randomUUID()}`
         let publicUrl: string
         if (tab === 'video') {
           const media = await uploadVideoToR2(prepared, (sent, total) => setProgress(`Uploading video ${Math.round(sent / total * 100)}%…`))
