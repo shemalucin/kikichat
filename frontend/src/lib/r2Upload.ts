@@ -41,7 +41,13 @@ export async function uploadVideoToR2(
   onProgress: (uploadedBytes: number, totalBytes: number) => void = () => undefined,
 ) {
   const token = await accessToken()
-  const contentType = file.type || 'video/mp4'
+  const extension = file.name.match(/\\.([a-z0-9]{2,8})$/i)?.[1]?.toLowerCase() || 'mp4'
+  const byExtension: Record<string, string> = {
+    mp4: 'video/mp4', m4v: 'video/x-m4v', mov: 'video/quicktime', webm: 'video/webm',
+    '3gp': 'video/3gpp', avi: 'video/x-msvideo', mpeg: 'video/mpeg', mpg: 'video/mpeg',
+    ogv: 'video/ogg', mkv: 'video/x-matroska',
+  }
+  const contentType = file.type || byExtension[extension] || 'video/mp4'
   const init = await apiRequest('/multipart/init', token, { size: file.size, contentType }) as UploadInit
   let completedBytes = 0
   const inFlight = new Map<number, number>()
