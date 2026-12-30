@@ -2,6 +2,7 @@ import { app, checkDatabase } from './app.js'
 import { env } from './config/env.js'
 import { runModerationBatch } from './services/moderation.service.js'
 import { publishScheduledDrafts } from './services/content-scheduler.service.js'
+import { processGoogleDriveBackupBatch } from './routes/googleDrive.js'
 
 const moderationTimer = setInterval(() => { void runModerationBatch() }, 2500)
 moderationTimer.unref()
@@ -10,6 +11,11 @@ moderationTimer.unref()
 void publishScheduledDrafts()
 const contentTimer = setInterval(() => { void publishScheduledDrafts() }, 1_000)
 contentTimer.unref()
+
+// Durable Drive backup jobs are stored in Supabase and survive process restarts.
+void processGoogleDriveBackupBatch()
+const driveBackupTimer = setInterval(() => { void processGoogleDriveBackupBatch() }, 15_000)
+driveBackupTimer.unref()
 
 const server = app.listen(env.PORT, async () => {
   console.log(`KikiChat API listening on port ${env.PORT}`)
