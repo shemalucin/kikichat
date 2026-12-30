@@ -29,3 +29,13 @@ create index if not exists google_drive_backups_user_status_idx
 
 alter table public.google_drive_backups enable row level security;
 revoke all on public.google_drive_backups from anon, authenticated;
+
+
+-- Durable retry scheduling for the Render-side queue worker.
+alter table public.google_drive_backups
+  add column if not exists attempt_count integer not null default 0 check (attempt_count >= 0);
+alter table public.google_drive_backups
+  add column if not exists next_attempt_at timestamptz;
+create index if not exists google_drive_backups_queue_idx
+  on public.google_drive_backups(status, next_attempt_at, updated_at)
+  where status in ('pending','uploading');
