@@ -7,7 +7,7 @@ import { StoryStudio } from './StoryStudio'
 import { StoryViewer } from './StoryViewer'
 import './stories.css'
 
-export type Sticker = { id: string; type: 'text' | 'music' | 'poll' | 'qa' | 'mood' | 'location' | 'countdown'; x: number; y: number; text: string; a?: string; b?: string; color?: string; font?: string; date?: string }
+export type Sticker = { id: string; type: 'text' | 'music' | 'poll' | 'qa' | 'mood' | 'location' | 'countdown'; x: number; y: number; text: string; showArt?: boolean; a?: string; b?: string; color?: string; font?: string; date?: string }
 export type Music = { id: string; title: string; artist: string; art: string | null; url: string; start: number }
 export type Story = { id: string; user_id: string; media_type: 'image' | 'video' | 'voice' | 'text'; media_url: string | null; caption: string; background_style: string; music_data: Music | null; sticker_data: Sticker[] | null; created_at: string; author: Profile }
 export type Group = { author: Profile; stories: Story[]; seen: boolean }
@@ -43,7 +43,7 @@ export function Canvas({ style, kind, src, music, stickers, onMove, onTap, extra
         <div key={s.id} className={`ks-sticker ks-${s.type} ${s.color ?? ''} ${s.font ?? ''} ${onMove ? 'drag' : ''}`} style={{ left: `${s.x}%`, top: `${s.y}%` }}
           onPointerDown={(e) => { if (onMove) { moved.current = false; e.currentTarget.setPointerCapture(e.pointerId) } }}
           onPointerMove={(e) => drag(e, s.id)} onPointerUp={() => { if (!moved.current) onTap?.(s.id) }}>
-          {s.type === 'music' ? music && <>{music.art ? <img src={music.art} alt="" /> : <Music2 />}<span><b>{music.title}</b><small>{music.artist}</small><Bars /></span></>
+          {s.type === 'music' ? music && <>{s.showArt !== false ? (music.art ? <img src={music.art} alt="" /> : <Music2 />) : null}<span><b>{music.title}</b><small>{music.artist}</small><Bars /></span></>
             : s.type === 'location' ? <><MapPin size={14} /> {s.text}</>
             : s.type === 'countdown' ? <><small>{s.text}</small><b>{left(s.date)}</b></>
             : <><b>{s.text}</b>{extra ? extra(s) : s.type === 'poll' ? <span className="ks-opts"><i>{s.a}</i><i>{s.b}</i></span> : s.type === 'qa' ? <small>Type a response…</small> : null}</>}
