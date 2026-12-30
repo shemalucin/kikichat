@@ -112,12 +112,28 @@ mediaRouter.post('/object/upload-url', async (req, res) => {
     Bucket: r2Bucket(),
     Key: key,
     ContentType: input.data.contentType,
-    ContentLength: input.data.size,
     CacheControl: 'public, max-age=31536000, immutable',
-    Metadata: { ownerid: userId },
   })
   const uploadUrl = await getSignedUrl(client, command, { expiresIn: 3600 })
   res.status(201).json({ key, uploadUrl, url: r2PublicUrl(key) })
+})
+
+
+mediaRouter.post('/object/complete', async (req, res) => {
+  requireR2()
+  const input = z.object({
+    key: z.string().min(1).max(1024),
+    size: z.number().int().positive().max(MAX_IMAGE_BYTES),
+  }).safeParse(req.body)
+  if (!input.success || !input.data.key.startsWith(`${owner(req)}/images/`) || input.data.key.includes('..')) {
+    throw new ApiError(400, 'invalid_image', 'Invalid image upload details.')
+  }
+  const head = await getR2Client().send(new HeadObjectCommand({ Bucket: r2Bucket(), Key: input.data.key }))
+  if (head.ContentLength !== input.data.size || !head.ContentType || !Object.keys(IMAGE_TYPES).includes(head.ContentType)) {
+    await deleteR2Object(input.data.key).catch(() => undefined)
+    throw new ApiError(400, 'invalid_image_upload', 'The uploaded image could not be verified.')
+  }
+  res.json({ key: input.data.key, url: r2PublicUrl(input.data.key), size: head.ContentLength })
 })
 
 mediaRouter.post('/multipart/complete', async (req, res) => {
