@@ -97,7 +97,7 @@ async function ensureDriveFolder(userId: string, token: string) {
   return folder.id
 }
 
-async function uploadDriveObject(token: string, folderId: string, name: string, mimeType: string, bytes: Uint8Array, existingId?: string | null) {
+async function uploadDriveObject(token: string, folderId: string, name: string, mimeType: string, file: Blob, existingId?: string | null) {
   const base = existingId
     ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existingId)}?uploadType=resumable&fields=id,name,mimeType,size`
     : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size'
@@ -108,7 +108,7 @@ async function uploadDriveObject(token: string, folderId: string, name: string, 
       Authorization: 'Bearer ' + token,
       'Content-Type': 'application/json; charset=UTF-8',
       'X-Upload-Content-Type': mimeType,
-      'X-Upload-Content-Length': String(bytes.byteLength),
+      'X-Upload-Content-Length': String(file.size),
     },
     body: JSON.stringify(metadata),
   })
@@ -120,10 +120,10 @@ async function uploadDriveObject(token: string, folderId: string, name: string, 
     headers: {
       Authorization: 'Bearer ' + token,
       'Content-Type': mimeType,
-      'Content-Length': String(bytes.byteLength),
-      'Content-Range': `bytes 0-${Math.max(0, bytes.byteLength - 1)}/${bytes.byteLength}`,
+      'Content-Length': String(file.size),
+      'Content-Range': `bytes 0-${Math.max(0, file.size - 1)}/${file.size}`,
     },
-    body: bytes,
+    body: file,
   })
   const result = await response.json().catch(() => ({})) as { id?: string; name?: string; size?: string; error?: { message?: string } }
   if (!response.ok || !result.id) throw new ApiError(502, 'drive_upload_failed', 'Google Drive could not finish saving this backup.')
@@ -161,12 +161,12 @@ googleDriveRouter.post('/backup', async (req, res) => {
   }
   const name = path.split('/').pop()!.replace(/[^\w.() -]/g, '_').slice(0, 160) || 'media-file'
   const mimeType = file.type || 'application/octet-stream'
-  const bytes = new Uint8Array(await file.arrayBuffer())
+  const fileSize = file.size
   const now = new Date().toISOString()
 
   const row = {
     user_id: userId, storage_bucket: bucket, storage_path: path, file_name: name,
-    mime_type: mimeType, size_bytes: bytes.byteLength, status: 'uploading',
+    mime_type: mimeType, size_bytes: fileSize, status: 'uploading',
     last_error: null, updated_at: now,
   }
   const tracked = await admin.from('google_drive_backups').upsert(row, { onConflict: 'user_id,storage_bucket,storage_path' })
@@ -174,7 +174,7 @@ googleDriveRouter.post('/backup', async (req, res) => {
 
   try {
     const folderId = await ensureDriveFolder(userId, token)
-    const result = await uploadDriveObject(token, folderId, name, mimeType, bytes, existing?.drive_file_id)
+    const result = await uploadDriveObject(token, folderId, name, mimeType, file, existing?.drive_file_id)
     const saved = await admin.from('google_drive_backups').update({
       drive_file_id: result.id, status: 'backed_up', last_error: null,
       backed_up_at: new Date().toISOString(), updated_at: new Date().toISOString(),
