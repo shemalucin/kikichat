@@ -147,6 +147,61 @@ googleDriveRouter.get('/status', async (req, res) => {
   })
 })
 
+googleDriveRouter.post('/backups/backfill', async (req, res) => {
+  googleReady()
+  const userId = owner(req)
+  const connection = await admin.from('google_drive_connections').select('user_id').eq('user_id', userId).maybeSingle()
+  if (connection.error) throw new ApiError(500, 'database_error', 'Could not check your Google Drive connection.')
+  if (!connection.data) throw new ApiError(409, 'drive_not_connected', 'Connect Google Drive before starting an existing-media backup.')
+
+  const requestedBucket = typeof req.body?.bucket === 'string' ? req.body.bucket : ''
+  const buckets = requestedBucket ? [requestedBucket] : [...BACKUP_BUCKETS]
+  if (buckets.some(bucket => !BACKUP_BUCKETS.has(bucket))) throw new ApiError(400, 'invalid_bucket', 'That storage bucket cannot be backed up.')
+  let scanned = 0
+  let queued = 0
+  const limitPerBucket = 10_000
+
+  for (const bucket of buckets) {
+    const folders = ['']
+    const rows: Array<Record<string, unknown>> = []
+    let bucketScanned = 0
+    while (folders.length && bucketScanned < limitPerBucket) {
+      const prefix = folders.shift()!
+      for (let offset = 0; bucketScanned < limitPerBucket; offset += 100) {
+        const { data: entries, error } = await admin.storage.from(bucket).list(prefix, {
+          limit: 100, offset, sortBy: { column: 'name', order: 'asc' },
+        })
+        if (error) throw new ApiError(502, 'storage_list_failed', 'Could not scan existing KikiChat media for backup.')
+        if (!entries?.length) break
+        for (const entry of entries) {
+          bucketScanned++
+          const path = prefix ? prefix + '/' + entry.name : entry.name
+          if (!entry.id) { folders.push(path); continue }
+          if (!validOwnedPath(userId, bucket, path)) continue
+          const metadata = entry.metadata as Record<string, unknown> | null
+          rows.push({
+            user_id: userId, storage_bucket: bucket, storage_path: path,
+            file_name: entry.name.slice(0, 160), mime_type: typeof metadata?.mimetype === 'string' ? metadata.mimetype : 'application/octet-stream',
+            size_bytes: typeof metadata?.size === 'number' ? metadata.size : 0,
+            status: 'pending', attempt_count: 0, next_attempt_at: null, last_error: null,
+          })
+        }
+        if (entries.length < 100) break
+      }
+    }
+    scanned += bucketScanned
+    for (let index = 0; index < rows.length; index += 100) {
+      const batch = rows.slice(index, index + 100)
+      const result = await admin.from('google_drive_backups').upsert(batch, {
+        onConflict: 'user_id,storage_bucket,storage_path', ignoreDuplicates: true,
+      }).select('id')
+      if (result.error) throw new ApiError(500, 'database_error', 'Could not queue existing media for Google Drive backup.')
+      queued += result.data?.length ?? 0
+    }
+  }
+  res.status(202).json({ scanned, queued, truncated: buckets.some(() => scanned >= limitPerBucket), message: 'Existing media scan completed. Backup jobs will run in the background.' })
+})
+
 googleDriveRouter.get('/backups/failed', async (req, res) => {
   const { data, error } = await admin.from('google_drive_backups')
     .select('storage_bucket,storage_path').eq('user_id', owner(req))
