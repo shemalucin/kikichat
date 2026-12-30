@@ -13,6 +13,7 @@ import { MessageMedia } from './chat/MessageMedia'
 import { Composer } from './chat/Composer'
 import { useWallpaper, WallpaperPicker } from './chat/wallpapers'
 import { prepareUpload } from '../lib/media'
+import { backupUploadedMedia } from '../lib/googleDriveBackup'
 import './chat.css'
 
 type Person = Profile & { last_seen_at?: string | null }
@@ -292,6 +293,9 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
         const { data: saved, error: verifyError } = await supabase.from('messages').select('id').eq('id', m.id).maybeSingle()
         if (verifyError || !saved) throw verifyError ?? new Error('Message already exists but could not be confirmed.')
       }
+      if (path) void backupUploadedMedia([{ bucket: 'chat-attachments', path }]).then((result) => {
+        if (result.failed) toast('error', 'Your message was sent and is safe in KikiChat Storage, but its Google Drive backup did not finish.')
+      })
       // Read-after-write removes the optimistic bubble only after the server accepted it.
       reload.current()
       await loadList()
