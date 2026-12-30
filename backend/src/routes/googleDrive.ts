@@ -132,7 +132,7 @@ async function uploadDriveObject(token: string, folderId: string, name: string, 
     })
     if (response.status === 308) {
       const range = response.headers.get('range')
-      offset = range ? Number(range.match(/-(\\d+)$/)?.[1] ?? (chunkEnd - 1)) + 1 : chunkEnd
+      offset = range ? Number(range.match(/-(\d+)$/)?.[1] ?? (chunkEnd - 1)) + 1 : chunkEnd
       continue
     }
     result = await response.json().catch(() => ({})) as typeof result
