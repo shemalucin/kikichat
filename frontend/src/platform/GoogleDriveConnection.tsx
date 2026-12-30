@@ -4,8 +4,13 @@ import { API_URL } from '../config'
 import { supabase } from '../lib/supabase'
 
 type DriveStatus = { connected: boolean; email?: string }
+type GoogleDriveConnectionProps = {
+  variant?: 'settings' | 'onboarding'
+  onContinue?: () => void
+  onSkip?: () => void
+}
 
-export function GoogleDriveConnection() {
+export function GoogleDriveConnection({ variant = 'settings', onContinue, onSkip }: GoogleDriveConnectionProps) {
   const [status, setStatus] = useState<DriveStatus>({ connected: false })
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -64,6 +69,31 @@ export function GoogleDriveConnection() {
       setBusy(false)
     }
   }
+
+  if (variant === 'onboarding') return (
+    <div className="au-drive-card">
+      <div className="au-drive-card-top">
+        <span className="au-drive-icon"><Cloud size={28} /></span>
+        <div>
+          <strong>{status.connected ? 'Google Drive connected' : 'Your Google Drive'}</strong>
+          <p>{status.connected ? 'Your Google account is linked to KikiChat.' : 'Connect your Google account to enable personal Drive backup features when available.'}</p>
+          {status.connected && <small className="au-drive-email">{status.email || 'Google account connected'}</small>}
+        </div>
+      </div>
+      <div className="au-drive-actions">
+        {loading ? <span className="au-drive-checking">Checking connection…</span> : status.connected ? (
+          <button type="button" className="au-drive-continue" onClick={onContinue}><ShieldCheck size={17} /> Continue to KikiChat</button>
+        ) : (
+          <button type="button" className="au-drive-connect" disabled={busy} onClick={() => void connect()}>
+            <Cloud size={17} /> {busy ? 'Opening Google…' : 'Connect Google Drive'} <ExternalLink size={15} />
+          </button>
+        )}
+        <button type="button" className="au-drive-skip" disabled={busy} onClick={onSkip}>Skip for now</button>
+      </div>
+      <p className="au-drive-privacy"><ShieldCheck size={15} /> You choose whether to connect. Google will show the permission request before KikiChat can access the limited files you create or open with the app.</p>
+      {error && <p className="auth-error" role="alert">{error}</p>}
+    </div>
+  )
 
   return <div className="setting-list drive-connect-panel">
     <div className="setting-row">
