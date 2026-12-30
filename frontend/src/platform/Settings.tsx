@@ -1,6 +1,6 @@
 import { EmojiField } from '../emoji/EmojiField'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Bell, ChevronRight, Database, FileText, KeyRound, Languages, LockKeyhole, Mail, MessageCircle, MonitorSmartphone, Palette, PlayCircle, ShieldBan, ShieldCheck, UserRound, VolumeX, type LucideIcon } from 'lucide-react'
+import { Bell, Cloud, ChevronRight, Database, FileText, KeyRound, Languages, LockKeyhole, Mail, MessageCircle, MonitorSmartphone, Palette, PlayCircle, ShieldBan, ShieldCheck, UserRound, VolumeX, type LucideIcon } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { api } from '../lib/api'
 import { supabase } from '../lib/supabase'
@@ -19,6 +19,7 @@ const GROUPS = [
     { name: 'Account status', icon: ShieldCheck, about: 'Verification and account standing' },
     { name: 'Sessions', icon: MonitorSmartphone, about: 'Current login and sign out everywhere' },
     { name: 'Your data', icon: Database, about: 'Download a copy of your information' },
+    { name: 'Google Drive', icon: Cloud, about: 'Connect your Google Drive for optional backup' },
     { name: 'Deactivate or delete', icon: Database, about: 'Take a break or permanently close your account' },
   ] },
   { title: 'Security & privacy', items: [
@@ -269,6 +270,7 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
         <button type="button" className="settings-mobile-back" onClick={() => setMobileDetail(false)}>← {t('All settings')}</button>
         <h2>{t(section)}</h2>
         <p className="muted">{t(SECTIONS.find((item) => item.name === section)!.about)}</p>
+        {section === 'Google Drive' && <GoogleDriveConnection />}
         {section === 'Account status' && <div className="setting-list">
           <div className="setting-row"><span>{t('Account standing')}<small>{t("Your account's current platform status")}</small></span><strong>{(profile as (Profile & { account_status?: string }) | null)?.account_status ?? 'Active'}</strong></div>
           <div className="setting-row"><span>{t('Moderation warnings')}<small>{t('Warnings currently associated with your account')}</small></span><strong>{(profile as (Profile & { warning_count?: number }) | null)?.warning_count ?? 0}</strong></div>
