@@ -1727,3 +1727,68 @@ textarea.field { min-height: 90px; resize: vertical; }
   cursor: pointer;
 }
 .likes-people-empty button:hover { background: #303030; }
+
+
+/* Premium photo cards: keep the full image visible, with a consistent video-like frame. */
+.platform .feed-column .post-card .media-frame-image {
+  width: 100%;
+  height: auto !important;
+  max-height: min(72vh, 760px);
+  min-height: 260px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(54, 58, 68, .22), transparent 68%),
+    #07080b;
+  isolation: isolate;
+}
+.platform .feed-column .post-card .media-frame-image > img {
+  position: relative;
+  inset: auto;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: min(72vh, 760px);
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+  transition: filter .35s ease;
+}
+.platform .feed-column .post-card .media-frame-image > img:hover {
+  filter: brightness(1.035);
+}
+.platform .feed-column .post-card .image-carousel {
+  height: auto !important;
+  max-height: min(72vh, 760px);
+  min-height: 260px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #07080b;
+}
+.platform .feed-column .post-card .image-carousel .carousel-track,
+.platform .feed-column .post-card .image-carousel .carousel-slide {
+  height: 100%;
+}
+.platform .feed-column .post-card .image-carousel .carousel-slide img {
+  object-fit: contain;
+  background: #07080b;
+}
+.platform .feed-column .post-card .media-frame-image,
+.platform .feed-column .post-card .image-carousel {
+  border-radius: 14px;
+}
+@media (max-width: 760px) {
+  .platform .feed-column .post-card .media-frame-image,
+  .platform .feed-column .post-card .image-carousel {
+    min-height: 220px;
+    max-height: 68vh;
+    border-radius: 10px;
+  }
+  .platform .feed-column .post-card .media-frame-image > img {
+    max-height: 68vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .platform .feed-column .post-card .media-frame-image > img { transition: none; }
+}
