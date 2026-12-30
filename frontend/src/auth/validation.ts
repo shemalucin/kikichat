@@ -18,7 +18,7 @@ export const passwordRules = [
   { label: 'Uppercase letter', test: (value: string) => /[A-Z]/.test(value) },
   { label: 'Lowercase letter', test: (value: string) => /[a-z]/.test(value) },
   { label: 'Number', test: (value: string) => /[0-9]/.test(value) },
-  { label: 'Special character', test: (value: string) => /[^A-Za-z0-9\\s]/.test(value) },
+  { label: 'Special character', test: (value: string) => /[^A-Za-z0-9\s]/.test(value) },
 ]
 
 export function passwordError(value: string) {
