@@ -4,7 +4,7 @@ import { runModerationBatch } from './services/moderation.service.js'
 import { publishScheduledDrafts } from './services/content-scheduler.service.js'
 import { processGoogleDriveBackupBatch } from './routes/googleDrive.js'
 
-const moderationTimer = setInterval(() => { void runModerationBatch() }, 2500)
+const moderationTimer = setInterval(() => { void runModerationBatch() }, 15_000)
 moderationTimer.unref()
 
 // Requires an always-on Node service. Publication is never before scheduled_at; network latency can delay it.
