@@ -4,7 +4,7 @@ import { API_URL } from '../config'
 import '../auth/DriveOnboarding.css'
 import { supabase } from '../lib/supabase'
 
-type DriveStatus = { connected: boolean; email?: string; failedBackups?: number }
+type DriveStatus = { connected: boolean; email?: string; failedBackups?: number; pendingBackups?: number }
 type GoogleDriveConnectionProps = {
   variant?: 'settings' | 'onboarding'
   onContinue?: () => void
@@ -36,7 +36,7 @@ export function GoogleDriveConnection({ variant = 'settings', onContinue, onSkip
     setError('')
     try {
       const body = await request('/api/google-drive/status')
-      setStatus({ connected: Boolean(body.connected), email: body.email || undefined, failedBackups: Number(body.failedBackups || 0) })
+      setStatus({ connected: Boolean(body.connected), email: body.email || undefined, failedBackups: Number(body.failedBackups || 0), pendingBackups: Number(body.pendingBackups || 0) })
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not check Google Drive status.')
     } finally {
@@ -136,7 +136,8 @@ export function GoogleDriveConnection({ variant = 'settings', onContinue, onSkip
         : <button type="button" className="primary-button" disabled={busy} onClick={() => void connect()}>{busy ? 'Connecting…' : 'Connect Google Drive'} <ExternalLink size={15} /></button>}
     </div>
     {status.connected && Boolean(status.failedBackups) && <button type="button" className="secondary-button" disabled={busy || retrying} onClick={() => void retryFailedBackups()}>{retrying ? 'Retrying backups…' : `Retry ${status.failedBackups} failed backup(s)`}</button>}
-    <p className="muted drive-privacy-note">You choose whether to connect. KikiChat cannot access your Drive until you approve Google's permission screen. We request limited access to files created or opened with KikiChat, not your entire Drive.</p>
+    {status.connected && Boolean(status.pendingBackups) && <p className="muted">{status.pendingBackups} media file(s) are waiting for backup or retry. The original files remain available in KikiChat Storage.</p>}
+    <p className="muted drive-privacy-note">You choose whether to connect. KikiChat cannot access your Drive until you approve Google's permission screen. We request limited access to files created or opened with KikiChat, not your entire Drive. Disconnecting stops future backups but does not delete copies already saved in your Drive. Deleting media from KikiChat also leaves its Drive backup as an independent recovery copy.</p>
     {error && <p className="auth-error" role="alert">{error}</p>}
   </div>
 }
