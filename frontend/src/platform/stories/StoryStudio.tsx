@@ -4,7 +4,7 @@ import { API_URL } from '../../config'
 import { EmojiField } from '../../emoji/EmojiField'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronLeft, CircleHelp, ListChecks, Loader2, MapPin, Mic, Music2, UploadCloud, Pause, Play, Smile, Square, Timer } from 'lucide-react'
+import { ChevronLeft, CircleHelp, Eye, EyeOff, ListChecks, Loader2, MapPin, Mic, Music2, UploadCloud, Pause, Play, Smile, Square, Timer } from 'lucide-react'
 import { useToast } from '../../components/toast-context'
 import { supabase } from '../../lib/supabase'
 import { fetchMusicTracks, type MusicTrack } from '../../music/catalog'
@@ -239,14 +239,20 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
             <h3>Music & Audio</h3>
             <EmojiField><input placeholder="Search trending songs or artists..." value={query} onChange={(e) => setQuery(e.target.value)} /></EmojiField>
             <div className="ks-chips">{FEEDS.map((f) => <button key={f} aria-pressed={feed === f} onClick={() => { setFeed(f); setQuery('') }}>{f}</button>)}</div>
-            <div className="ks-tracks">{tracks.map((t) => <button key={t.id} aria-pressed={music?.id === t.id} onClick={() => choose(t)}><b>{t.title}</b><small>{t.artist}</small></button>)}</div>
+            <div className="ks-tracks">{tracks.map((t) => <button className="ks-track-option" key={t.id} aria-pressed={music?.id === t.id} onClick={() => choose(t)}>
+              {t.artworkUrl ? <img src={t.artworkUrl} alt="" loading="lazy" /> : <span className="ks-track-art-fallback"><Music2 size={17} /></span>}
+              <span><b>{t.title}</b><small>{t.artist}</small></span><small className="ks-track-select">{music?.id === t.id ? 'Selected' : 'Choose'}</small>
+            </button>)}</div>
             {music && <div className="ks-trim">
               <b>{music.title}</b>
               <button aria-label={playing ? 'Pause' : 'Play'} onClick={preview}>{playing ? <Pause size={16} /> : <Play size={16} />}</button>
               <span className="ks-wave">{Array.from({ length: 50 }, (_, i) => <i key={i} className={i / 50 * length >= music.start && i / 50 * length < music.start + 15 ? 'in' : ''} style={{ height: `${25 + (i * 37) % 70}%` }} />)}
                 <input aria-label="Clip start" type="range" min={0} max={Math.max(0, length - 15)} step={0.5} value={music.start} onChange={(e) => { const start = Number(e.target.value); setMusic({ ...music, start }); if (audio.current) audio.current.currentTime = start }} /></span>
               <small>{music.start.toFixed(0)}s to {(music.start + 15).toFixed(0)}s</small>
-              <button onClick={() => { audio.current?.pause(); setPlaying(false); setMusic(null); setStickers((all) => all.filter((s) => s.type !== 'music')) }}>Remove</button>
+              <button type="button" className="ks-cover-toggle" aria-pressed={stickers.some((s) => s.type === 'music')} onClick={() => stickers.some((s) => s.type === 'music') ? setStickers((all) => all.filter((s) => s.type !== 'music')) : add('music', '')}>
+                {stickers.some((s) => s.type === 'music') ? <><EyeOff size={14} /> Hide song cover</> : <><Eye size={14} /> Show song cover</>}
+              </button>
+              <button onClick={() => { audio.current?.pause(); setPlaying(false); setMusic(null); setStickers((all) => all.filter((s) => s.type !== 'music')) }}>Remove song</button>
               <audio ref={audio} src={music.url} onTimeUpdate={(e) => { if (e.currentTarget.currentTime >= music.start + 15) e.currentTarget.currentTime = music.start }} />
             </div>}
 
