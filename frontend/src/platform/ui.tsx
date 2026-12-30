@@ -17,11 +17,19 @@ export function FollowButton({ me, userId, label = 'Follow', className = '' }: {
   useEffect(() => {
     let live = true
     const load = async () => {
-      const { data, error } = await supabase.from('follows').select('follower_id,following_id')
-        .or(`and(follower_id.eq.${me},following_id.eq.${userId}),and(follower_id.eq.${userId},following_id.eq.${me})`)
-      if (error || !live) return
-      setFollowing(Boolean(data?.some((row) => row.follower_id === me && row.following_id === userId)))
-      setFollowsMe(Boolean(data?.some((row) => row.follower_id === userId && row.following_id === me)))
+      // Fetch each direction independently instead of relying on a nested
+      // PostgREST OR expression for the mutual-follow state.
+      const [outgoing, incoming] = await Promise.all([
+        supabase.from('follows').select('follower_id').eq('follower_id', me).eq('following_id', userId).maybeSingle(),
+        supabase.from('follows').select('follower_id').eq('follower_id', userId).eq('following_id', me).maybeSingle(),
+      ])
+      if (!live) return
+      if (outgoing.error || incoming.error) {
+        console.error('Could not load follow relationship:', outgoing.error || incoming.error)
+        return
+      }
+      setFollowing(Boolean(outgoing.data))
+      setFollowsMe(Boolean(incoming.data))
     }
     void load()
     const stop = onChange(() => void load())
