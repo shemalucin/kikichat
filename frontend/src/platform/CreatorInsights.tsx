@@ -37,6 +37,7 @@ export function CreatorInsights() {
     .on('postgres_changes',{event:'*',schema:'public',table:'posts',filter:'user_id=eq.'+uid},refresh)
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'creator_view_events',filter:'creator_id=eq.'+uid},refresh)
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'creator_share_events',filter:'creator_id=eq.'+uid},refresh)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'story_views'},refresh)
     .subscribe()
   })
   const fallback=window.setInterval(()=>{if(active)void load(true)},30000)
