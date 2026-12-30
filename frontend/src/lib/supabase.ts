@@ -1,11 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+const supabaseUrl = window.KIKICHAT_SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL
+const supabaseKey = window.KIKICHAT_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 
-if (!supabaseUrl || !supabaseKey) {
-  throw new Error('Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY before building')
-}
+export const connectionConfigured = Boolean(supabaseUrl && supabaseKey)
+// This inert client is never queried while public configuration is missing.
 
 /** Read the email-link parameters before the client consumes and clears them. */
 const linkParams = new URLSearchParams(window.location.hash.slice(1))
@@ -59,7 +58,7 @@ const resilientFetch: typeof fetch = async (input, init) => {
   }
 }
 
-export const supabase = createClient(supabaseUrl, supabaseKey, {
+export const supabase = createClient(supabaseUrl || 'https://unconfigured.invalid', supabaseKey || 'unconfigured-public-key', {
   auth: { storage: sessionStore },
   global: { fetch: resilientFetch },
 })
