@@ -15,7 +15,9 @@ const EMPTY: Values = { identifier: '', fullName: '', username: '', email: '', p
 const HEADINGS: Record<Mode, [string, string]> = {
   signin: ['Welcome back', 'Sign in to see what’s new.'],
   signup: ['Create your account', 'It takes about a minute.'],
-  forgot: ['Reset your password', 'We’ll email you a link to choose a new one.'],
+  forgot: ['Forgot your password?', 'Enter your account email and we’ll send a secure one-time code.'],
+  resetVerify: ['Verify your email', 'Enter the six-digit code sent by KikiChat to confirm it’s really you.'],
+  resetPassword: ['Create a new password', 'Your email is verified. Choose a strong password for your account.'],
   verify: ['Check your inbox', 'Enter the six-digit code to verify your email and finish signing up.'],
   resend: ['Get a verification code', 'Enter your signup email and we’ll resend the code if verification is pending.'],
 }
@@ -45,6 +47,7 @@ export function AuthScreen() {
   const [resendAt, setResendAt] = useState(0)
   const [resendSeconds, setResendSeconds] = useState(0)
   const [otpExpiresAt, setOtpExpiresAt] = useState('')
+  const [resetToken, setResetToken] = useState('')
 
   const signup = mode === 'signup'
   const username = values.username.trim().toLowerCase()
@@ -97,6 +100,7 @@ export function AuthScreen() {
     setErrors({})
     setNotice(null)
     setShowPassword(false)
+    setResetToken('')
     setMode(next)
   }
 
@@ -141,9 +145,29 @@ export function AuthScreen() {
           throw error
         }
       } else if (mode === 'forgot') {
-        const { message } = await api.forgotPassword(values.email.trim())
-        setNotice({ kind: 'success', text: message })
-        toast('success', message)
+        const result = await api.forgotPassword(values.email.trim())
+        setValues((current) => ({ ...current, otp: '', password: '', confirmPassword: '' }))
+        setOtpExpiresAt(new Date(Date.now() + result.expiresInSeconds * 1000).toISOString())
+        setResendAt(Date.now() + result.resendAfterSeconds * 1000)
+        setResendSeconds(result.resendAfterSeconds)
+        setMode('resetVerify')
+        setNotice({ kind: 'success', text: result.message })
+        toast('success', 'If your account exists, a reset code is on its way.')
+      } else if (mode === 'resetVerify') {
+        const result = await api.verifyPasswordResetOtp(values.email.trim(), values.otp)
+        setResetToken(result.resetToken)
+        setValues((current) => ({ ...current, otp: '' }))
+        setMode('resetPassword')
+        setNotice({ kind: 'success', text: 'Email verified. You can now create your new password.' })
+        toast('success', 'Email verified successfully.')
+      } else if (mode === 'resetPassword') {
+        const result = await api.completePasswordReset(values.email.trim(), resetToken, values.password, values.confirmPassword)
+        setResetToken('')
+        setValues((current) => ({ ...current, password: '', confirmPassword: '', otp: '' }))
+        setShowPassword(false)
+        setMode('signin')
+        setNotice({ kind: 'success', text: result.message })
+        toast('success', 'Your password has been updated.')
       } else if (mode === 'resend') {
         const result = await api.resendOtp(values.email.trim())
         setValues((current) => ({ ...current, otp: '' }))
@@ -191,7 +215,9 @@ export function AuthScreen() {
     setBusy(true)
     setNotice(null)
     try {
-      const result = await api.resendOtp(values.email.trim())
+      const result = mode === 'resetVerify'
+        ? await api.resendPasswordResetOtp(values.email.trim())
+        : await api.resendOtp(values.email.trim())
       setNotice({ kind: 'success', text: result.message })
       if (result.expiresAt) setOtpExpiresAt(result.expiresAt)
       setResendAt(Date.now() + 60_000)
@@ -209,8 +235,8 @@ export function AuthScreen() {
     : showPassword && values.password ? 'peeking' : focused ? 'watching' : 'idle'
 
   const [title, subtitle] = HEADINGS[mode]
-  const action = mode === 'signin' ? 'Sign in' : signup ? 'Create account' : mode === 'verify' ? 'Verify email' : mode === 'resend' ? 'Send verification code' : 'Send reset link'
-  const working = mode === 'signin' ? 'Signing in…' : signup ? 'Creating account…' : mode === 'verify' ? 'Verifying code…' : mode === 'resend' ? 'Sending code…' : 'Sending link…'
+  const action = mode === 'signin' ? 'Sign in' : signup ? 'Create account' : mode === 'verify' ? 'Verify email' : mode === 'resetVerify' ? 'Verify code' : mode === 'resetPassword' ? 'Save new password' : mode === 'resend' ? 'Send verification code' : 'Send reset code'
+  const working = mode === 'signin' ? 'Signing in…' : signup ? 'Creating account…' : mode === 'verify' || mode === 'resetVerify' ? 'Verifying code…' : mode === 'resetPassword' ? 'Updating password…' : mode === 'resend' ? 'Sending code…' : 'Sending reset code…'
 
 
   return (
@@ -266,9 +292,9 @@ export function AuthScreen() {
           </div>
         </Collapse>
 
-        <Collapse open={mode === 'verify'}>
+        <Collapse open={mode === 'verify' || mode === 'resetVerify'}>
           <Field
-            label="Verification code" icon={Mail} type="text" inputMode="numeric" autoComplete="one-time-code"
+            label={mode === 'resetVerify' ? 'Password reset code' : 'Verification code'} icon={Mail} type="text" inputMode="numeric" autoComplete="one-time-code"
             maxLength={6} {...bind('otp')}
             onChange={(event) => {
               setValues((current) => ({ ...current, otp: event.target.value.replace(/\D/g, '').slice(0, 6) }))
@@ -289,18 +315,18 @@ export function AuthScreen() {
             ? <div className="au-otp-email"><Mail size={17} /><span>Verification code sent to <strong>{values.email}</strong></span></div>
             : <Field key="email" label="Email address" icon={Mail} type="email" autoComplete="email" {...bind('email')} />}
 
-        <Collapse open={mode === 'signin' || signup}>
+        <Collapse open={mode === 'signin' || signup || mode === 'resetPassword'}>
           <Field
-            label="Password" icon={Lock} type={showPassword ? 'text' : 'password'}
-            autoComplete={signup ? 'new-password' : 'current-password'}
+            label={mode === 'resetPassword' ? 'New password' : 'Password'} icon={Lock} type={showPassword ? 'text' : 'password'}
+            autoComplete={signup || mode === 'resetPassword' ? 'new-password' : 'current-password'}
             {...bind('password')}
             trailing={<RevealButton shown={showPassword} onToggle={() => setShowPassword((shown) => !shown)} />}
           />
         </Collapse>
 
-        <Collapse open={signup}>
+        <Collapse open={signup || mode === 'resetPassword'}>
           <PasswordStrength value={values.password} />
-          <Field label="Confirm password" icon={Lock} type={showPassword ? 'text' : 'password'} autoComplete="new-password" {...bind('confirmPassword')} />
+          <Field label={mode === 'resetPassword' ? 'Confirm new password' : 'Confirm password'} icon={Lock} type={showPassword ? 'text' : 'password'} autoComplete="new-password" {...bind('confirmPassword')} />
         </Collapse>
 
         <Collapse open={mode === 'signin'}>
@@ -326,6 +352,7 @@ export function AuthScreen() {
         </>}
         {signup && <>Already have an account? <button type="button" className="au-link" onClick={() => switchMode('signin')}>Sign in</button></>}
         {mode === 'forgot' && <button type="button" className="au-link" onClick={() => switchMode('signin')}>Back to sign in</button>}
+        {(mode === 'resetVerify' || mode === 'resetPassword') && <button type="button" className="au-link" onClick={() => switchMode('signin')}>Cancel and return to sign in</button>}
         {mode === 'verify' && <button type="button" className="au-link" onClick={() => switchMode('signin')}>Back to sign in</button>}
         {mode === 'resend' && <button type="button" className="au-link" onClick={() => switchMode('signin')}>Back to sign in</button>}
       </p>
