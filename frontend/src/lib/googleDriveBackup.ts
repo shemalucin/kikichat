@@ -47,8 +47,8 @@ export async function backupUploadedMedia(files: BackupSource[]): Promise<Backup
         })
         if (!response.ok) failed++
         else {
-          const result = await response.json().catch(() => ({})) as { backedUp?: boolean }
-          if (result.backedUp) backedUp++
+          const result = await response.json().catch(() => ({})) as { backedUp?: boolean; queued?: boolean }
+          if (result.backedUp || result.queued) backedUp++
           else failed++
         }
       } catch {
