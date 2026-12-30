@@ -137,13 +137,13 @@ googleDriveRouter.get('/status', async (req, res) => {
   const { data, error } = await admin.from('google_drive_connections')
     .select('google_email,connected_at').eq('user_id', userId).maybeSingle()
   if (error) throw new ApiError(500, 'database_error', 'Could not check your Google Drive connection.')
-  const failures = data
-    ? await admin.from('google_drive_backups').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('status', 'failed')
-    : { count: 0, error: null }
-  if (failures.error) throw new ApiError(500, 'database_error', 'Could not check your Drive backup status.')
+  const failures = data ? await admin.from('google_drive_backups').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('status', 'failed') : { count: 0, error: null }
+  const pending = data ? await admin.from('google_drive_backups').select('id', { count: 'exact', head: true }).eq('user_id', userId).in('status', ['pending','uploading']) : { count: 0, error: null }
+  if (failures.error || pending.error) throw new ApiError(500, 'database_error', 'Could not check your Drive backup status.')
   res.json({
     connected: Boolean(data), email: data?.google_email ?? null,
     connectedAt: data?.connected_at ?? null, failedBackups: failures.count ?? 0,
+    pendingBackups: pending.count ?? 0,
   })
 })
 
