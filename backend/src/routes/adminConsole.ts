@@ -223,7 +223,7 @@ adminConsoleRouter.get('/staff', permit('super_admin'), async (_req, res) => {
   const profileRows = result(profiles as any).data ?? []
   res.json(staff.map(item => {
     const user = users.find((candidate: any) => candidate.id === item.user_id)
-    const profile = profileRows.find(candidate => candidate.id === item.user_id)
+    const profile = profileRows.find((candidate: any) => candidate.id === item.user_id)
     return { ...item, email: user?.email ?? '', username: profile?.username ?? '', full_name: profile?.full_name ?? '' }
   }))
 })
