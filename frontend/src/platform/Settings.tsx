@@ -8,6 +8,7 @@ import { AccountSections } from './AccountSections'
 import { avatarOf, safeUrl, type Profile } from './data'
 import { DEFAULTS, normalizeLanguage, setPrefs, usePrefs, type Prefs } from './prefs'
 import { LanguagePicker } from './LanguagePicker'
+import { GoogleDriveConnection } from './GoogleDriveConnection'
 import { translate } from './i18n'
 
 const GROUPS = [
