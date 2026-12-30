@@ -1,9 +1,9 @@
-import { createHmac, randomInt } from 'node:crypto'
+import { createHmac, randomBytes, randomInt } from 'node:crypto'
 import { env } from '../config/env.js'
 import { ApiError, emailTaken, fromAuthError, invalidCredentials, usernameTaken } from '../lib/errors.js'
 import { admin, publicClient } from '../lib/supabase.js'
 import { detectImage } from '../middleware/upload.js'
-import { sendSignupOtp } from './email.service.js'
+import { sendPasswordResetOtp, sendSignupOtp } from './email.service.js'
 
 const databaseError = (context: string, error: { message: string; code?: string }) => {
   console.error(`${context}:`, error.code, error.message)
@@ -229,10 +229,81 @@ export async function login(identifier: string, password: string) {
   return { session: toSession(data.session) }
 }
 
+const genericResetMessage = 'If an account exists for that email, a password reset code has been sent.'
+
+async function preparePasswordResetOtp(email: string, user: { user_id: string; email: string; full_name: string }) {
+  const code = randomInt(100_000, 1_000_000).toString()
+  const codeHash = hashOtp(email, code)
+  const expiresAt = new Date(Date.now() + env.OTP_TTL_SECONDS * 1000)
+  const { data: stored, error } = await admin.rpc('store_password_reset_otp', {
+    p_user_id: user.user_id, p_email: email, p_code_hash: codeHash,
+    p_expires_at: expiresAt.toISOString(), p_cooldown_seconds: 60,
+  })
+  if (error) throw databaseError('Password reset OTP storage failed; apply the Brevo password reset migration', error)
+  if (stored === 'cooldown' || stored === 'rate_limited') return
+  if (stored !== 'sent') throw new ApiError(503, 'otp_unavailable', 'Could not prepare a reset code. Try again later.')
+  try {
+    await sendPasswordResetOtp(email, user.full_name || '', code, env.OTP_TTL_SECONDS)
+  } catch (sendError) {
+    await admin.from('password_reset_otp_challenges').delete().eq('user_id', user.user_id).eq('code_hash', codeHash)
+    throw sendError
+  }
+}
+
 export async function sendPasswordReset(email: string) {
-  const { error } = await publicClient().auth.resetPasswordForEmail(email, { redirectTo: env.APP_URL })
-  // Report only rate limits and outages, never whether the address has an account.
-  if (error && (error.status === 429 || (error.status ?? 500) >= 500)) throw fromAuthError(error)
+  const { data, error } = await admin.rpc('find_password_reset_user', { p_email: email })
+  if (error) throw databaseError('Password reset account lookup failed', error)
+  const user = Array.isArray(data) ? data[0] : null
+  // Keep the response identical for known and unknown addresses to prevent account discovery.
+  if (user?.user_id) await preparePasswordResetOtp(email, user)
+  return { message: genericResetMessage, expiresInSeconds: env.OTP_TTL_SECONDS, resendAfterSeconds: 60 }
+}
+
+export async function resendPasswordResetOtp(email: string) {
+  const { data, error } = await admin.rpc('find_password_reset_user', { p_email: email })
+  if (error) throw databaseError('Password reset account lookup failed', error)
+  const user = Array.isArray(data) ? data[0] : null
+  if (user?.user_id) await preparePasswordResetOtp(email, user)
+  return { message: genericResetMessage, expiresInSeconds: env.OTP_TTL_SECONDS, resendAfterSeconds: 60 }
+}
+
+function hashResetToken(email: string, token: string) {
+  return createHmac('sha256', env.OTP_HMAC_SECRET)
+    .update('password-reset:' + email.trim().toLowerCase() + ':' + token)
+    .digest('hex')
+}
+
+export async function verifyPasswordResetOtp(email: string, code: string) {
+  const codeHash = hashOtp(email, code)
+  const { data, error } = await admin.rpc('consume_password_reset_otp', { p_email: email, p_code_hash: codeHash })
+  if (error) throw databaseError('Password reset OTP verification failed', error)
+  const result = Array.isArray(data) ? data[0] : null
+  if (!result?.user_id || result.status !== 'verified') {
+    if (result?.status === 'expired') throw new ApiError(410, 'otp_expired', 'This code has expired. Request a new one.')
+    if (result?.status === 'locked') throw new ApiError(429, 'otp_locked', 'Too many incorrect codes. Request a new code.')
+    if (result?.status === 'already_verified') throw new ApiError(409, 'otp_already_used', 'This code has already been used. Request a new code.')
+    throw new ApiError(400, 'invalid_otp', 'That code is incorrect. Check it and try again.')
+  }
+  const resetToken = randomBytes(32).toString('base64url')
+  const { data: saved, error: saveError } = await admin.rpc('set_password_reset_token', {
+    p_user_id: result.user_id, p_code_hash: codeHash,
+    p_token_hash: hashResetToken(email, resetToken),
+    p_token_expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+  })
+  if (saveError) throw databaseError('Password reset token could not be saved', saveError)
+  if (!saved) throw new ApiError(410, 'otp_expired', 'The verification code expired. Request a new one.')
+  return { resetToken, expiresInSeconds: 600 }
+}
+
+export async function completePasswordReset(email: string, resetToken: string, password: string) {
+  const { data: userId, error } = await admin.rpc('consume_password_reset_token', {
+    p_email: email, p_token_hash: hashResetToken(email, resetToken),
+  })
+  if (error) throw databaseError('Password reset token check failed', error)
+  if (!userId) throw new ApiError(410, 'reset_token_expired', 'Your secure reset session expired. Request a new OTP.')
+  const { error: updateError } = await admin.auth.admin.updateUserById(userId, { password })
+  if (updateError) throw fromAuthError(updateError)
+  return { message: 'Your KikiChat password has been changed successfully. You can now sign in.' }
 }
 
 export async function getProfile(userId: string) {
