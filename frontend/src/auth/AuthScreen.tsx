@@ -219,7 +219,7 @@ export function AuthScreen() {
         ? await api.resendPasswordResetOtp(values.email.trim())
         : await api.resendOtp(values.email.trim())
       setNotice({ kind: 'success', text: result.message })
-      if ('expiresInSeconds' in result) setOtpExpiresAt(new Date(Date.now() + result.expiresInSeconds * 1000).toISOString())
+      if (typeof result.expiresInSeconds === 'number') setOtpExpiresAt(new Date(Date.now() + result.expiresInSeconds * 1000).toISOString())
       else if (result.expiresAt) setOtpExpiresAt(result.expiresAt)
       setResendAt(Date.now() + 60_000)
       setResendSeconds(60)
