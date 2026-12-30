@@ -1,7 +1,7 @@
 import { Composer } from './Composer'
 import { StoriesBar } from './stories/Stories'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Image as ImageIcon, Link2, Video, Globe2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Clapperboard, Image as ImageIcon, Link2, Video, Globe2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { asPosts, avatarOf, onChange, POST_FIELDS, searchPeople, type Post, type Profile } from './data'
 import { PostCard } from './PostCard'
@@ -83,14 +83,18 @@ export function HomeFeed({ me, profile }: { me: string; profile: Profile | null 
           </div>
         </section>
 
-        {/* Reels Section */}
+        {/* Reels strip */}
         {reels.posts.length > 0 && (
-          <section className="card reels-section">
-            <h2 style={{ padding: '8px 0', margin: 0, fontSize: '18px' }}>Reels</h2>
-            <div className="reels-container">
-              <button className="reel-nav reel-nav-left" onClick={() => scrollReels('left')} aria-label="Scroll left"><ChevronLeft size={24} /></button>
-              <div className="reel-grid" ref={reelGridRef}>{reels.posts.map((post) => <ReelTile key={post.id} post={post} open={setOpen} />)}</div>
-              <button className="reel-nav reel-nav-right" onClick={() => scrollReels('right')} aria-label="Scroll right"><ChevronRight size={24} /></button>
+          <section className="rx-strip" aria-labelledby="home-reels-title">
+            <div className="rx-strip-head">
+              <h2 id="home-reels-title"><Clapperboard size={17} aria-hidden="true" /> Reels</h2>
+              <small>Short videos from the community</small>
+              <button type="button" onClick={() => go('spotlight')}>Watch all</button>
+            </div>
+            <div className="rx-strip-row">
+              <button type="button" className="rx-strip-nav left" onClick={() => scrollReels('left')} aria-label="Scroll Reels left"><ChevronLeft size={20} /></button>
+              <div className="rx-strip-track" ref={reelGridRef}>{reels.posts.map((post) => <ReelTile key={post.id} post={post} open={setOpen} />)}</div>
+              <button type="button" className="rx-strip-nav right" onClick={() => scrollReels('right')} aria-label="Scroll Reels right"><ChevronRight size={20} /></button>
             </div>
           </section>
         )}

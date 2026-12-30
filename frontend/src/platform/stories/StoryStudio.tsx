@@ -35,7 +35,7 @@ function LiveWave({ stream }: { stream: MediaStream }) {
       const c = ref.current!, g = c.getContext('2d')!
       analyser.getByteTimeDomainData(data)
       g.clearRect(0, 0, c.width, c.height)
-      g.fillStyle = '#FF6B00'
+      g.fillStyle = '#FF8000'
       for (let i = 0; i < 48; i++) {
         const h = Math.max(3, Math.abs(data[i * 10] - 128) / 128 * c.height * 2)
         g.fillRect(i * 6, (c.height - h) / 2, 3, h)

@@ -1,81 +1,66 @@
 import { useEffect, useRef, useState } from 'react'
-import { Activity, Bookmark, CalendarClock, ChevronRight, CircleHelp, Globe2, Keyboard, LogOut, Menu, Moon, Palette, Settings, ShieldCheck, Sun, UserRoundPlus, BellRing, Flag } from 'lucide-react'
+import { CalendarClock, Check, ChevronLeft, ChevronRight, LogOut, Menu, Monitor, Moon, Palette, Settings, Sun, UserRoundPlus } from 'lucide-react'
+import { supabase } from '../lib/supabase'
 import { go } from './route'
-import { getPrefs, setPrefs, usePrefs } from './prefs'
+import { getPrefs, setPrefs, usePrefs, type Prefs } from './prefs'
 
 type Props = { onLogout: () => void }
+const THEMES = [['dark', 'Dark', Moon], ['light', 'Light', Sun], ['system', 'Device', Monitor]] as const
 
 export function SidebarMoreMenu({ onLogout }: Props) {
   const [open, setOpen] = useState(false)
-  const [shortcuts, setShortcuts] = useState(false)
+  const [appearance, setAppearance] = useState(false)
+  const [error, setError] = useState('')
   const ref = useRef<HTMLDivElement>(null)
   const prefs = usePrefs()
-  const dark = prefs.theme !== 'light'
+  const close = () => { setOpen(false); setAppearance(false); setError('') }
 
   useEffect(() => {
-    if (!open && !shortcuts) return
-    const outside = (event: PointerEvent) => {
-      if (open && !ref.current?.contains(event.target as Node)) setOpen(false)
-    }
-    const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { setOpen(false); setShortcuts(false) }
-    }
+    if (!open) return
+    const outside = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) close() }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
     document.addEventListener('pointerdown', outside)
     document.addEventListener('keydown', key)
-    return () => {
-      document.removeEventListener('pointerdown', outside)
-      document.removeEventListener('keydown', key)
-    }
-  }, [open, shortcuts])
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', key) }
+  }, [open])
 
-  const visit = (page: string, arg = '') => { setOpen(false); go(page, arg) }
-  const toggleTheme = () => setPrefs({ ...getPrefs(), theme: dark ? 'light' : 'dark' })
+  const choose = async (theme: Prefs['theme']) => {
+    setError('')
+    setPrefs({ ...getPrefs(), theme })
+    const { data } = await supabase.auth.getSession()
+    if (!data.session) return
+    const { error } = await supabase.from('user_settings').upsert({ user_id: data.session.user.id, theme })
+    if (error) setError('Applied here, but not saved to your account.')
+  }
+  const visit = (page: string) => { close(); go(page) }
+  const leave = () => { close(); onLogout() }
 
   return (
-    <>
-      <div className="sidebar-more" ref={ref}>
-        {open && <div className="sidebar-more-popover" role="menu" aria-label="More options">
-          <div className="sidebar-more-scroll">
-            <div className="sidebar-more-heading">YOUR KIKICHAT</div>
-            <button role="menuitem" onClick={() => visit('settings')}><Settings/> <span>Settings</span></button>
-            <button role="menuitem" onClick={() => visit('profile', 'Liked')}><Activity/> <span>Your activity</span></button>
-            <button role="menuitem" onClick={() => visit('profile', 'Saved')}><Bookmark/> <span>Saved</span></button>
-            <div className="sidebar-more-theme">
-              <span className="sidebar-more-label"><Palette/> Switch appearance</span>
-              <button className="sidebar-theme-switch" role="switch" aria-checked={dark} aria-label="Switch dark or light appearance" onClick={toggleTheme}>
-                {dark ? <Moon size={14}/> : <Sun size={14}/>}<span>{dark ? 'Dark' : 'Light'}</span><i/>
+    <div className="sidebar-more" ref={ref}>
+      {open && <div className="km-menu" role="dialog" aria-label="Menu">
+        {appearance ? <>
+          <button className="km-item km-back" onClick={() => setAppearance(false)}><ChevronLeft /> Appearance</button>
+          <div className="km-themes" role="radiogroup" aria-label="Appearance">
+            {THEMES.map(([value, label, Icon]) => (
+              <button key={value} role="radio" aria-checked={prefs.theme === value} className="km-theme" onClick={() => void choose(value)}>
+                <span className={`km-swatch ${value}`} />
+                <Icon /> <span>{label}</span> {prefs.theme === value && <Check className="km-end" />}
               </button>
-            </div>
-            <button role="menuitem" onClick={() => visit('drafts')}><CalendarClock/> <span>Scheduled content</span></button>
-            <button role="menuitem" onClick={() => visit('settings', 'Help Center')}><Flag/> <span>Report a problem</span></button>
-            <div className="sidebar-more-divider"/>
-            <div className="sidebar-more-heading">PREFERENCES & SUPPORT</div>
-            <button role="menuitem" onClick={() => visit('settings', 'Security')}><ShieldCheck/> <span>Privacy & Security Center</span><small>Account protection · 2FA</small></button>
-            <button role="menuitem" onClick={() => visit('settings', 'Language')}><Globe2/> <span>Language / Region</span></button>
-            <button role="menuitem" onClick={() => { setOpen(false); setShortcuts(true) }}><Keyboard/> <span>Keyboard shortcuts</span></button>
-            <button role="menuitem" onClick={() => visit('settings', 'Notifications')}><BellRing/> <span>Notifications preferences</span></button>
-            <button role="menuitem" onClick={() => visit('settings', 'Help Center')}><CircleHelp/> <span>Help Center & Updates</span></button>
-            <div className="sidebar-more-divider"/>
-            <button role="menuitem" onClick={() => { setOpen(false); onLogout() }}><UserRoundPlus/> <span>Switch accounts</span></button>
-            <button role="menuitem" className="sidebar-more-logout" onClick={() => { setOpen(false); onLogout() }}><LogOut/> <span>Log out</span><ChevronRight className="sidebar-more-trailing"/></button>
+            ))}
           </div>
-        </div>}
-        <button className={`sidebar-more-trigger ${open ? 'is-open' : ''}`} aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(value => !value)}>
-          <Menu size={22}/><span>More</span>
-        </button>
-      </div>
-      {shortcuts && <div className="sidebar-shortcuts-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShortcuts(false) }}>
-        <section className="sidebar-shortcuts-modal" role="dialog" aria-modal="true" aria-labelledby="sidebar-shortcuts-title">
-          <button className="sidebar-shortcuts-close" aria-label="Close shortcuts" onClick={() => setShortcuts(false)}>×</button>
-          <h2 id="sidebar-shortcuts-title">Keyboard shortcuts</h2>
-          <p>Quick ways to move around KikiChat.</p>
-          <div><span>Go to Home</span><kbd>G</kbd><kbd>H</kbd></div>
-          <div><span>Open Search</span><kbd>/</kbd></div>
-          <div><span>Create a post</span><kbd>C</kbd></div>
-          <div><span>Close menus and dialogs</span><kbd>Esc</kbd></div>
-          <small>Shortcuts are a reference; navigation shortcuts can be enabled in a future update.</small>
-        </section>
+          {error && <p role="alert">{error}</p>}
+        </> : <>
+          <button className="km-item" onClick={() => visit('settings')}><Settings /> Settings</button>
+          <button className="km-item" onClick={() => setAppearance(true)}><Palette /> Switch appearance <ChevronRight className="km-end" /></button>
+          <button className="km-item" onClick={() => visit('drafts')}><CalendarClock /> Schedule content</button>
+          <hr />
+          <button className="km-item" onClick={leave}><UserRoundPlus /> Switch account</button>
+          <button className="km-item" onClick={leave}><LogOut /> Log out</button>
+        </>}
       </div>}
-    </>
+      <button className={`sidebar-more-trigger ${open ? 'is-open' : ''}`} aria-label="More options" aria-expanded={open} aria-haspopup="dialog" onClick={() => open ? close() : setOpen(true)}>
+        <Menu size={22} /><span>More</span>
+      </button>
+    </div>
   )
 }

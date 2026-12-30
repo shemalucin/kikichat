@@ -3,8 +3,8 @@
   --purple-dark: color-mix(in srgb, var(--accent) 77%, black);
   --navy: #101010;
   --panel: #000;
-  --line: rgba(154, 168, 220, .13);
-  --muted: #9da7c7;
+  --line: rgba(255, 128, 0, .13);
+  --muted: #A3A3A3;
 }
 
 .brand {
@@ -31,7 +31,7 @@
   height: 100%;
   object-fit: contain;
 }
-.auth-error { padding: 9px 12px; border-radius: 7px; background: rgba(255,92,111,.1); color: #ff9bac; font-size: 12px; }
+.auth-error { padding: 9px 12px; border-radius: 7px; background: rgba(255, 128, 0,.1); color: #FF8000; font-size: 12px; }
 .primary:disabled { opacity: .6; cursor: default; }
 
 .loading-screen {

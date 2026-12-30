@@ -49,11 +49,11 @@ export function NotificationHoverPreview({ me }: { me: string }) {
       })
 
       const categoryData: NotificationCategory[] = [
-        { type: 'follow', icon: UserPlus, label: 'New Followers', count: counts.follow, color: '#8a4cf0' },
-        { type: 'comment', icon: MessageCircle, label: 'Comments', count: counts.comment + counts.reply, color: '#ff8da2' },
-        { type: 'like', icon: Heart, label: 'Likes', count: counts.like, color: '#ff5c85' },
-        { type: 'mention', icon: AtSign, label: 'Mentions', count: counts.mention, color: '#4cd9ff' },
-        { type: 'other', icon: Activity, label: 'Other', count: counts.post + counts.reel, color: '#bd8cff' },
+        { type: 'follow', icon: UserPlus, label: 'New Followers', count: counts.follow, color: '#A3A3A3' },
+        { type: 'comment', icon: MessageCircle, label: 'Comments', count: counts.comment + counts.reply, color: '#FFFFFF' },
+        { type: 'like', icon: Heart, label: 'Likes', count: counts.like, color: '#FF8000' },
+        { type: 'mention', icon: AtSign, label: 'Mentions', count: counts.mention, color: '#FFFFFF' },
+        { type: 'other', icon: Activity, label: 'Other', count: counts.post + counts.reel, color: '#A3A3A3' },
       ]
 
       setCategories(categoryData.filter((c) => c.count > 0))

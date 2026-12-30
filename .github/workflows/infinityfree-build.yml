@@ -26,20 +26,17 @@ jobs:
         working-directory: frontend
         run: npm ci --include=dev
 
-      - name: Build production frontend
+      - name: Build production frontend and prepare htdocs
         working-directory: frontend
-        run: npm run build
+        run: npm run htdocs
 
-      - name: Prepare InfinityFree htdocs
+      - name: Package InfinityFree htdocs
         run: |
-          mkdir -p htdocs
-          cp -a frontend/dist/. htdocs/
-          cp frontend/public/.htaccess htdocs/.htaccess
-          test -f htdocs/.htaccess
-          test -f htdocs/index.html
-          test -f htdocs/config.js
-          cd htdocs
-          zip -qr ../htdocs.zip .
+          test -f frontend/htdocs/.htaccess
+          test -f frontend/htdocs/index.html
+          test -f frontend/htdocs/config.js
+          cd frontend/htdocs
+          zip -qr ../../htdocs.zip .
 
       - name: Upload htdocs ZIP
         uses: actions/upload-artifact@v4

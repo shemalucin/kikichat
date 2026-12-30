@@ -48,7 +48,7 @@ export function AdjustPanel({ look, set }: { look: Look; set: SetLook }) {
 const EMOJI = '🔥 ❤️ 😂 😍 🥰 😎 🤩 😢 😮 🎉 ✨ ⭐ 👑 💯 👏 🙌 👍 🙏 💪 📍 🎵 📸 🎬 ☀️ 🌙 🌈 🌸 🍕 ☕ ⚽ 🏆 🚀 💥 💬 ➡️ ⬅️ ⬆️ ⬇️ ✅ ❌ 🇷🇼'.split(' ')
 const PRESETS: [string, Partial<Layer>][] = [
   ['Heading', { size: .11 }], ['Caption', { size: .06, bg: '#000000b0' }], ['Outline', { font: 'Impact', outline: '#000000', shadow: false, size: .11 }],
-  ['Neon', { color: '#7dfff0', outline: '#0b5c66', font: 'Modern' }], ['Label', { bg: '#ffffff', color: '#111111', size: .06 }], ['Elegant', { font: 'Classic', italic: true, bold: false }],
+  ['Neon', { color: '#FFFFFF', outline: '#A3A3A3', font: 'Modern' }], ['Label', { bg: '#ffffff', color: '#111111', size: .06 }], ['Elegant', { font: 'Classic', italic: true, bold: false }],
 ]
 
 export function OverlayPanel({ mode, layers, selected, select, change, addAt, duration }: {

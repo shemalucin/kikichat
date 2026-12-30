@@ -1,3 +1,4 @@
+import { AiAssist } from './AiAssist'
 import { EmojiField } from '../emoji/EmojiField'
 import { useState } from 'react'
 import { useToast } from '../components/toast-context'
@@ -17,10 +18,10 @@ export function Composer({ me }: { me: string }) {
     const caption = text.trim()
     if ((!caption && wallpaper === 'black') || busy) return
     setBusy(true)
-    const { error } = await supabase.from('posts').insert({ user_id: me, caption, media_type: 'text', wallpaper_id: wallpaper })
+    const { error } = await supabase.from('posts').insert({ user_id: me, caption, media_type: 'text', ...(wallpaper === 'black' ? {} : { wallpaper_id: wallpaper }) })
     setBusy(false)
     // Keep the draft if publishing fails so it can be corrected and retried.
-    if (error) return toast('error', error.code === '23514' ? 'Text posts need the latest database migration.' : 'Could not publish your post.')
+    if (error) return toast('error', 'Could not publish your post. Please try again.')
     setText('')
     setWallpaper('black')
     setWallpaperOpen(false)
@@ -45,6 +46,7 @@ export function Composer({ me }: { me: string }) {
             onKeyDown={(event) => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void publish() }}
           />
         </EmojiField>
+<AiAssist value={text} onChange={setText} context="post" limit={2000} />
         <div className="composer-editor-foot">
           <span><Check size={13}/> Your post will appear in the home feed</span>
           <small>{text.length.toLocaleString()}/2,000</small>

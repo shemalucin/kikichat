@@ -1,3 +1,4 @@
+import { AiAssist } from './AiAssist'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Crown, Gift, ImagePlus, Info, MessageCircle, Plus, Search, Send, Smile, Sparkles, Users, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -231,6 +232,7 @@ export function GroupChatPage({me}:{me:string}) {
    {!inviteOnly&&<><label className="gc-avatar-label">Choose a group avatar</label><div className="gc-avatar-options">{GROUP_AVATARS.map(a=><button type="button" className={groupAvatar===a.src?'chosen':''} key={a.src} onClick={()=>setGroupAvatar(a.src)} aria-label={a.label} title={a.label}><img src={a.src} alt={a.label}/><span>{a.label}</span></button>)}</div>
    <label className="gc-form-label">Group name<input value={groupName} onChange={e=>setGroupName(e.target.value)} placeholder="e.g. Weekend Crew" maxLength={60}/></label>
    <label className="gc-form-label">Description <small>Optional</small><textarea value={groupDescription} onChange={e=>setGroupDescription(e.target.value)} placeholder="What brings this group together?" maxLength={500}/></label>
+<AiAssist value={groupDescription} onChange={setGroupDescription} context="group" limit={500} />
    </>}<label className="gc-form-label">Invite members <small>Optional</small><div className="gc-invite-search"><Search size={16}/><input value={inviteQuery} onChange={e=>setInviteQuery(e.target.value)} placeholder="Search people by name or username"/></div></label>
    {people.length>0&&<div className="gc-people-results">{people.map(p=><button key={p.id} onClick={()=>{setInvited(v=>[...v,p]);setPeople([]);setInviteQuery('')}}><img src={groupPersonAvatar(p)} alt=""/><span><b>{nameOf(p)}</b><small>@{p.username}</small></span><Plus size={17}/></button>)}</div>}
    {invited.length>0&&<div className="gc-invited">{invited.map(p=><button key={p.id} onClick={()=>setInvited(v=>v.filter(x=>x.id!==p.id))}><img src={groupPersonAvatar(p)} alt=""/>{p.username}<X size={13}/></button>)}</div>}

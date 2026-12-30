@@ -22,13 +22,16 @@ function read(): Prefs {
 }
 let current = read()
 
+const device = window.matchMedia('(prefers-color-scheme: light)')
+device.addEventListener('change', () => apply())
+
 function apply() {
   const root = document.documentElement
-  root.dataset.accent = current.accent
+  root.dataset.accent = 'orange'
   root.dataset.text = current.text
   root.dataset.feed = current.feed
   root.dataset.motion = String(current.motion)
-  root.dataset.theme = current.theme
+  root.dataset.theme = current.theme !== 'system' ? current.theme : device.matches ? 'light' : 'dark'
   root.dataset.language = current.language
   root.lang = current.language
 }

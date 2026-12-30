@@ -71,7 +71,7 @@ export function PhotoStudio({ photos: given, edits: saved, onBack, onDone, doneL
   const [selected, select] = useState('')
   const [images, setImages] = useState<Record<string, HTMLImageElement>>({})
   const [compare, setCompare] = useState(false)
-  const [brush, setBrush] = useState<Omit<Stroke, 'points'>>({ tool: 'pen', color: '#ff6b00', width: .015 })
+  const [brush, setBrush] = useState<Omit<Stroke, 'points'>>({ tool: 'pen', color: '#FF8000', width: .015 })
   const [exporting, setExporting] = useState(false)
   const [format, setFormat] = useState('image/jpeg')
   const [quality, setQuality] = useState(92)

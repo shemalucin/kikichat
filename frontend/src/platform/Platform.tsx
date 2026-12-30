@@ -1,7 +1,7 @@
 import { API_URL, fetchWithRetry } from '../config'
 import { usePresence } from './presence'
 import { lazy, Suspense } from 'react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { BarChart3, Bell, ChevronRight, Compass, FileText, Home, MessageCircle, Plus, Search, Settings as Gear, Users, ShieldCheck, Sparkles, User, LifeBuoy } from 'lucide-react'
 import { useToast } from '../components/toast-context'
@@ -20,6 +20,7 @@ import { translate } from './i18n'
 import './platform.css'
 import './refined-ui.css'
 import './platform-completion.css'
+import './black-orange.css'
 
 const LegalPage = lazy(() => import('./LegalPage').then((m) => ({ default: m.LegalPage })))
 const HomeFeed = lazy(() => import('./HomeFeed').then((m) => ({ default: m.HomeFeed })))
@@ -112,7 +113,18 @@ export function Platform({ session }: { session: Session }) {
     })
     return () => { live = false }
   }, [me])
-  useEffect(() => { window.scrollTo(0, 0) }, [base.page, base.arg])
+  // Home stays mounted after the first visit, so its images and videos are not loaded again.
+  const isHome = !['help', 'terms', 'privacy', 'search', 'create', 'chat', 'groups', 'spotlight', 'insights', 'explore', 'drafts', 'notifications', 'profile', 'settings', 'u'].includes(base.page) && !(base.page === 'admin' && adminAccess)
+  const homeSeen = useRef(false)
+  const homeScroll = useRef(0)
+  if (isHome) homeSeen.current = true
+  useLayoutEffect(() => {
+    window.scrollTo(0, isHome ? homeScroll.current : 0)
+    if (!isHome) return
+    const remember = () => { homeScroll.current = window.scrollY }
+    window.addEventListener('scroll', remember, { passive: true })
+    return () => window.removeEventListener('scroll', remember)
+  }, [isHome, base.page, base.arg])
 
   const logout = async () => {
     const { error } = await supabase.auth.signOut({ scope: 'local' })
@@ -177,8 +189,9 @@ export function Platform({ session }: { session: Session }) {
           : base.page === 'profile' ? <ProfilePage key={`me-${base.arg}`} me={me} initialTab={base.arg || 'Posts'} onChanged={loadProfile} />
           : base.page === 'settings' ? <Settings me={me} email={session.user.email ?? ''} profile={profile} onChanged={loadProfile} />
           : base.page === 'u' ? <ProfilePage key={base.arg} me={me} username={base.arg} onChanged={loadProfile} />
-          : <HomeFeed me={me} profile={profile} />}
+          : null}
         </Suspense>
+        {homeSeen.current && <div hidden={!isHome}><Suspense fallback={null}><HomeFeed me={me} profile={profile} /></Suspense></div>}
       </main>
       {route.page === 'p' && <PostModal key={route.arg} id={route.arg.split('~')[0]} focus={route.arg.split('~')[1]} me={me} />}
       {showAdminChoice && <div className="admin-choice-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-choice-title"><section className="admin-choice-card"><span className="admin-choice-mark"><ShieldCheck size={26}/></span><h2 id="admin-choice-title">Welcome, KikiChat Admin</h2><p>Choose where you want to continue.</p><button onClick={() => { sessionStorage.setItem('kikichat.admin-choice.' + me, 'seen'); setShowAdminChoice(false); go('home') }}>Go to Website</button><button className="primary" onClick={() => { sessionStorage.setItem('kikichat.admin-choice.' + me, 'seen'); setShowAdminChoice(false); go('admin') }}>Go to Admin Panel</button></section></div>}

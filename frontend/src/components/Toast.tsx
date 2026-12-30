@@ -11,6 +11,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const dismiss = (id: number) => setItems((current) => current.filter((item) => item.id !== id))
 
   const toast = useCallback((kind: ToastKind, message: string) => {
+    // Internal errors (database, server, network) are never shown to people.
+    if (kind === 'error' && /supabase|backend|server|database|migration|schema|relation|column|row-level|violates|constraint|PGRST|JWT|failed to fetch|NetworkError/i.test(message)) message = 'Something went wrong. Please try again.'
     const id = ++nextId
     setItems((current) => [...current.filter((item) => item.message !== message).slice(-1), { id, kind, message }])
     window.setTimeout(() => dismiss(id), 6000)

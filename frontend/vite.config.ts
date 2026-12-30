@@ -18,4 +18,8 @@ const serviceWorker = (): Plugin => ({
 
 export default defineConfig({
   plugins: [react(), serviceWorker()],
+  server: {
+    // Hostname the v0 preview proxy uses while developing in the workspace.
+    allowedHosts: ['redesign-about-page-02ec6f42e1c3daaf.v0.build'],
+  },
 })

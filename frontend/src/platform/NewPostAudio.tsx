@@ -1,3 +1,4 @@
+import { AiAssist } from './AiAssist'
 import { EmojiField } from '../emoji/EmojiField'
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, Music2, Send, X } from 'lucide-react'
@@ -59,6 +60,7 @@ export function NewPostAudio({ photos, caption, onCaptionChange, onBack, onShare
         <section className="audio-post-controls">
           <div className="audio-caption-card">
             <EmojiField><textarea aria-label="Post caption" maxLength={2200} value={caption} onChange={event => onCaptionChange(event.target.value)} placeholder="Write a caption, add #hashtags or @mention friends..." /></EmojiField>
+<AiAssist value={caption} onChange={onCaptionChange} context="caption" limit={2200} />
             <div className="audio-caption-footer">
               <span>{caption.length} / 2200</span>
             </div>

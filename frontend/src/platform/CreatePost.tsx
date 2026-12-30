@@ -1,3 +1,4 @@
+import { AiAssist } from './AiAssist'
 import { prepareUpload } from '../lib/media'
 import { API_URL } from '../config'
 import { EmojiField } from '../emoji/EmojiField'
@@ -312,6 +313,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
         {(tab !== 'image' || imagesEdited) && <>
           <WallpaperStrip selected={wallpaper} onSelect={setWallpaper as (id: import("./wallpaperLibrary").WallpaperId) => void} />
           <EmojiField><textarea className="field" aria-label="Caption" value={caption} onChange={(event) => setCaption(event.target.value)} placeholder="Add a caption. People can search for these words." maxLength={2000} /></EmojiField>
+<AiAssist value={caption} onChange={setCaption} context="caption" limit={2000} />
           <div className="create-post-actions"><button type="button" className="secondary-button" onClick={() => void saveDraft()} disabled={publishing}>{publishing ? progress || 'Saving…' : 'Save to Drafts'}</button><button className="primary-button" onClick={() => publish()} disabled={publishing}>{publishing ? progress || 'Publishing…' : 'Publish post'}</button></div>
         </>}
       </section>

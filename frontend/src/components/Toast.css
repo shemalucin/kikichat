@@ -1,10 +1,10 @@
 .toasts { position: fixed; z-index: 100; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; width: min(380px, calc(100vw - 36px)); }
-.toast { display: flex; align-items: flex-start; gap: 10px; padding: 13px 14px; border-radius: 12px; border: 1px solid; background: #161f4c; color: #eef0ff; font-size: 13px; line-height: 1.45; box-shadow: 0 18px 40px rgba(2, 5, 25, .5); animation: toast-in .25s ease-out; }
+.toast { display: flex; align-items: flex-start; gap: 10px; padding: 13px 14px; border-radius: 12px; border: 1px solid; background: #000000; color: #eef0ff; font-size: 13px; line-height: 1.45; box-shadow: 0 18px 40px rgba(0, 0, 0, .5); animation: toast-in .25s ease-out; }
 .toast span { flex: 1; }
-.toast.success { border-color: rgba(96, 222, 170, .4); }
-.toast.success > svg { color: #6fe0b0; flex: none; }
-.toast.error { border-color: rgba(255, 118, 140, .45); }
-.toast.error > svg { color: #ff8da0; flex: none; }
-.toast button { border: 0; padding: 0; background: none; color: #9da7c7; }
+.toast.success { border-color: rgba(255, 128, 0, .4); }
+.toast.success > svg { color: #FF8000; flex: none; }
+.toast.error { border-color: rgba(255, 128, 0, .45); }
+.toast.error > svg { color: #FF8000; flex: none; }
+.toast button { border: 0; padding: 0; background: none; color: #A3A3A3; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(10px); } }
 @media (max-width: 600px) { .toasts { top: calc(10px + env(safe-area-inset-top, 0px)); bottom: auto; } }

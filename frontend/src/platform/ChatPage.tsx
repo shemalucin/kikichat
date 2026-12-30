@@ -52,6 +52,8 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   const [activeTab, setActiveTab] = useState<'primary'|'general'|'requests'>('primary')
   const [accountMenu, setAccountMenu] = useState(false)
   const [picking, setPicking] = useState(false)
+  const [newOpen, setNewOpen] = useState(false)
+  const [newQuery, setNewQuery] = useState('')
   const room = useRef<ReturnType<typeof supabase.channel> | null>(null)
   const list = useRef<HTMLDivElement>(null)
   const bottom = useRef(true)
@@ -391,7 +393,6 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   // Define this before filtering: the Unread filter invokes it while rendering.
   const unreadOf = (r: Row) => r.person.id === peer ? 0 : r.unread
   const visible = (rows ?? []).filter((r) => { const tabMatch = activeTab === 'primary' ? Boolean(r.conv && r.last) && r.followed : activeTab === 'general' ? r.followed && (!r.conv || !r.last) : !r.followed; return tabMatch && (!unreadOnly || unreadOf(r) > 0) && `${r.person.full_name} ${r.person.username}`.toLowerCase().includes(q) })
-  const live = (rows ?? []).filter((r) => online.has(r.person.id))
   const totalUnread = (rows ?? []).reduce((n, r) => n + unreadOf(r), 0)
   const lastActive = (p: Person) => Math.max(p.last_seen_at ? Date.parse(p.last_seen_at) : 0, leftAt.get(p.id) ?? 0)
   const face = (p: Person) => <span className="kc-face"><img src={avatarOf(p)} alt="" />{online.has(p.id) && <i title="Online" />}</span>
@@ -399,10 +400,9 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   return (
     <div className={`page chat-page kchat ${peer ? 'open' : ''}`}>
       <aside>
-        <div className="kc-inbox-head"><div className="kc-account-wrap"><button className="kc-account-trigger" onClick={() => setAccountMenu(v => !v)} aria-expanded={accountMenu}><img src={avatarOf(myProfile)} alt=""/><strong>{myProfile?.username ? `@${myProfile.username}` : 'Your account'}</strong><span>⌄</span></button>{accountMenu && <div className="kc-account-menu"><button onClick={() => { setAccountMenu(false); window.location.hash = '#/profile' }}>Your profile</button><button onClick={() => { setAccountMenu(false); window.location.hash = '#/settings' }}>Settings</button></div>}</div><button className="kc-new-message" aria-label="New message" title="New message" onClick={() => { setQuery(''); document.querySelector<HTMLInputElement>('.kc-search input')?.focus() }}><MessageCircle size={20}/><span>+</span></button></div>
+        <div className="kc-inbox-head"><div className="kc-account-wrap"><button className="kc-account-trigger" onClick={() => setAccountMenu(v => !v)} aria-expanded={accountMenu}><img src={avatarOf(myProfile)} alt=""/><strong>{myProfile?.username ? `@${myProfile.username}` : 'Your account'}</strong><span>⌄</span></button>{accountMenu && <div className="kc-account-menu"><button onClick={() => { setAccountMenu(false); window.location.hash = '#/profile' }}>Your profile</button><button onClick={() => { setAccountMenu(false); window.location.hash = '#/settings' }}>Settings</button></div>}</div><button className="kc-new-message" aria-label="New message" title="New message" onClick={() => { setNewQuery(''); setNewOpen(true) }}><MessageCircle size={20}/><span>+</span></button></div>
         <div className="kc-tabs" role="tablist" aria-label="Message folders">{([['primary','Primary'],['general','General'],['requests','Requests']] as const).map(([key,label])=><button key={key} role="tab" aria-selected={activeTab===key} className={activeTab===key?'active':''} onClick={()=>setActiveTab(key)}>{label}{key==='requests' && (rows??[]).filter(r=>!r.followed).length>0 && <i>{(rows??[]).filter(r=>!r.followed).length}</i>}</button>)}</div>
         <label className="kc-search"><Search size={16} /><EmojiField grow><input aria-label="Search chats" placeholder="Search people" value={query} onChange={(e) => setQuery(e.target.value)} /></EmojiField></label>
-        <div className="kc-notes-strip" aria-label="Notes and active stories"><button className="kc-note-own" onClick={() => { setActiveTab('primary'); setQuery('') }}><span className="kc-note-avatar">＋</span><small>Your note</small><i>Share a thought</i></button>{live.slice(0,12).map((r) => <button key={r.person.id} onClick={() => setPeer(r.person.id)}>{face(r.person)}<small>{r.person.username}</small><i>Active now</i></button>)}</div>
         <div className="kc-filters"><button aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>All</button><button aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>Unread{totalUnread > 0 && ` (${totalUnread})`}</button></div>
         <div className="kc-rows">
           {!rows && [0, 1, 2, 3].map((i) => <div className="kc-ghost" key={i} />)}
@@ -420,7 +420,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
       <section onDragOver={(e) => { if (allowed && !edit && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDropping(true) } }}
         onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false) }}
         onDrop={(e) => { e.preventDefault(); setDropping(false); addFiles([...e.dataTransfer.files]) }}>
-        {!person ? <div className="kc-empty"><span className="kc-empty-icon"><MessageCircle size={34}/></span><strong>Your messages</strong><span>Send a private message to a friend or start a conversation with someone in your community.</span><button onClick={() => { setQuery(''); document.querySelector<HTMLInputElement>('.kc-search input')?.focus() }}>Send message</button></div> : <>
+        {!person ? <div className="kc-empty"><span className="kc-empty-icon"><MessageCircle size={34}/></span><strong>Your Messages</strong><span>Send a private message to a friend or start a conversation with someone in your community.</span><button type="button" onClick={() => { setNewQuery(''); setNewOpen(true) }}>Send Message</button></div> : <>
           <header>
             <button className="kc-back" aria-label="Back to chats" onClick={() => setPeer('')}><ArrowLeft size={20} /></button>
             {face(person)}
@@ -490,6 +490,30 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
           {dropping && <div className="kc-drop">Drop to attach</div>}
         </>}
       </section>
+
+      {newOpen && (
+        <div className="kc-picker-shade" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setNewOpen(false) }}>
+          <section className="kc-picker" role="dialog" aria-modal="true" aria-labelledby="kc-picker-title">
+            <header><h2 id="kc-picker-title">New message</h2><button type="button" aria-label="Close" onClick={() => setNewOpen(false)}><X size={20} /></button></header>
+            <label className="kc-picker-search"><Search size={16} aria-hidden="true" /><input autoFocus aria-label="Search people to message" placeholder="Search people" value={newQuery} onChange={(e) => setNewQuery(e.target.value)} /></label>
+            <div className="kc-picker-list">
+              {(() => {
+                const term = newQuery.trim().toLowerCase().replace(/^@/, '')
+                const people = (rows ?? []).filter((r) => r.followed || r.conv).filter((r) => !term || `${r.person.full_name ?? ''} ${r.person.username}`.toLowerCase().includes(term))
+                if (!rows) return <p>Loading people…</p>
+                if (!people.length) return <p>{term ? `No one matches “${newQuery.trim()}”.` : 'Follow people to start a private chat. You can message people you follow.'}</p>
+                return people.map((r) => (
+                  <button type="button" key={r.person.id} onClick={() => { setPeer(r.person.id); setNewOpen(false); setNewQuery('') }}>
+                    {face(r.person)}
+                    <span className="kc-who"><strong>{nameOf(r.person)} <PremiumBadge userId={r.person.id} /></strong><small>@{r.person.username}</small></span>
+                    <span className="kc-picker-go">Message</span>
+                  </button>
+                ))
+              })()}
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   )
 }

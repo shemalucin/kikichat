@@ -12,18 +12,18 @@
 .wp-lemon{background:linear-gradient(135deg,#e4d800,#fff19a,#8eaa37)}
 .wp-sky{background:linear-gradient(135deg,#123c75,#4e9ed8,#d7f2ff)}
 .wp-rose{background:radial-gradient(circle at 20% 80%,#fff8,transparent 35%),linear-gradient(135deg,#6b3450,#d98eaa,#f7d8d9)}
-.wp-neon{background:repeating-linear-gradient(90deg,#18ffb0 0 1px,transparent 1px 18px),repeating-linear-gradient(0deg,#8a4dff 0 1px,transparent 1px 18px),#080d20}
+.wp-neon{background:repeating-linear-gradient(90deg,#18ffb0 0 1px,transparent 1px 18px),repeating-linear-gradient(0deg,#8a4dff 0 1px,transparent 1px 18px),#000}
 .wp-hologram{background:linear-gradient(120deg,#72e5df,#d3a5ff 35%,#ffb7d8 65%,#fff1a8)}
 .wp-confetti{background:radial-gradient(circle at 15% 20%,#ff5c8a 0 4px,transparent 5px),radial-gradient(circle at 75% 35%,#ffd84d 0 5px,transparent 6px),radial-gradient(circle at 45% 80%,#5ce1c0 0 5px,transparent 6px),#252044}
 .wp-clouds{background:radial-gradient(ellipse at 25% 25%,#fff 0 14%,transparent 15%),radial-gradient(ellipse at 70% 40%,#fff 0 18%,transparent 19%),linear-gradient(135deg,#6aa8e8,#d4e8ff)}
 .wp-comic{background:radial-gradient(#fff8 1px,transparent 2px) 0 0/8px 8px,linear-gradient(135deg,#ffce38,#ff5a65)}
-.wp-space{background:radial-gradient(1px 1px at 20% 25%,white,transparent 2px),radial-gradient(2px 2px at 80% 60%,#fff,transparent 3px),linear-gradient(145deg,#030716,#28235c)}
+.wp-space{background:radial-gradient(1px 1px at 20% 25%,white,transparent 2px),radial-gradient(2px 2px at 80% 60%,#fff,transparent 3px),linear-gradient(145deg,#000,#28235c)}
 .wp-floral{background:radial-gradient(circle at 25% 35%,#ff9ab5 0 9px,transparent 10px),radial-gradient(circle at 70% 60%,#ffd66b 0 10px,transparent 11px),linear-gradient(135deg,#244d3d,#71966b)}
 .wp-marble{background:conic-gradient(from 40deg at 50% 50%,#f1d4d8,#9a9dd4,#4b8d9b,#f4c5a8,#f1d4d8)}
 .wp-rainbow{background:linear-gradient(120deg,#ff5c5c,#ffbd4a,#f5f36b,#53d79c,#4eabff,#a76bff)}
 .wp-sunset,.wp-ocean,.wp-candy,.wp-lavender,.wp-mint,.wp-coral,.wp-lemon,.wp-sky,.wp-rose,.wp-neon,.wp-hologram,.wp-confetti,.wp-clouds,.wp-comic,.wp-space,.wp-floral,.wp-marble,.wp-rainbow{background-size:cover}
-.wallpaper-surface{background-color:#101014;background-repeat:no-repeat;background-size:cover;background-position:center}
-.post-card.wallpaper-surface{background-color:#101014}
+.wallpaper-surface{background-color:#000;background-repeat:no-repeat;background-size:cover;background-position:center}
+.post-card.wallpaper-surface{background-color:#000}
 .post-card.wallpaper-surface .post-caption,.post-card.wallpaper-surface .post-header{ text-shadow:0 1px 3px #000,0 0 8px #0008 }
 @media(prefers-reduced-motion:no-preference){.wp-sunset,.wp-ocean,.wp-rainbow,.wp-aurora{background-size:180% 180%;animation:wallpaper-flow 14s ease-in-out infinite alternate}}
 @keyframes wallpaper-flow{to{background-position:100% 100%}}

@@ -30,7 +30,7 @@ export function AutoplayVideo({ src, className, controls = true, preload = 'none
   }, [src])
 
   if (error) {
-    return <div className="video-error" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#ff6b6b', fontSize: '14px', textAlign: 'center', padding: '20px' }}>Video unavailable</div>
+    return <div className="video-error" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#FF8000', fontSize: '14px', textAlign: 'center', padding: '20px' }}>Video unavailable</div>
   }
 
   return (

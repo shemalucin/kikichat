@@ -1,3 +1,4 @@
+import { AiAssist } from './AiAssist'
 import { createPortal } from 'react-dom'
 import { EmojiField } from '../emoji/EmojiField'
 import { useEffect, useRef, useState } from 'react'
@@ -6,8 +7,11 @@ import { useToast } from '../components/toast-context'
 import { PremiumBadge } from './PremiumBadge'
 import { supabase } from '../lib/supabase'
 import { AutoplayVideo } from './AutoplayVideo'
-import { Carousel } from './Carousel'
+import { Carousel, type GalleryItem } from './Carousel'
+import { FeedVideo } from './FeedVideo'
 import { PostAudioBadge } from './PostAudioBadge'
+import './video-feed.css'
+import './image-feed.css'
 import { avatarOf, imagesOf, mediaOf, nameOf, notifyChange, recordView, timeAgo, type Post } from './data'
 import { href, openPost } from './route'
 import { FollowButton } from './ui'
@@ -18,6 +22,16 @@ import { submitContentReport } from '../lib/api'
 
 /** Like Instagram: the frame follows the media's shape, between 4:5 portrait and 1.91:1 landscape. */
 const frameRatio = (width: number, height: number) => width > 0 && height > 0 ? width / height : 1
+
+/** Photos and videos a post can show in its gallery. Video posts keep one clip unless media_urls lists more. */
+function galleryOf(post: Post): GalleryItem[] {
+  if (post.media_type === 'image') return imagesOf(post).map((src) => ({ type: 'image', src }))
+  if (post.media_type !== 'video') return []
+  const urls = post.media_urls?.length ? post.media_urls : post.media_url ? [post.media_url] : []
+  return urls.map((src, index) => /\.(mp4|webm)(\?|#|$)/i.test(src)
+    ? { type: 'video', src, poster: index === 0 ? post.thumbnail_url : null }
+    : { type: 'image', src })
+}
 
 async function likeFromMedia(post: Post, me?: string) {
   if (!me || post.likes?.some((row) => row.user_id === me)) return
@@ -55,11 +69,13 @@ export function PostMedia({ post, inModal, me }: { post: Post; inModal?: boolean
   const media = mediaOf(post)
   const [ratio, setRatio] = useState(media.kind === 'embed' ? 16 / 9 : media.kind === 'video' ? 4 / 5 : 1)
   const [playing, setPlaying] = useState(false)
+  // Feed cards stay between 4:5 and 1.91:1; the post viewer keeps the original shape.
+  const feedRatio = (width: number, height: number) => inModal ? frameRatio(width, height) : Math.min(1.91, Math.max(0.8, frameRatio(width, height)))
   if (media.kind === 'none') return null
-  const images = imagesOf(post)
-  if (images.length > 1) {
+  const gallery = galleryOf(post)
+  if (gallery.length > 1) {
     return <div className="post-media-gesture" onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); like() }} onTouchEnd={mediaTouchEnd}>
-      <Carousel key={post.id} id={post.id} images={images} alt={post.caption} keyboard={inModal}
+      <Carousel key={post.id} id={post.id} items={gallery} alt={post.caption} keyboard={inModal}
         onOpen={inModal ? undefined : () => openPost(post.id)} />
     </div>
   }
@@ -76,7 +92,7 @@ export function PostMedia({ post, inModal, me }: { post: Post; inModal?: boolean
     poster: media.kind === 'video' ? media.poster ?? undefined : undefined,
     preload: media.kind === 'video' && media.poster ? 'none' : 'metadata',
     onLoadedMetadata: (event: React.SyntheticEvent<HTMLVideoElement>) =>
-      setRatio(frameRatio(event.currentTarget.videoWidth, event.currentTarget.videoHeight)),
+      setRatio(feedRatio(event.currentTarget.videoWidth, event.currentTarget.videoHeight)),
     // Counted after three seconds, or at the end of a shorter clip.
     onTimeUpdate: (event: React.SyntheticEvent<HTMLVideoElement>) => {
       const { currentTime, duration } = event.currentTarget
@@ -87,7 +103,7 @@ export function PostMedia({ post, inModal, me }: { post: Post; inModal?: boolean
     <div className="media-frame" style={{ aspectRatio: ratio }} onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); like() }} onTouchEnd={mediaTouchEnd}>
       {media.kind === 'image' ? (
         <img src={media.src} alt={post.caption} loading="lazy" onClick={inModal ? undefined : mediaClick}
-          onLoad={(event) => setRatio(frameRatio(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight))} />
+          onLoad={(event) => setRatio(feedRatio(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight))} />
       ) : media.kind === 'video' ? (
         inModal
           ? <video src={media.src} controls autoPlay playsInline onError={(e) => console.error('Video error:', media.src, e)} {...videoProps} />
@@ -209,6 +225,7 @@ export function PostHeader({ post, me, onDeleted }: { post: Post; me: string; on
           <form className="cap" role="dialog" aria-modal="true" aria-label="Edit caption" onSubmit={(e) => { e.preventDefault(); void edit(draft) }}>
             <h2>Edit caption</h2>
             <EmojiField><textarea autoFocus rows={4} maxLength={2000} aria-label="Caption" value={draft} onChange={(e) => setDraft(e.target.value)} /></EmojiField>
+<AiAssist value={draft} onChange={setDraft} context="caption" limit={2000} />
             <footer>
               <button type="button" onClick={() => setDraft(null)}>Cancel</button>
               <button type="submit">Save caption</button>
@@ -292,7 +309,73 @@ export function PostActions({ post, me, onComment }: { post: Post; me: string; o
   )
 }
 
+/**
+ * Instagram-style video post: creator row, immersive rounded video on the black canvas,
+ * count row, liked-by line, caption and comments link. Nothing is static — every count
+ * and control reads from and writes to the database.
+ */
+function VideoPostCard({ post, me }: { post: Post; me: string }) {
+  const toast = useToast()
+  const cardRef = useRef<HTMLElement | null>(null)
+  const mine = (rows?: { user_id: string }[]) => Boolean(rows?.some((row) => row.user_id === me))
+  const wasLiked = mine(post.likes)
+  const [liked, setLiked] = useState(wasLiked)
+  const [ratio, setRatio] = useState(4 / 5)
+  useEffect(() => { setLiked(wasLiked) }, [wasLiked])
+
+
+  const comments = (post.comments?.length || 0) + (post.replies?.length || 0)
+  const media = mediaOf(post)
+  const gallery = galleryOf(post)
+
+  /** Double-tap / double-click only ever adds a like. */
+  const like = async () => {
+    if (liked) return
+    setLiked(true)
+    const { error } = await supabase.from('likes').insert({ post_id: post.id, user_id: me })
+    if (error && error.code !== '23505') { setLiked(false); toast('error', 'Could not update your like.') } else notifyChange()
+  }
+  return (
+    <article ref={cardRef} data-post-id={post.id} className="post-card post-card--image post-card--video">
+      <PostHeader post={post} me={me} />
+
+      {gallery.length > 1 ? (
+        <div className="vp-media vp-media--gallery">
+          <Carousel key={post.id} id={post.id} items={gallery} alt={post.caption} onOpen={() => openPost(post.id)} />
+          <PostAudioBadge post={post} />
+        </div>
+      ) : (
+        <div className="vp-media" style={{ aspectRatio: ratio }}>
+          {media.kind === 'video' && (
+            <FeedVideo
+              src={media.src}
+              poster={media.poster}
+              alt={post.caption || `Video by ${nameOf(post.profiles)}`}
+              onLike={() => void like()}
+              onRatio={(value) => setRatio(Math.min(1.91, Math.max(0.8, value)))}
+              onWatched={() => recordView(post.id)}
+            />
+          )}
+          <PostAudioBadge post={post} />
+        </div>
+      )}
+
+      <PostActions post={post} me={me} onComment={() => openPost(post.id)} />
+      {post.caption && <p className="post-caption"><ProfileHoverCard me={me} profile={post.profiles}><a href={href('u', post.profiles?.username)}>{post.profiles?.username}</a></ProfileHoverCard> {post.caption}</p>}
+      <footer className="post-foot">
+        <button type="button" onClick={() => openPost(post.id)}>{comments ? `View all ${comments} comment${comments === 1 ? '' : 's'}` : 'Add a comment'}</button>
+        <time dateTime={post.created_at}>{timeAgo(post.created_at)}</time>
+      </footer>
+    </article>
+  )
+}
+
 export function PostCard({ post, me }: { post: Post; me: string }) {
+  if (post.media_type === 'video' && mediaOf(post).kind === 'video') return <VideoPostCard post={post} me={me} />
+  return <StandardPostCard post={post} me={me} />
+}
+
+function StandardPostCard({ post, me }: { post: Post; me: string }) {
   const cardRef = useRef<HTMLElement | null>(null)
   useEffect(() => {
     const node = cardRef.current
@@ -311,7 +394,7 @@ export function PostCard({ post, me }: { post: Post; me: string }) {
   }, [post.id])
   const comments = (post.comments?.length || 0) + (post.replies?.length || 0)
   return (
-    <article ref={cardRef} data-post-id={post.id} className={"post-card wallpaper-surface wp-" + (post.wallpaper_id || "black")}>
+    <article ref={cardRef} data-post-id={post.id} className={post.media_type === 'image' ? "post-card post-card--image" : "post-card wallpaper-surface wp-" + (post.wallpaper_id || "black")}>
       <PostHeader post={post} me={me} />
       <div className="post-media-audio-stage">
         <PostMedia post={post} me={me} />

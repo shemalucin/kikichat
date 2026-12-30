@@ -264,7 +264,7 @@ export function AuthScreen() {
         <Collapse open={mode === 'signin'}>
           <div className="au-options">
             <label><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />Remember me</label>
-            <button type="button" className="au-link" onClick={() => switchMode('forgot')}>Forgot password?</button>
+            <button type="button" className="au-link" onClick={() => switchMode('forgot')}>Forgot password?</button> <a className="au-link" href="/recover">Lost access to your email?</a>
           </div>
         </Collapse>
 

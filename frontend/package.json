@@ -4,7 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "build": "tsc -b && vite build"
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "htdocs": "npm run build && node scripts/prepare-htdocs.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

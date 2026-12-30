@@ -1,3 +1,4 @@
+import { AiAssist } from './AiAssist'
 import { useCallback,useEffect,useRef,useState,type ChangeEvent,type FormEvent } from 'react'
 import { FileText,Trash2,RefreshCw,CalendarClock,Edit2,Save,X,ExternalLink,ImagePlus,Video,Film,Clock3,Send,Images,Layers3,LoaderCircle } from 'lucide-react'
 import { API_URL, fetchWithRetry } from '../config'
@@ -78,6 +79,7 @@ export function DraftsPage(){
     <div className="draft-target-tabs"><button type="button" className={form.targetType==='post'?'active':''} onClick={()=>patch({targetType:'post',mediaType:form.mediaType==='voice'?'text':form.mediaType})}><Images size={16}/> Post</button><button type="button" className={form.targetType==='story'?'active':''} onClick={()=>patch({targetType:'story',mediaType:form.mediaType==='link'?'text':form.mediaType,mediaUrls:form.mediaUrls.slice(0,1)})}><Film size={16}/> Story</button></div>
     <label className="draft-caption-label" htmlFor="draft-caption">Caption or story text</label>
     <textarea id="draft-caption" value={form.caption} maxLength={5000} onChange={e=>patch({caption:e.target.value})} placeholder={form.targetType==='story'?'Add a story caption or a short message…':'What would you like to share with your community?'} />
+<AiAssist value={form.caption} onChange={v=>patch({caption:v})} context="caption" limit={5000} />
     <div className="draft-upload-zone" onClick={()=>fileRef.current?.click()} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const dt=e.dataTransfer;if(dt.files.length)void uploadFiles(dt.files)}} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')fileRef.current?.click()}}>
      {uploading?<LoaderCircle className="draft-spin" size={25}/>:<div className="draft-upload-icon"><ImagePlus size={22}/><Video size={20}/></div>}
      <strong>{uploading?'Uploading your media…':'Add photos or video'}</strong><span>Drop files here or browse · JPG, PNG, WEBP, MP4, WEBM</span><small>{form.targetType==='story'?'Story media up to 25 MB':'Post media up to 100 MB · Up to 10 photos'}</small>
