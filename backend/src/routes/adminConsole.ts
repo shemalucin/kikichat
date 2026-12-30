@@ -136,7 +136,7 @@ adminConsoleRouter.get('/users', permit('super_admin', 'moderator', 'support_age
 })
 
 adminConsoleRouter.patch('/users/:id', permit('super_admin'), async (req, res) => {
-  const userId = recordId(req.params.id)
+  const userId = recordId(String(req.params.id))
   const parsed = z.object({
     action: z.enum(['verify', 'unverify', 'shadowban', 'unshadowban', 'suspend', 'ban', 'restore', 'warn']),
     days: z.number().int().min(1).max(365).optional(),
@@ -181,7 +181,7 @@ adminConsoleRouter.patch('/users/:id', permit('super_admin'), async (req, res) =
     case 'warn': {
       const profile = result(await admin.from('profiles').select('warning_count').eq('id', userId).single()).data
       result(await admin.from('profiles').update({
-        warning_count: Number(profile.warning_count ?? 0) + 1, moderation_note: note || 'Administrator warning',
+        warning_count: Number(profile?.warning_count ?? 0) + 1, moderation_note: note || 'Administrator warning',
       }).eq('id', userId))
       break
     }
@@ -197,7 +197,7 @@ adminConsoleRouter.get('/verification', permit('super_admin', 'moderator'), asyn
   res.json(rows.map(row => ({ ...row, profile: profiles.find(profile => profile.id === row.user_id) ?? null })))
 })
 adminConsoleRouter.patch('/verification/:id', permit('super_admin', 'moderator'), async (req, res) => {
-  const requestId = recordId(req.params.id)
+  const requestId = recordId(String(req.params.id))
   const parsed = z.object({ status: z.enum(['approved', 'rejected']), note: z.string().trim().max(2000).optional() }).safeParse(req.body)
   if (!parsed.success) throw new ApiError(400, 'bad_request', 'Invalid verification decision.')
   const request = result(await admin.from('admin_verification_requests').select('*').eq('id', requestId).eq('status', 'pending').maybeSingle()).data
@@ -222,7 +222,7 @@ adminConsoleRouter.get('/staff', permit('super_admin'), async (_req, res) => {
   ])
   const profileRows = result(profiles as any).data ?? []
   res.json(staff.map(item => {
-    const user = users.find(candidate => candidate.id === item.user_id)
+    const user = users.find((candidate: any) => candidate.id === item.user_id)
     const profile = profileRows.find(candidate => candidate.id === item.user_id)
     return { ...item, email: user?.email ?? '', username: profile?.username ?? '', full_name: profile?.full_name ?? '' }
   }))
@@ -237,7 +237,7 @@ adminConsoleRouter.post('/staff', permit('super_admin'), async (req, res) => {
   res.status(201).json({ ok: true })
 })
 adminConsoleRouter.delete('/staff/:id', permit('super_admin'), async (req, res) => {
-  const userId = recordId(req.params.id)
+  const userId = recordId(String(req.params.id))
   if (userId === (req as AdminRequest).user.id) throw new ApiError(400, 'self_remove', 'You cannot remove your own administrator access.')
   const role = await getRole(userId)
   if (!role) throw new ApiError(404, 'not_found', 'Administrator not found.')
@@ -254,7 +254,7 @@ adminConsoleRouter.get('/reports', permit('super_admin', 'moderator'), async (_r
   res.json(result(await admin.from('content_reports').select('*').order('created_at', { ascending: false }).limit(300)).data ?? [])
 })
 adminConsoleRouter.patch('/reports/:id', permit('super_admin', 'moderator'), async (req, res) => {
-  const reportId = recordId(req.params.id)
+  const reportId = recordId(String(req.params.id))
   const parsed = z.object({ status: z.enum(['reviewed', 'actioned', 'dismissed']) }).safeParse(req.body)
   if (!parsed.success) throw new ApiError(400, 'bad_request', 'Invalid report decision.')
   const report = result(await admin.from('content_reports').select('*').eq('id', reportId).eq('status', 'pending').maybeSingle()).data
@@ -289,12 +289,13 @@ adminConsoleRouter.get('/content', permit('super_admin', 'moderator'), async (_r
   res.json({ posts: enrich(postRows), stories: enrich(storyRows) })
 })
 adminConsoleRouter.patch('/content/:type/:id', permit('super_admin', 'moderator'), async (req, res) => {
-  const targetId = recordId(req.params.id)
+  const targetId = recordId(String(req.params.id))
   const parsed = z.object({ status: z.enum(['approved', 'review', 'removed']) }).safeParse(req.body)
-  if (!parsed.success || !['post', 'story'].includes(req.params.type)) throw new ApiError(400, 'bad_request', 'Invalid moderation action.')
-  const table = req.params.type === 'post' ? 'posts' : 'stories'
+  if (!parsed.success || !(typeof req.params.type === 'string' && ['post', 'story'].includes(req.params.type))) throw new ApiError(400, 'bad_request', 'Invalid moderation action.')
+  const targetType = String(req.params.type)
+  const table = targetType === 'post' ? 'posts' : 'stories'
   result(await admin.from(table).update({ moderation_status: parsed.data.status }).eq('id', targetId))
-  await audit(req as AdminRequest, 'moderate_' + req.params.type + '_' + parsed.data.status, targetId)
+  await audit(req as AdminRequest, 'moderate_' + targetType + '_' + parsed.data.status, targetId)
   res.json({ ok: true })
 })
 
@@ -311,7 +312,7 @@ adminConsoleRouter.post('/security/ip-rules', permit('super_admin'), async (req,
   res.status(201).json(row)
 })
 adminConsoleRouter.delete('/security/ip-rules/:id', permit('super_admin'), async (req, res) => {
-  const id = recordId(req.params.id)
+  const id = recordId(String(req.params.id))
   result(await admin.from('admin_ip_rules').delete().eq('id', id))
   await audit(req as AdminRequest, 'unblock_ip', id)
   res.json({ ok: true })
@@ -333,7 +334,7 @@ adminConsoleRouter.post('/security/keywords', permit('super_admin'), async (req,
   res.status(201).json(row)
 })
 adminConsoleRouter.delete('/security/keywords/:id', permit('super_admin'), async (req, res) => {
-  const id = recordId(req.params.id)
+  const id = recordId(String(req.params.id))
   result(await admin.from('admin_keyword_rules').delete().eq('id', id))
   await audit(req as AdminRequest, 'delete_keyword_rule', id)
   res.json({ ok: true })
@@ -354,7 +355,7 @@ adminConsoleRouter.post('/featured', permit('super_admin', 'moderator'), async (
   res.status(201).json(row)
 })
 adminConsoleRouter.delete('/featured/:id', permit('super_admin', 'moderator'), async (req, res) => {
-  const id = recordId(req.params.id)
+  const id = recordId(String(req.params.id))
   result(await admin.from('admin_featured_content').delete().eq('id', id))
   await audit(req as AdminRequest, 'unfeature_content', id)
   res.json({ ok: true })
