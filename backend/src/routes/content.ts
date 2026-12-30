@@ -4,6 +4,7 @@ import { admin } from '../lib/supabase.js'
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js'
 import { ApiError } from '../lib/errors.js'
 import { validateDraft, validateSchedule } from '../lib/content-drafts.js'
+import { removeMediaReferences } from '../lib/media-storage.js'
 
 export const contentRouter = Router()
 contentRouter.use(requireAuth)
@@ -103,8 +104,13 @@ contentRouter.post('/drafts/:id/publish',async(req,res)=>{
 contentRouter.delete('/drafts/:id', async (req,res) => {
   const id=idSchema.safeParse(req.params.id)
   if(!id.success) throw new ApiError(400,'bad_request','Invalid draft id.')
-  const {data,error}=await admin.from('content_drafts').delete().eq('id',id.data).eq('user_id',owner(req)).in('status',['draft','scheduled','failed']).select('id').maybeSingle()
-  if(error) throw new ApiError(500,'database_error','Could not delete this draft.')
+  const userId=owner(req)
+  const current=await admin.from('content_drafts').select('id,media_url,media_urls').eq('id',id.data).eq('user_id',userId).in('status',['draft','scheduled','failed']).maybeSingle()
+  if(current.error) throw new ApiError(500,'database_error','Could not load this draft.')
+  if(!current.data) throw new ApiError(404,'not_found','Draft not found or already published.')
+  await removeMediaReferences(userId,[current.data.media_url,...(Array.isArray(current.data.media_urls)?current.data.media_urls:[])])
+  const {data,error}=await admin.from('content_drafts').delete().eq('id',id.data).eq('user_id',userId).in('status',['draft','scheduled','failed']).select('id').maybeSingle()
+  if(error) throw new ApiError(500,'database_error','The media was removed, but the draft could not be deleted.')
   if(!data) throw new ApiError(404,'not_found','Draft not found or already published.')
   res.json({ok:true})
 })
