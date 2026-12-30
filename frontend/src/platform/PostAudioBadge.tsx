@@ -51,7 +51,7 @@ function PostAudioBadgePlayer({ post }: { post: Post }) {
   return (
     <div className="post-audio-badge-layer" ref={targetRef}>
       <div className="post-audio-badge" title={error ? 'Audio unavailable' : `${post.audio_title} · ${post.audio_artist}`}>
-        {post.audio_artwork_url
+        {post.audio_artwork_url === '' ? null : post.audio_artwork_url
           ? <img className="post-audio-badge-artwork" src={post.audio_artwork_url} alt="" />
           : <span className="post-audio-badge-artwork post-audio-placeholder"><Music2 size={14} /></span>}
         <span className="post-audio-badge-copy">
