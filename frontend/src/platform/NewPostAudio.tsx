@@ -1,6 +1,6 @@
 import { EmojiField } from '../emoji/EmojiField'
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Music2, Send } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Music2, Send, X } from 'lucide-react'
 import { MusicPicker, type MusicPick } from '../music/MusicPicker'
 import type { EditorPhoto } from '../editor/PhotoStudio'
 import './new-post-audio.css'
@@ -49,9 +49,10 @@ export function NewPostAudio({ photos = [], videoSrc, caption, onCaptionChange, 
             {selected && showArtwork && <div className="audio-photo-track-pill">
               {selected.track.artworkUrl ? <img className="audio-pill-artwork" src={selected.track.artworkUrl} alt="" /> : <span className="audio-pill-placeholder"><Music2 size={18} /></span>}
               <span className="audio-pill-copy">
-                <strong>{selected?.track.title ?? 'No song yet'}</strong>
-                <small>{selected ? `${selected.track.artist}, ${formatTime(selected.duration)}` : 'Choose one and cut the part you want'}</small>
+                <strong>{selected.track.title}</strong>
+                <small>{selected.track.artist}, {formatTime(selected.duration)}</small>
               </span>
+              <button type="button" className="audio-pill-remove" aria-label="Remove selected song" disabled={sharing} onClick={() => setSelected(null)}><X size={15} /></button>
             </div>}
           </div>
           {!videoSrc && photos.length > 1 && <div className="audio-photo-dots">{photos.map((item, index) => <button type="button" key={item.id} className={photoIndex === index ? 'active' : ''} aria-label={`Preview photo ${index + 1}`} onClick={() => setPhotoIndex(index)} />)}</div>}
