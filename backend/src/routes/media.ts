@@ -16,7 +16,7 @@ import { admin } from '../lib/supabase.js'
 import { ApiError } from '../lib/errors.js'
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js'
 import { deleteR2Object, getR2Client, isR2Configured, r2Bucket, r2KeyFromPublicUrl, r2PublicUrl, R2_PART_SIZE } from '../lib/r2.js'
-import { removeMediaReferences } from '../lib/media-storage.js'
+import { removeMediaReferences, removeStoryMediaReference } from '../lib/media-storage.js'
 
 export const mediaRouter = Router()
 mediaRouter.use(requireAuth)
@@ -191,5 +191,21 @@ mediaRouter.delete('/posts/:id', async (req, res) => {
   const deleted = await admin.from('posts').delete().eq('id', id.data).eq('user_id', userId).select('id').maybeSingle()
   if (deleted.error) throw new ApiError(500, 'database_error', 'The media was removed, but the post record could not be deleted.')
   if (!deleted.data) throw new ApiError(404, 'not_found', 'Post not found.')
+  res.json({ ok: true })
+})
+
+mediaRouter.delete('/stories/:id', async (req, res) => {
+  const id = z.string().uuid().safeParse(req.params.id)
+  if (!id.success) throw new ApiError(400, 'invalid_story', 'Invalid story id.')
+  const userId = owner(req)
+  const found = await admin.from('stories')
+    .select('id,user_id,media_url')
+    .eq('id', id.data).eq('user_id', userId).maybeSingle()
+  if (found.error) throw new ApiError(500, 'database_error', 'Could not load this story.')
+  if (!found.data) throw new ApiError(404, 'not_found', 'Story not found.')
+  await removeStoryMediaReference(userId, found.data.media_url)
+  const deleted = await admin.from('stories').delete().eq('id', id.data).eq('user_id', userId).select('id').maybeSingle()
+  if (deleted.error) throw new ApiError(500, 'database_error', 'The media was removed, but the story could not be deleted.')
+  if (!deleted.data) throw new ApiError(404, 'not_found', 'Story not found.')
   res.json({ ok: true })
 })
