@@ -1,13 +1,4 @@
-import {
-  AbortMultipartUploadCommand,
-  CreateMultipartUploadCommand,
-  DeleteObjectCommand,
-  ListPartsCommand,
-  CompleteMultipartUploadCommand,
-  HeadObjectCommand,
-  S3Client,
-} from '@aws-sdk/client-s3'
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
+import { DeleteObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { env } from '../config/env.js'
 
 let cachedClient: S3Client | null = null
@@ -61,7 +52,7 @@ export function r2KeyFromPublicUrl(value: string, userId: string): string | null
     if (!candidate.pathname.startsWith(`${prefix}/`)) return null
     const encodedKey = candidate.pathname.slice(prefix.length + 1)
     const key = decodeURIComponent(encodedKey)
-    return key.startsWith(`${userId}/videos/`) ? key : null
+    return key.startsWith(`${userId}/videos/`) && !key.includes('..') ? key : null
   } catch {
     return null
   }
@@ -69,15 +60,4 @@ export function r2KeyFromPublicUrl(value: string, userId: string): string | null
 
 export async function deleteR2Object(key: string) {
   await getR2Client().send(new DeleteObjectCommand({ Bucket: r2Bucket(), Key: key }))
-}
-
-export const r2Commands = {
-  CreateMultipartUploadCommand,
-  UploadPartCommand: undefined,
-  ListPartsCommand,
-  CompleteMultipartUploadCommand,
-  AbortMultipartUploadCommand,
-  HeadObjectCommand,
-  DeleteObjectCommand,
-  getSignedUrl,
 }
