@@ -30,6 +30,106 @@ function googleReady() {
   if (!configured()) throw new ApiError(503, 'drive_not_configured', 'Google Drive connection is not configured on the server yet.')
 }
 
+const BACKUP_BUCKETS = new Set(['post-media', 'stories-media', 'chat-attachments', 'group-chat-media', 'avatars', 'generated-images'])
+
+function validOwnedPath(userId: string, bucket: string, path: string) {
+  if (!BACKUP_BUCKETS.has(bucket) || !path || path.length > 1024 || path.startsWith('/') || path.includes('..')) return false
+  const parts = path.split('/')
+  if (parts.some((part) => !part || part === '.' || part === '..')) return false
+  // Chat keys are conversation-or-group / sender / file; the other buckets are user / file.
+  const ownerPart = bucket === 'chat-attachments' || bucket === 'group-chat-media' ? parts[1] : parts[0]
+  return ownerPart === userId
+}
+
+async function accessTokenFor(userId: string) {
+  const { data, error } = await admin.from('google_drive_connections')
+    .select('refresh_token_encrypted,access_token_encrypted,access_token_expires_at')
+    .eq('user_id', userId).maybeSingle()
+  if (error) throw new ApiError(500, 'database_error', 'Could not read the Google Drive connection.')
+  if (!data) return null
+  if (data.access_token_encrypted && data.access_token_expires_at &&
+      new Date(data.access_token_expires_at).getTime() > Date.now() + 60_000) {
+    return decrypt(data.access_token_encrypted)
+  }
+
+  const refreshToken = decrypt(data.refresh_token_encrypted)
+  const response = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: env.GOOGLE_CLIENT_ID!, client_secret: env.GOOGLE_CLIENT_SECRET!,
+      refresh_token: refreshToken, grant_type: 'refresh_token',
+    }),
+  })
+  const next = await response.json() as { access_token?: string; expires_in?: number; refresh_token?: string; error?: string }
+  if (!response.ok || !next.access_token) {
+    throw new ApiError(502, 'drive_refresh_failed', 'Google Drive authorization expired. Reconnect Google Drive in Settings.')
+  }
+  const update: Record<string, string> = {
+    access_token_encrypted: encrypt(next.access_token),
+    access_token_expires_at: new Date(Date.now() + Math.max(60, next.expires_in ?? 3600) * 1000).toISOString(),
+    updated_at: new Date().toISOString(),
+  }
+  if (next.refresh_token) update.refresh_token_encrypted = encrypt(next.refresh_token)
+  const saved = await admin.from('google_drive_connections').update(update).eq('user_id', userId)
+  if (saved.error) throw new ApiError(500, 'database_error', 'Could not save refreshed Google Drive credentials.')
+  return next.access_token
+}
+
+async function ensureDriveFolder(userId: string, token: string) {
+  const { data, error } = await admin.from('google_drive_connections')
+    .select('drive_folder_id').eq('user_id', userId).maybeSingle()
+  if (error) throw new ApiError(500, 'database_error', 'Could not read the Google Drive backup folder.')
+  if (data?.drive_folder_id) return data.drive_folder_id as string
+
+  const response = await fetch('https://www.googleapis.com/drive/v3/files?fields=id,name', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'KikiChat Backup', mimeType: 'application/vnd.google-apps.folder' }),
+  })
+  const folder = await response.json() as { id?: string; error?: { message?: string } }
+  if (!response.ok || !folder.id) {
+    throw new ApiError(502, 'drive_folder_failed', 'Could not create the KikiChat Backup folder in Google Drive.')
+  }
+  const saved = await admin.from('google_drive_connections')
+    .update({ drive_folder_id: folder.id, updated_at: new Date().toISOString() }).eq('user_id', userId)
+  if (saved.error) throw new ApiError(500, 'database_error', 'Could not save the Google Drive backup folder.')
+  return folder.id
+}
+
+async function uploadDriveObject(token: string, folderId: string, name: string, mimeType: string, bytes: Uint8Array, existingId?: string | null) {
+  const base = existingId
+    ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existingId)}?uploadType=resumable&fields=id,name,mimeType,size`
+    : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size'
+  const metadata = existingId ? { name } : { name, mimeType, parents: [folderId] }
+  const start = await fetch(base, {
+    method: existingId ? 'PATCH' : 'POST',
+    headers: {
+      Authorization: 'Bearer ' + token,
+      'Content-Type': 'application/json; charset=UTF-8',
+      'X-Upload-Content-Type': mimeType,
+      'X-Upload-Content-Length': String(bytes.byteLength),
+    },
+    body: JSON.stringify(metadata),
+  })
+  if (!start.ok) throw new ApiError(502, 'drive_upload_start_failed', 'Google Drive could not start the backup upload.')
+  const sessionUrl = start.headers.get('location')
+  if (!sessionUrl) throw new ApiError(502, 'drive_upload_start_failed', 'Google Drive did not return an upload session.')
+  const response = await fetch(sessionUrl, {
+    method: 'PUT',
+    headers: {
+      Authorization: 'Bearer ' + token,
+      'Content-Type': mimeType,
+      'Content-Length': String(bytes.byteLength),
+      'Content-Range': `bytes 0-${Math.max(0, bytes.byteLength - 1)}/${bytes.byteLength}`,
+    },
+    body: bytes,
+  })
+  const result = await response.json().catch(() => ({})) as { id?: string; name?: string; size?: string; error?: { message?: string } }
+  if (!response.ok || !result.id) throw new ApiError(502, 'drive_upload_failed', 'Google Drive could not finish saving this backup.')
+  return result
+}
+
 googleDriveRouter.use(requireAuth)
 
 googleDriveRouter.get('/status', async (req, res) => {
@@ -37,6 +137,57 @@ googleDriveRouter.get('/status', async (req, res) => {
     .select('google_email,connected_at').eq('user_id', owner(req)).maybeSingle()
   if (error) throw new ApiError(500, 'database_error', 'Could not check your Google Drive connection.')
   res.json({ connected: Boolean(data), email: data?.google_email ?? null, connectedAt: data?.connected_at ?? null })
+})
+
+
+googleDriveRouter.post('/backup', async (req, res) => {
+  googleReady()
+  const userId = owner(req)
+  const bucket = typeof req.body?.bucket === 'string' ? req.body.bucket : ''
+  const path = typeof req.body?.path === 'string' ? req.body.path : ''
+  if (!validOwnedPath(userId, bucket, path)) {
+    throw new ApiError(400, 'invalid_backup_path', 'That file is not a valid upload owned by your KikiChat account.')
+  }
+
+  const token = await accessTokenFor(userId)
+  if (!token) return void res.json({ connected: false, backedUp: false, skipped: true })
+
+  const { data: existing } = await admin.from('google_drive_backups')
+    .select('id,drive_file_id').eq('user_id', userId)
+    .eq('storage_bucket', bucket).eq('storage_path', path).maybeSingle()
+  const { data: file, error: downloadError } = await admin.storage.from(bucket).download(path)
+  if (downloadError || !file) {
+    throw new ApiError(404, 'storage_file_missing', 'The uploaded file could not be found in KikiChat Storage.')
+  }
+  const name = path.split('/').pop()!.replace(/[^\w.() -]/g, '_').slice(0, 160) || 'media-file'
+  const mimeType = file.type || 'application/octet-stream'
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const now = new Date().toISOString()
+
+  const row = {
+    user_id: userId, storage_bucket: bucket, storage_path: path, file_name: name,
+    mime_type: mimeType, size_bytes: bytes.byteLength, status: 'uploading',
+    last_error: null, updated_at: now,
+  }
+  const tracked = await admin.from('google_drive_backups').upsert(row, { onConflict: 'user_id,storage_bucket,storage_path' })
+  if (tracked.error) throw new ApiError(500, 'database_error', 'Could not track this Google Drive backup.')
+
+  try {
+    const folderId = await ensureDriveFolder(userId, token)
+    const result = await uploadDriveObject(token, folderId, name, mimeType, bytes, existing?.drive_file_id)
+    const saved = await admin.from('google_drive_backups').update({
+      drive_file_id: result.id, status: 'backed_up', last_error: null,
+      backed_up_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    }).eq('user_id', userId).eq('storage_bucket', bucket).eq('storage_path', path)
+    if (saved.error) throw new ApiError(500, 'database_error', 'The file reached Google Drive, but its backup record could not be saved.')
+    res.json({ connected: true, backedUp: true, fileName: name })
+  } catch (error) {
+    const message = error instanceof Error ? error.message.slice(0, 400) : 'Google Drive backup failed.'
+    await admin.from('google_drive_backups').update({
+      status: 'failed', last_error: message, updated_at: new Date().toISOString(),
+    }).eq('user_id', userId).eq('storage_bucket', bucket).eq('storage_path', path)
+    throw error
+  }
 })
 
 googleDriveRouter.post('/connect', async (req, res) => {
