@@ -1,4 +1,5 @@
 import { prepareUpload } from '../lib/media'
+import { backupUploadedMedia } from '../lib/googleDriveBackup'
 import { API_URL } from '../config'
 import { EmojiField } from '../emoji/EmojiField'
 import { useEffect, useRef, useState } from 'react'
@@ -230,6 +231,10 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
         throw postError
       }
 
+      // Supabase is the primary copy; Drive is only an optional second copy.
+      void backupUploadedMedia(uploaded.map((path) => ({ bucket: 'post-media' as const, path }))).then((result) => {
+        if (result.failed) toast('error', 'Your post is safe in KikiChat Storage, but some Google Drive backups did not finish. You can retry from Settings.')
+      })
       toast('success', 'Post published.')
       notifyChange()
       go('home')
