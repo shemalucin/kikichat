@@ -4,6 +4,7 @@ import { api, ApiError, type Tokens } from '../lib/api'
 import { setRememberMe, supabase } from '../lib/supabase'
 import { useToast } from '../components/toast-context'
 import { AuthLayout } from './AuthLayout'
+import { GoogleDriveConnection } from '../platform/GoogleDriveConnection'
 import type { BunnyMood } from './Bunny'
 import { Field, RevealButton } from './Field'
 import { PasswordStrength } from './PasswordStrength'
@@ -32,6 +33,7 @@ export function AuthScreen() {
   const toast = useToast()
   const formRef = useRef<HTMLFormElement>(null)
   const [mode, setMode] = useState<Mode>('signin')
+  const [showDriveStep, setShowDriveStep] = useState(() => sessionStorage.getItem('kikichat.signup-drive-onboarding') === '1')
   const [values, setValues] = useState<Values>(EMPTY)
   const [errors, setErrors] = useState<Errors>({})
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
@@ -108,6 +110,11 @@ export function AuthScreen() {
   const focusFirstError = () =>
     requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
 
+  const finishDriveOnboarding = () => {
+    sessionStorage.removeItem('kikichat.signup-drive-onboarding')
+    window.location.replace('/')
+  }
+
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (busy) return
@@ -124,7 +131,10 @@ export function AuthScreen() {
         await startSession(session, remember, 'Signed in.')
       } else if (mode === 'verify') {
         const { session } = await api.verifyOtp(values.email.trim(), values.otp)
-        await startSession(session, true, 'Email verified. Welcome to KikiChat.')
+        // Keep the auth screen mounted after verification so the user can connect Drive or skip.
+        sessionStorage.setItem('kikichat.signup-drive-onboarding', '1')
+        setShowDriveStep(true)
+        await startSession(session, true, 'Email verified. Your account is ready.')
       } else if (mode === 'forgot') {
         const { message } = await api.forgotPassword(values.email.trim())
         setNotice({ kind: 'success', text: message })
@@ -200,6 +210,33 @@ export function AuthScreen() {
 
   return (
     <AuthLayout mood={mood}>
+      {showDriveStep ? (
+        <section className="au-drive-onboarding" aria-labelledby="au-drive-title">
+          <div className="au-onboarding-progress" aria-label="Signup progress">
+            <span className="complete"><b>1</b><small>Account</small></span>
+            <span className="complete"><b>2</b><small>Verify email</small></span>
+            <span className="active" aria-current="step"><b>3</b><small>Connect Drive</small></span>
+          </div>
+          <header className="au-heading">
+            <h1 id="au-drive-title">Connect Google Drive</h1>
+            <p>Add an optional personal Drive connection to your new KikiChat account.</p>
+          </header>
+          <GoogleDriveConnection
+            variant="onboarding"
+            onContinue={finishDriveOnboarding}
+            onSkip={finishDriveOnboarding}
+          />
+          <p className="au-drive-note">Your KikiChat account and KikiChat Storage are ready. Google Drive is optional, and you can connect it later in Settings.</p>
+        </section>
+      ) : (
+        <>
+          {(signup || mode === 'verify') && (
+            <div className="au-onboarding-progress" aria-label="Signup progress">
+              <span className={signup ? 'active' : 'complete'} aria-current={signup ? 'step' : undefined}><b>1</b><small>Account</small></span>
+              <span className={mode === 'verify' ? 'active' : ''} aria-current={mode === 'verify' ? 'step' : undefined}><b>2</b><small>Verify email</small></span>
+              <span><b>3</b><small>Connect Drive</small></span>
+            </div>
+          )}
       {(mode === 'signin' || signup) && (
         <div className={`au-switch ${mode}`} role="group" aria-label="Choose sign in or sign up">
           <button type="button" aria-pressed={mode === 'signin'} onClick={() => switchMode('signin')}>Sign In</button>
@@ -288,6 +325,8 @@ export function AuthScreen() {
         {mode === 'resend' && <button type="button" className="au-link" onClick={() => switchMode('signin')}>Back to sign in</button>}
       </p>
       <div className="au-about-line"><span>Curious about KikiChat?</span><a href="/about">About KikiChat <span aria-hidden="true">↗</span></a></div>
+        </>
+      )}
     </AuthLayout>
   )
 }
