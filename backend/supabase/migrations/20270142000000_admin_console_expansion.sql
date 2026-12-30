@@ -27,6 +27,7 @@ create schema if not exists private;
 create or replace function private.enforce_admin_keyword_rules() returns trigger language plpgsql security definer set search_path=public,private,pg_temp as $$
 declare r record; caption_text text; caller_role text;
 begin
+ if TG_OP='UPDATE' and new.caption is not distinct from old.caption then return new; end if;
  caller_role:=current_setting('request.jwt.claim.role',true);
  if auth.uid() is null and coalesce(caller_role,'')<>'service_role' then return new; end if;
  if auth.uid() is not null and auth.uid()<>new.user_id then return new; end if;
