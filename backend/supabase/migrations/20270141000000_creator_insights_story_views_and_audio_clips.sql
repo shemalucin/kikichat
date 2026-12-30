@@ -145,6 +145,7 @@ begin
       'views',
         (select count(*) from public.creator_view_events e where e.creator_id = v_uid and e.created_at >= now() - make_interval(days => v_days))
         + (select count(*) from public.story_views sv join public.stories s on s.id = sv.story_id where s.user_id = v_uid and sv.viewed_at >= now() - make_interval(days => v_days)),
+      'story_views', (select count(*) from public.story_views sv join public.stories s on s.id = sv.story_id where s.user_id = v_uid and sv.viewed_at >= now() - make_interval(days => v_days)),
       'reach',
         (select count(distinct e.viewer_id) from (
           select v.viewer_id from public.creator_view_events v where v.creator_id = v_uid and v.created_at >= now() - make_interval(days => v_days)
@@ -159,6 +160,7 @@ begin
       'views',
         (select count(*) from public.creator_view_events e where e.creator_id = v_uid and e.created_at >= now() - make_interval(days => 2 * v_days) and e.created_at < now() - make_interval(days => v_days))
         + (select count(*) from public.story_views sv join public.stories s on s.id = sv.story_id where s.user_id = v_uid and sv.viewed_at >= now() - make_interval(days => 2 * v_days) and sv.viewed_at < now() - make_interval(days => v_days)),
+      'story_views', (select count(*) from public.story_views sv join public.stories s on s.id = sv.story_id where s.user_id = v_uid and sv.viewed_at >= now() - make_interval(days => 2 * v_days) and sv.viewed_at < now() - make_interval(days => v_days)),
       'reach',
         (select count(distinct e.viewer_id) from (
           select v.viewer_id from public.creator_view_events v where v.creator_id = v_uid and v.created_at >= now() - make_interval(days => 2 * v_days) and v.created_at < now() - make_interval(days => v_days)
