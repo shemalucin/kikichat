@@ -3,7 +3,7 @@ import { backupUploadedMedia } from '../lib/googleDriveBackup'
 import { API_URL } from '../config'
 import { EmojiField } from '../emoji/EmojiField'
 import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Image as ImageIcon, Link2, Plus, Upload, Video, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Image as ImageIcon, Link2, Music2, Plus, Upload, Video, X } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { notifyChange, safeUrl, videoThumbnail } from './data'
@@ -210,7 +210,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
           audio_track_id: audio.track.id,
           audio_title: audio.track.title,
           audio_artist: audio.track.artist,
-          audio_artwork_url: audio.track.artworkUrl,
+          audio_artwork_url: audio.showArtwork ? audio.track.artworkUrl : null,
           audio_stream_url: audioUrl,
           audio_clip_start_time: Math.round(audio.start * 10) / 10,
           audio_clip_duration: Math.max(1, Math.min(60, Math.round(audio.duration))),
@@ -253,11 +253,12 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
       {videoOpen && picked[0] && <VideoStudio source={source(picked[0]).file} saved={videoProject} onClose={() => setVideoOpen(false)}
         onDone={(file, project) => { setPicked([edited(picked[0], file)]); setVideoProject(project); setVideoOpen(false); setError('') }} />}
       {editorOpen && picked.length > 0 && <PhotoStudio photos={picked.map(item => ({ id: item.id, ...source(item) }))} edits={photoEdits} onBack={() => setEditorOpen(false)} onDone={acceptEditedPhotos} />}
-      {tab === 'image' && imagesEdited && audioStep ? (
+      {audioStep && ((tab === 'image' && imagesEdited) || (tab === 'video' && picked.length > 0)) ? (
         <div className="create-audio-step">
           <button type="button" className="secondary-button" disabled={publishing} onClick={() => void saveDraft()}>Save edited post to Drafts</button>
           <WallpaperStrip selected={wallpaper} onSelect={setWallpaper as (id: import("./wallpaperLibrary").WallpaperId) => void} />
-          <NewPostAudio photos={picked} caption={caption} onCaptionChange={setCaption} onBack={() => setEditorOpen(true)}
+          <NewPostAudio photos={tab === 'image' ? picked : undefined} videoSrc={tab === 'video' ? picked[0]?.url : undefined}
+            caption={caption} onCaptionChange={setCaption} onBack={() => tab === 'image' ? setEditorOpen(true) : setAudioStep(false)}
             onShare={audio => publish(audio)} sharing={publishing} progress={progress} shareError={error} />
         </div>
       ) : (
@@ -310,7 +311,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
             )}
           </div>
         )}
-        {picked.length > 0 && tab === 'video' && <button type="button" className="secondary-button" disabled={publishing} onClick={() => setVideoOpen(true)}>Edit video</button>}
+        {picked.length > 0 && tab === 'video' && <div className="create-video-actions"><button type="button" className="secondary-button" disabled={publishing} onClick={() => setVideoOpen(true)}>Edit video</button><button type="button" className="secondary-button" disabled={publishing} onClick={() => setAudioStep(true)}><Music2 size={16} /> Add music & cover</button></div>}
         <input ref={inputRef} hidden type="file" multiple={tab === 'image'} accept={tab === 'video' ? 'video/*' : IMAGE_TYPES.join(',')}
           onChange={(event) => { selectFiles([...(event.target.files ?? [])]); event.target.value = '' }} />
         {error && <div className="auth-error" role="alert">{error}</div>}
