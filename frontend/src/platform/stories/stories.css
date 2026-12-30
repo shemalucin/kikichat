@@ -215,3 +215,11 @@
 .ks .ks-studio>header .ks-secondary:hover{background:#ffffff1b;border-color:#ff8b3d}
 .ks .ks-studio>header .ks-secondary:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:560px){.ks .ks-studio>header .ks-secondary{min-width:auto;padding:9px 11px;font-size:11px}}
+
+/* Music browser uses real artwork thumbnails and keeps the cover sticker optional. */
+.ks .ks-panel .ks-track-option{display:flex;align-items:center;gap:10px;text-align:left;min-height:58px;padding:7px 9px}
+.ks-track-option>img,.ks-track-art-fallback{width:42px;height:42px;flex:none;border-radius:8px;object-fit:cover;background:#242426;display:grid;place-items:center;color:#ff8a30}
+.ks-track-option>span:nth-child(2){display:grid;gap:4px;min-width:0;flex:1}
+.ks-track-option b,.ks-track-option small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ks-track-option .ks-track-select{margin:0;color:#ff9a4a;font-size:10px}
+.ks-cover-toggle{display:flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:0 10px;border:1px solid #ff790055;border-radius:9px;background:#ff790014;color:#ff9b4a;font-size:11px;font-weight:750}
