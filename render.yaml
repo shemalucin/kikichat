@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     rootDir: backend
-    buildCommand: npm ci --include=dev && npm run build
+    buildCommand: npm install --include=dev && npm run build
     startCommand: npm start
     # The backend exposes "/" as its process-only health endpoint.
     healthCheckPath: /
@@ -36,6 +36,19 @@ services:
         sync: false
       - key: OTP_HMAC_SECRET
         sync: false
+      # Cloudflare R2: public post/story images and videos
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET_NAME
+        sync: false
+      - key: R2_PUBLIC_URL
+        sync: false
+      - key: R2_MAX_VIDEO_BYTES
+        value: "314572800"
 
   - type: web
     name: kikichat

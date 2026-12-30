@@ -6,6 +6,7 @@ import { Heart, Lock, MessageCircle, MoreHorizontal, SendHorizontal, Volume2, Vo
 import { useToast } from '../../components/toast-context'
 import { supabase } from '../../lib/supabase'
 import { submitContentReport } from '../../lib/api'
+import { API_URL } from '../../config'
 import { freshAudioUrl } from '../../music/catalog'
 import { avatarOf, nameOf, timeAgo, type Profile } from '../data'
 import { Canvas, mediaUrl, type Group, type Story } from './Stories'
@@ -139,10 +140,20 @@ function One({ me, story, count, index, muted, setMuted, next, prev, close }: { 
     } catch { setReply(text); toast('error', 'Could not send your reply.') }
   }
   const remove = async () => {
-    const { error } = await supabase.from('stories').delete().eq('id', story.id)
-    if (error) return toast('error', 'Could not delete the story.')
-    if (story.media_url) await supabase.storage.from('stories-media').remove([story.media_url])
-    close()
+    try {
+      const { data, error: sessionError } = await supabase.auth.getSession()
+      const token = data.session?.access_token
+      if (sessionError || !token) throw new Error('Your session has ended. Sign in again.')
+      const response = await fetch(`${API_URL}/api/media/stories/${encodeURIComponent(story.id)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const body = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(body?.error?.message || 'Could not delete the story and its media.')
+      close()
+    } catch (error) {
+      toast('error', error instanceof Error ? error.message : 'Could not delete the story.')
+    }
   }
   const report = async () => {
     setMenu(false)

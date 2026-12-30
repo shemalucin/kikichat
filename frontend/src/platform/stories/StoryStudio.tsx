@@ -1,5 +1,6 @@
 import { fastStart } from '../../lib/media'
 import { API_URL } from '../../config'
+import { deleteR2Upload, uploadImageToR2, uploadVideoToR2 } from '../../lib/r2Upload'
 import { EmojiField } from '../../emoji/EmojiField'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -159,14 +160,24 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
   const style = `none|${filter}|${gradient}`
   const saveDraft = async () => {
     setBusy(true);audio.current?.pause();setPlaying(false)
-    let path:string|null=null
+    let legacyPath:string|null=null
+    let r2Key:string|null=null
     try{
       let mediaUrl:string|null=null
       if(file){
-        path=`${me}/drafts/${crypto.randomUUID()}.${file.type.split('/')[1]||'bin'}`
-        const up=await supabase.storage.from('stories-media').upload(path,await fastStart(file),{contentType:file.type,cacheControl:'31536000'})
-        if(up.error)throw up.error
-        mediaUrl=supabase.storage.from('stories-media').getPublicUrl(path).data.publicUrl
+        const prepared=await fastStart(file)
+        if(kind==='video'){
+          const media=await uploadVideoToR2(prepared)
+          r2Key=media.key;mediaUrl=media.url
+        }else if(kind==='image'){
+          const media=await uploadImageToR2(prepared)
+          r2Key=media.key;mediaUrl=media.url
+        }else{
+          legacyPath=`${me}/drafts/${crypto.randomUUID()}.${file.type.split('/')[1]||'bin'}`
+          const up=await supabase.storage.from('stories-media').upload(legacyPath,prepared,{contentType:file.type,cacheControl:'31536000'})
+          if(up.error)throw up.error
+          mediaUrl=supabase.storage.from('stories-media').getPublicUrl(legacyPath).data.publicUrl
+        }
       }
       const {data}=await supabase.auth.getSession()
       if(!data.session)throw new Error('Please sign in again.')
@@ -179,25 +190,39 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
       toast('success','Your edited story is saved in Drafts.')
       onClose()
     }catch(e){
-      if(path)void supabase.storage.from('stories-media').remove([path])
+      if(legacyPath)void supabase.storage.from('stories-media').remove([legacyPath])
+      if(r2Key)void deleteR2Upload(r2Key).catch(()=>undefined)
       toast('error',(e as Error).message||'Could not save story draft.')
     }finally{setBusy(false)}
   }
 
   const share = async () => {
     setBusy(true); audio.current?.pause(); setPlaying(false)
-    let path: string | null = null
+    let legacyPath: string | null = null
+    let r2Key: string | null = null
     try {
+      let mediaUrl: string | null = null
       if (file) {
-        path = `${me}/${crypto.randomUUID()}.${file.type.split('/')[1]}`
-        const up = await supabase.storage.from('stories-media').upload(path, await fastStart(file), { contentType: file.type, cacheControl: '31536000' })
-        if (up.error) { path = null; throw up.error }
+        const prepared=await fastStart(file)
+        if(kind==='video'){
+          const media=await uploadVideoToR2(prepared)
+          r2Key=media.key;mediaUrl=media.url
+        }else if(kind==='image'){
+          const media=await uploadImageToR2(prepared)
+          r2Key=media.key;mediaUrl=media.url
+        }else{
+          legacyPath = `${me}/${crypto.randomUUID()}.${file.type.split('/')[1] || 'bin'}`
+          const up=await supabase.storage.from('stories-media').upload(legacyPath,prepared,{contentType:file.type,cacheControl:'31536000'})
+          if(up.error)throw up.error
+          mediaUrl=legacyPath
+        }
       }
-      const { error } = await supabase.from('stories').insert({ user_id: me, media_type: kind, media_url: path, background_style: style, music_data: music, sticker_data: stickers, audience, caption: caption.trim() })
+      const { error } = await supabase.from('stories').insert({ user_id: me, media_type: kind, media_url: mediaUrl, background_style: style, music_data: music, sticker_data: stickers, audience, caption: caption.trim() })
       if (error) throw error
       onShared()
     } catch {
-      if (path) void supabase.storage.from('stories-media').remove([path])
+      if (legacyPath) void supabase.storage.from('stories-media').remove([legacyPath])
+      if (r2Key) void deleteR2Upload(r2Key).catch(()=>undefined)
       toast('error', 'Your story was not shared. Try again.'); setBusy(false)
     }
   }

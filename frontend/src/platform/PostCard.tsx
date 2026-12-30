@@ -15,6 +15,7 @@ import { saveItem, unsaveItem } from './SavedCollections'
 import { LikesPeople } from './LikesPeople'
 import { ProfileHoverCard } from './ProfileHoverCard'
 import { submitContentReport } from '../lib/api'
+import { API_URL } from '../config'
 
 /** Like Instagram: the frame follows the media's shape, between 4:5 portrait and 1.91:1 landscape. */
 const frameRatio = (width: number, height: number) => width > 0 && height > 0 ? width / height : 1
@@ -149,12 +150,23 @@ export function PostHeader({ post, me, onDeleted }: { post: Post; me: string; on
 
   const remove = async () => {
     setMenu(false)
-    if (!window.confirm('Delete this post?')) return
-    const { error } = await supabase.from('posts').delete().eq('id', post.id)
-    if (error) return toast('error', 'Could not delete the post.')
-    toast('success', 'Post deleted.')
-    onDeleted?.()
-    notifyChange()
+    if (!window.confirm('Delete this post? Its uploaded media will also be removed from cloud storage.')) return
+    try {
+      const { data, error: sessionError } = await supabase.auth.getSession()
+      const token = data.session?.access_token
+      if (sessionError || !token) throw new Error('Your session has ended. Sign in again.')
+      const response = await fetch(`${API_URL}/api/media/posts/${encodeURIComponent(post.id)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const body = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(body?.error?.message || 'Could not delete the post and its cloud media.')
+      toast('success', 'Post and uploaded media deleted.')
+      onDeleted?.()
+      notifyChange()
+    } catch (error) {
+      toast('error', error instanceof Error ? error.message : 'Could not delete the post.')
+    }
   }
 
   return (

@@ -1,4 +1,5 @@
 import { prepareUpload } from '../lib/media'
+import { deleteR2Upload, uploadImageToR2, uploadVideoToR2 } from '../lib/r2Upload'
 import { API_URL } from '../config'
 import { EmojiField } from '../emoji/EmojiField'
 import { useEffect, useRef, useState } from 'react'
@@ -64,7 +65,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
     if (tab === 'video') {
       const video = selected[0]
       const extensionSupported = /\.(mp4|m4v|mov|webm|3gp|avi|mpeg|mpg|ogv|mkv)$/i.test(video.name)
-      if (!(VIDEO_TYPES.includes(video.type) || extensionSupported) || video.size > 100 * 1024 * 1024) return setError('Choose a supported video up to 100 MB (MP4, MOV, WebM, 3GP, AVI or MKV).')
+      if (!(VIDEO_TYPES.includes(video.type) || extensionSupported) || video.size > 300 * 1024 * 1024) return setError('Choose a supported video up to 300 MB (MP4, MOV, WebM, 3GP, AVI or MKV).')
       clear()
       setPicked([pick(video)])
       return setError('')
@@ -130,12 +131,21 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
     setError('')
     setPublishing(true);setProgress('Preparing your draft…')
     const uploaded:string[]=[]
+    const r2Uploaded:string[]=[]
     try{
       const urls:string[]=[]
       for(const {file} of picked){
         const prepared=await prepareUpload(file)
-        const name=`${me}/drafts/${crypto.randomUUID()}.${extensionOf(prepared,tab==='video'?'mp4':'jpg')}`
-        const url=await upload(name,prepared);uploaded.push(name);urls.push(url)
+        if(tab==='video'){
+          const media=await uploadVideoToR2(prepared,(sent,total)=>setProgress(`Uploading video ${Math.round(sent/total*100)}%…`))
+          r2Uploaded.push(media.key);urls.push(media.url)
+        }else if(tab==='image'){
+          const media=await uploadImageToR2(prepared,(sent,total)=>setProgress(`Uploading image ${Math.round(sent/total*100)}%…`))
+          r2Uploaded.push(media.key);urls.push(media.url)
+        }else{
+          const name=`${me}/drafts/${crypto.randomUUID()}.${extensionOf(prepared,'jpg')}`
+          const url=await upload(name,prepared);uploaded.push(name);urls.push(url)
+        }
       }
       const {data}=await supabase.auth.getSession()
       if(!data.session)throw new Error('Please sign in again.')
@@ -152,6 +162,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
       go('drafts')
     }catch(e){
       if(uploaded.length)void supabase.storage.from('post-media').remove(uploaded)
+      if(r2Uploaded.length)void Promise.all(r2Uploaded.map(key=>deleteR2Upload(key).catch(()=>undefined)))
       setError((e as Error).message||'Could not save draft.')
     }finally{setPublishing(false);setProgress('')}
   }
@@ -163,6 +174,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
     if (tab === 'link' && !link) return setError('Paste a full web address that starts with https://')
     setPublishing(true)
     const uploaded: string[] = []
+    const r2Uploaded: string[] = []
     try {
       const urls: string[] = []
       let thumbnailUrl: string | null = null
@@ -170,19 +182,29 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
         if (picked.length > 1) setProgress(`Uploading ${i + 1} of ${picked.length}…`)
         const prepared = await prepareUpload(file)
         const name = `${me}/${crypto.randomUUID()}`
-        const fallbackExt = tab === 'video' ? 'mp4' : 'jpg'
-        const path = `${name}.${extensionOf(prepared, fallbackExt)}`
-        const publicUrl = await upload(path, prepared)
-        uploaded.push(path)
+        let publicUrl: string
+        if (tab === 'video') {
+          const media = await uploadVideoToR2(prepared, (sent, total) => setProgress(`Uploading video ${Math.round(sent / total * 100)}%…`))
+          r2Uploaded.push(media.key)
+          publicUrl = media.url
+        } else if (tab === 'image') {
+          const media = await uploadImageToR2(prepared, (sent, total) => setProgress(`Uploading image ${Math.round(sent / total * 100)}%…`))
+          r2Uploaded.push(media.key)
+          publicUrl = media.url
+        } else {
+          const path = `${name}.${extensionOf(prepared, 'jpg')}`
+          publicUrl = await upload(path, prepared)
+          uploaded.push(path)
+        }
         urls.push(publicUrl)
         if (tab === 'video') {
           // A thumbnail is an enhancement, never a reason to lose the post.
           try {
             const frame = await videoThumbnail(prepared)
             if (frame) {
-              const thumbPath = `${name}-thumb.jpg`
-              thumbnailUrl = await upload(thumbPath, frame)
-              uploaded.push(thumbPath)
+              const thumb = await uploadImageToR2(frame, (sent, total) => setProgress(`Uploading thumbnail ${Math.round(sent / total * 100)}%…`))
+              thumbnailUrl = thumb.url
+              r2Uploaded.push(thumb.key)
             }
           } catch { thumbnailUrl = null }
         }
@@ -236,6 +258,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
     } catch (caught) {
       // Don't leave files behind for a post that was never created.
       if (uploaded.length) void supabase.storage.from('post-media').remove(uploaded)
+      if (r2Uploaded.length) void Promise.all(r2Uploaded.map(key => deleteR2Upload(key).catch(() => undefined)))
       setError((caught as { message?: string }).message || 'Could not publish post. Please check your connection and try again.')
     } finally {
       setPublishing(false)
@@ -299,7 +322,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
             ) : (
               <button type="button" className="upload-area" onClick={() => inputRef.current?.click()}>
                 {tab === 'video' && picked[0] ? <video src={picked[0].url} controls playsInline preload="metadata" /> : (
-                  <><Upload size={30} /><strong>Drag and drop or click to browse</strong><span>{tab === 'video' ? 'MP4, WebM or MOV up to 100 MB' : `Up to ${MAX_IMAGES} photos: PNG, JPG, WebP or GIF, 5 MB each`}</span></>
+                  <><Upload size={30} /><strong>Drag and drop or click to browse</strong><span>{tab === 'video' ? 'MP4, WebM or MOV up to 300 MB' : `Up to ${MAX_IMAGES} photos: PNG, JPG, WebP or GIF, 5 MB each`}</span></>
                 )}
               </button>
             )}
