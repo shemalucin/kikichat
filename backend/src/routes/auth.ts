@@ -32,6 +32,14 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
   res.json(await auth.login(identifier, password))
 })
 
+authRouter.post('/refresh', loginLimiter, async (req, res) => {
+  const refreshToken = String(req.body?.refresh_token ?? '')
+  if (refreshToken.length < 20 || refreshToken.length > 4096) {
+    return res.status(400).json({ error: { code: 'bad_request', message: 'Invalid refresh token.' } })
+  }
+  res.json(await auth.refreshSession(refreshToken))
+})
+
 authRouter.post('/forgot-password', emailLimiter, async (req, res) => {
   const { email } = forgotSchema.parse(req.body ?? {})
   res.json(await auth.sendPasswordReset(email))
