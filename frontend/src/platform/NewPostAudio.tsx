@@ -1,6 +1,6 @@
 import { EmojiField } from '../emoji/EmojiField'
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Music2, Send, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Music2, Send } from 'lucide-react'
 import { MusicPicker, type MusicPick } from '../music/MusicPicker'
 import type { EditorPhoto } from '../editor/PhotoStudio'
 import './new-post-audio.css'
