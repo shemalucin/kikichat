@@ -28,7 +28,7 @@ const schema = z.object({
   GOOGLE_TOKEN_ENCRYPTION_KEY: z.string().regex(/^[0-9a-fA-F]{64}$/).optional(),
   NVIDIA_API_KEY: z.string().trim().optional(),
   NVIDIA_MODEL: z.string().trim().min(1).default('nvidia/nemotron-3.5-lightning-30b-a3b'),
-  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+  TRUST_PROXY: z.coerce.number().int().min(0).default(1),
 })
 
 const parsed = schema.safeParse(process.env)
@@ -42,6 +42,7 @@ if (!parsed.success) {
 const productionOrigins = [
   'https://kikichat.site.je',
   'https://www.kikichat.site.je',
+  'https://kikichat-admin.onrender.com',
 ]
 
 export const env = {
