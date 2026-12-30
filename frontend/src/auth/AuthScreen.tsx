@@ -311,8 +311,8 @@ export function AuthScreen() {
 
         {mode === 'signin'
           ? <Field key="identifier" label="Email or username" icon={User} autoComplete="username" autoCapitalize="none" spellCheck={false} {...bind('identifier')} />
-          : mode === 'verify'
-            ? <div className="au-otp-email"><Mail size={17} /><span>Verification code sent to <strong>{values.email}</strong></span></div>
+          : mode === 'verify' || mode === 'resetVerify' || mode === 'resetPassword'
+            ? <div className="au-otp-email"><Mail size={17} /><span>{mode === 'resetPassword' ? 'Verified account' : mode === 'resetVerify' ? 'Reset code sent to' : 'Verification code sent to'} <strong>{values.email}</strong></span></div>
             : <Field key="email" label="Email address" icon={Mail} type="email" autoComplete="email" {...bind('email')} />}
 
         <Collapse open={mode === 'signin' || signup || mode === 'resetPassword'}>
