@@ -15,12 +15,14 @@ export const USERNAME = /^(?!\.)(?!.*\.\.)(?!.*\.$)[a-z0-9_.]{3,30}$/i
 
 export const passwordRules = [
   { label: '8+ characters', test: (value: string) => value.length >= 8 },
-  { label: 'A letter', test: (value: string) => /[A-Za-z]/.test(value) },
-  { label: 'A number', test: (value: string) => /[0-9]/.test(value) },
+  { label: 'Uppercase letter', test: (value: string) => /[A-Z]/.test(value) },
+  { label: 'Lowercase letter', test: (value: string) => /[a-z]/.test(value) },
+  { label: 'Number', test: (value: string) => /[0-9]/.test(value) },
+  { label: 'Special character', test: (value: string) => /[^A-Za-z0-9\\s]/.test(value) },
 ]
 
 export function passwordError(value: string) {
-  if (!passwordRules.every((rule) => rule.test(value))) return 'Use at least 8 characters with a letter and a number.'
+  if (!passwordRules.every((rule) => rule.test(value))) return 'Use 8+ characters with uppercase, lowercase, a number and a special character.'
   if (new TextEncoder().encode(value).length > 72) return 'Use a shorter password (72 characters at most).'
 }
 
