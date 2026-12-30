@@ -210,7 +210,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
           audio_track_id: audio.track.id,
           audio_title: audio.track.title,
           audio_artist: audio.track.artist,
-          audio_artwork_url: audio.showArtwork ? audio.track.artworkUrl : null,
+          audio_artwork_url: audio.showArtwork ? audio.track.artworkUrl : '',
           audio_stream_url: audioUrl,
           audio_clip_start_time: Math.round(audio.start * 10) / 10,
           audio_clip_duration: Math.max(1, Math.min(60, Math.round(audio.duration))),
