@@ -133,10 +133,26 @@ async function uploadDriveObject(token: string, folderId: string, name: string, 
 googleDriveRouter.use(requireAuth)
 
 googleDriveRouter.get('/status', async (req, res) => {
+  const userId = owner(req)
   const { data, error } = await admin.from('google_drive_connections')
-    .select('google_email,connected_at').eq('user_id', owner(req)).maybeSingle()
+    .select('google_email,connected_at').eq('user_id', userId).maybeSingle()
   if (error) throw new ApiError(500, 'database_error', 'Could not check your Google Drive connection.')
-  res.json({ connected: Boolean(data), email: data?.google_email ?? null, connectedAt: data?.connected_at ?? null })
+  const failures = data
+    ? await admin.from('google_drive_backups').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('status', 'failed')
+    : { count: 0, error: null }
+  if (failures.error) throw new ApiError(500, 'database_error', 'Could not check your Drive backup status.')
+  res.json({
+    connected: Boolean(data), email: data?.google_email ?? null,
+    connectedAt: data?.connected_at ?? null, failedBackups: failures.count ?? 0,
+  })
+})
+
+googleDriveRouter.get('/backups/failed', async (req, res) => {
+  const { data, error } = await admin.from('google_drive_backups')
+    .select('storage_bucket,storage_path').eq('user_id', owner(req))
+    .eq('status', 'failed').order('updated_at', { ascending: true }).limit(25)
+  if (error) throw new ApiError(500, 'database_error', 'Could not load failed Drive backups.')
+  res.json({ files: data ?? [] })
 })
 
 
