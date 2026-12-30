@@ -13,6 +13,7 @@ import { reportsRouter } from './routes/reports.js'
 import { aiRouter } from './routes/ai.js'
 import { helpRouter } from './routes/help.js'
 import { recoveryRouter } from './routes/recovery.js'
+import { googleDriveRouter, googleDriveCallback } from './routes/googleDrive.js'
 
 export const app = express()
 
@@ -71,6 +72,8 @@ app.use('/api', async (req, res, next) => {
   next()
 })
 
+app.get('/auth/google/callback', googleDriveCallback)
+app.use('/api/google-drive', googleDriveRouter)
 app.use('/api/auth', authRouter)
 app.use('/api/music', musicRouter)
 app.use('/api/admin', adminRouter)
