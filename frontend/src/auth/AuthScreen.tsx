@@ -215,12 +215,15 @@ export function AuthScreen() {
     setBusy(true)
     setNotice(null)
     try {
-      const result = mode === 'resetVerify'
-        ? await api.resendPasswordResetOtp(values.email.trim())
-        : await api.resendOtp(values.email.trim())
-      setNotice({ kind: 'success', text: result.message })
-      if (typeof result.expiresInSeconds === 'number') setOtpExpiresAt(new Date(Date.now() + result.expiresInSeconds * 1000).toISOString())
-      else if (result.expiresAt) setOtpExpiresAt(result.expiresAt)
+      if (mode === 'resetVerify') {
+        const result = await api.resendPasswordResetOtp(values.email.trim())
+        setNotice({ kind: 'success', text: result.message })
+        setOtpExpiresAt(new Date(Date.now() + result.expiresInSeconds * 1000).toISOString())
+      } else {
+        const result = await api.resendOtp(values.email.trim())
+        setNotice({ kind: 'success', text: result.message })
+        if (result.expiresAt) setOtpExpiresAt(result.expiresAt)
+      }
       setResendAt(Date.now() + 60_000)
       setResendSeconds(60)
     } catch (caught) {
