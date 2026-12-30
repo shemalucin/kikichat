@@ -6,8 +6,12 @@ import { requireAuth, type AuthedRequest } from '../middleware/auth.js'
 export const adminRouter = Router()
 
 const isAdmin = async (id: string) => Boolean((await admin.from('admin_users').select('user_id').eq('user_id', id).maybeSingle()).data)
-const requireAdmin: RequestHandler = async (req, _res, next) =>
-  (await isAdmin((req as AuthedRequest).user.id)) ? next() : next(new ApiError(403, 'forbidden', 'Admins only.'))
+const requireAdmin: RequestHandler = async (req, _res, next) => {
+  const result = await admin.from('admin_users').select('role').eq('user_id', (req as AuthedRequest).user.id).maybeSingle()
+  if (!result.error && result.data?.role === 'super_admin') return next()
+  return next(new ApiError(403, 'forbidden', 'Super Admin access is required.'))
+}
+
 const check = <T extends { error: { message: string } | null }>(result: T) => {
   if (result.error) throw new Error(result.error.message)
   return result
