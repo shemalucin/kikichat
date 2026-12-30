@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Crown, Gift, ImagePlus, Info, MessageCircle, Plus, Search, Send, Smile, Sparkles, Users, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { API_URL } from '../config'
+import { backupUploadedMedia } from '../lib/googleDriveBackup'
 import { nameOf, searchPeople, type Profile } from './data'
 import { useToast } from '../components/toast-context'
 import './group-chat.css'
@@ -153,6 +154,7 @@ export function GroupChatPage({me}:{me:string}) {
   if(up.error){setBusy(false);return toast('error','Upload failed.')}
   const {error}=await supabase.from('chat_group_messages').insert({group_id:selected,sender_id:me,content:file.name,message_type:kind,media_path:path})
   setBusy(false);if(error)toast('error','File uploaded but message could not be sent.')
+  else void backupUploadedMedia([{bucket:'group-chat-media',path}]).then(result=>{if(result.failed)toast('error','The group message is safe in KikiChat Storage, but its Google Drive backup did not finish.')})
  }
  const addMembers=async()=>{
   if(!selected||!invited.length)return
