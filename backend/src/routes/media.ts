@@ -22,7 +22,7 @@ export const mediaRouter = Router()
 mediaRouter.use(requireAuth)
 
 const MAX_VIDEO_BYTES = env.R2_MAX_VIDEO_BYTES
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+const MAX_IMAGE_BYTES = 25 * 1024 * 1024
 const VIDEO_TYPES: Record<string, string> = {
   'video/mp4': 'mp4',
   'video/webm': 'webm',
