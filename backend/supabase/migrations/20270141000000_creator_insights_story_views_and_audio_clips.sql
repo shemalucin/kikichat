@@ -25,8 +25,6 @@ alter table public.posts add constraint posts_audio_metadata_check check (
 
 create index if not exists story_views_viewed_at_story_idx
   on public.story_views(viewed_at desc, story_id);
-create index if not exists stories_owner_created_idx
-  on public.stories(user_id, created_at desc);
 
 create or replace function public.creator_insights_summary(p_days integer default 30)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
