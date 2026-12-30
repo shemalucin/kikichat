@@ -295,20 +295,26 @@ export function PostActions({ post, me, onComment }: { post: Post; me: string; o
 export function PostCard({ post, me }: { post: Post; me: string }) {
   const cardRef = useRef<HTMLElement | null>(null)
   useEffect(() => {
-    const node = cardRef.current
-    if (!node || typeof IntersectionObserver === 'undefined') return
+    const article = cardRef.current
+    if (!article || typeof IntersectionObserver === 'undefined') return
+    // Photo views count when the media itself is meaningfully visible.
+    // Video views are recorded only after real playback reaches the 3-second threshold.
+    if (mediaOf(post).kind !== 'image') return
+    const mediaStage = article.querySelector<HTMLElement>('.post-media-audio-stage')
+    if (!mediaStage) return
     let timer: ReturnType<typeof window.setTimeout> | undefined
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+        if (timer) window.clearTimeout(timer)
         timer = window.setTimeout(() => recordView(post.id), 1000)
       } else if (timer) {
         window.clearTimeout(timer)
         timer = undefined
       }
     }, { threshold: [0, 0.6] })
-    observer.observe(node)
+    observer.observe(mediaStage)
     return () => { observer.disconnect(); if (timer) window.clearTimeout(timer) }
-  }, [post.id])
+  }, [post.id, post.media_type, post.media_url])
   const comments = (post.comments?.length || 0) + (post.replies?.length || 0)
   return (
     <article ref={cardRef} data-post-id={post.id} className={"post-card wallpaper-surface wp-" + (post.wallpaper_id || "black")}>
