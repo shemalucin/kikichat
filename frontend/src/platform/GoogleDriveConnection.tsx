@@ -16,6 +16,7 @@ export function GoogleDriveConnection({ variant = 'settings', onContinue, onSkip
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [retrying, setRetrying] = useState(false)
+  const [backfilling, setBackfilling] = useState(false)
   const [error, setError] = useState('')
 
   const request = useCallback(async (path: string, method = 'GET', payload?: unknown) => {
@@ -80,6 +81,22 @@ export function GoogleDriveConnection({ variant = 'settings', onContinue, onSkip
     }
   }
 
+  const backfillExistingMedia = async () => {
+    if (backfilling || !status.connected) return
+    if (!window.confirm('Queue existing media owned by this KikiChat account for backup to your connected Google Drive? This does not move or delete the originals.')) return
+    setBackfilling(true)
+    setError('')
+    try {
+      const result = await request('/api/google-drive/backups/backfill', 'POST', {})
+      await refresh()
+      window.alert(`Scanned ${Number(result.scanned || 0)} storage entries and queued ${Number(result.queued || 0)} new backup(s). They will upload in the background.${result.truncated ? ' The scan reached its safety limit; contact support to continue a larger archive.' : ''}`)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not queue existing media.')
+    } finally {
+      setBackfilling(false)
+    }
+  }
+
   const disconnect = async () => {
     if (!window.confirm('Disconnect Google Drive from this KikiChat account?')) return
     setBusy(true)
@@ -135,6 +152,7 @@ export function GoogleDriveConnection({ variant = 'settings', onContinue, onSkip
         ? <button type="button" className="secondary-button" disabled={busy} onClick={() => void disconnect()}><CloudOff size={16} /> Disconnect</button>
         : <button type="button" className="primary-button" disabled={busy} onClick={() => void connect()}>{busy ? 'Connecting…' : 'Connect Google Drive'} <ExternalLink size={15} /></button>}
     </div>
+    {status.connected && <button type="button" className="secondary-button" disabled={busy || backfilling} onClick={() => void backfillExistingMedia()}>{backfilling ? 'Scanning existing media…' : 'Back up existing media'}</button>}
     {status.connected && Boolean(status.failedBackups) && <button type="button" className="secondary-button" disabled={busy || retrying} onClick={() => void retryFailedBackups()}>{retrying ? 'Retrying backups…' : `Retry ${status.failedBackups} failed backup(s)`}</button>}
     {status.connected && Boolean(status.pendingBackups) && <p className="muted">{status.pendingBackups} media file(s) are waiting for backup or retry. The original files remain available in KikiChat Storage.</p>}
     <p className="muted drive-privacy-note">You choose whether to connect. KikiChat cannot access your Drive until you approve Google's permission screen. We request limited access to files created or opened with KikiChat, not your entire Drive. Disconnecting stops future backups but does not delete copies already saved in your Drive. Deleting media from KikiChat also leaves its Drive backup as an independent recovery copy.</p>
