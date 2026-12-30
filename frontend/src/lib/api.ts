@@ -47,7 +47,10 @@ export const api = {
     request<{ session: Tokens }>('/verify-otp', json({ email, code })),
   resendOtp: (email: string) =>
     request<{ message: string; expiresAt?: string }>('/resend-otp', json({ email })),
-  forgotPassword: (email: string) => request<{ message: string }>('/forgot-password', json({ email })),
+  forgotPassword: (email: string) => request<{ message: string; expiresInSeconds: number; resendAfterSeconds: number }>('/forgot-password', json({ email })),
+  verifyPasswordResetOtp: (email: string, code: string) => request<{ resetToken: string; expiresInSeconds: number }>('/verify-password-reset-otp', json({ email, code })),
+  resendPasswordResetOtp: (email: string) => request<{ message: string; expiresInSeconds: number; resendAfterSeconds: number }>('/resend-password-reset-otp', json({ email })),
+  completePasswordReset: (email: string, resetToken: string, password: string, confirmPassword: string) => request<{ message: string }>('/reset-password', json({ email, resetToken, password, confirmPassword })),
   usernameAvailable: (username: string, signal: AbortSignal) =>
     request<{ available: boolean }>(`/username-available?username=${encodeURIComponent(username)}`, { signal }),
 }
