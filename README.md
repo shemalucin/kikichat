@@ -40,7 +40,7 @@ If you create the services by hand instead:
 | --- | --- | --- |
 | Name | `kikichatbackend` | `kikichat` |
 | Root directory | `backend` | `frontend` |
-| Build command | `npm ci --include=dev && npm run build` | `npm ci --include=dev && npm run build` |
+| Build command | `npm install --include=dev && npm run build` | `npm install --include=dev && npm run build` |
 | Start / publish | `npm start` | `dist` |
 | Environment | every entry in `render.yaml` | `NODE_VERSION=22` |
 | Health check path | `/healthz` | |
