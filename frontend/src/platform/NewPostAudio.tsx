@@ -46,8 +46,8 @@ export function NewPostAudio({ photos = [], videoSrc, caption, onCaptionChange, 
               <button type="button" className="audio-photo-nav prev" aria-label="Previous photo" disabled={photoIndex === 0} onClick={() => setPhotoIndex(index => index - 1)}><ArrowLeft size={16} /></button>
               <button type="button" className="audio-photo-nav next" aria-label="Next photo" disabled={photoIndex === photos.length - 1} onClick={() => setPhotoIndex(index => index + 1)}><ArrowRight size={16} /></button>
             </>}
-            {selected && showArtwork && <div className="audio-photo-track-pill">
-              {selected.track.artworkUrl ? <img className="audio-pill-artwork" src={selected.track.artworkUrl} alt="" /> : <span className="audio-pill-placeholder"><Music2 size={18} /></span>}
+            {selected && <div className="audio-photo-track-pill">
+              {showArtwork && (selected.track.artworkUrl ? <img className="audio-pill-artwork" src={selected.track.artworkUrl} alt="" /> : <span className="audio-pill-placeholder"><Music2 size={18} /></span>)}
               <span className="audio-pill-copy">
                 <strong>{selected.track.title}</strong>
                 <small>{selected.track.artist}, {formatTime(selected.duration)}</small>
