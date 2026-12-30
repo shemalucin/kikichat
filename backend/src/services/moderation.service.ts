@@ -117,7 +117,11 @@ export async function runModerationBatch() {
   if (!moderationEnabled) return
   busy = true
   try {
-    if (Date.now() - reviewedAt > 3_600_000) { reviewedAt = Date.now(); must(await admin.rpc('evaluate_suspensions')) }
+    if (Date.now() - reviewedAt > 3_600_000) {
+      reviewedAt = Date.now()
+      const evaluation = await admin.rpc('evaluate_suspensions')
+      if (evaluation.error) console.error('suspension evaluation failed; moderation queue will continue', evaluation.error)
+    }
     for (const job of (must(await admin.rpc('claim_moderation_jobs', { p_limit: 1 })) ?? []) as Job[]) {
       let status = 'done'
       try { await handle(job) } catch (error) { status = 'failed'; console.error('moderation job', job.id, error) }
