@@ -167,13 +167,11 @@ googleDriveRouter.post('/backup', async (req, res) => {
   const connection = await admin.from('google_drive_connections').select('user_id').eq('user_id', userId).maybeSingle()
   if (connection.error) throw new ApiError(500, 'database_error', 'Could not check your Google Drive connection.')
   if (!connection.data) return void res.json({ connected: false, backedUp: false, skipped: true })
-  const { data: file, error: downloadError } = await admin.storage.from(bucket).download(path)
-  if (downloadError || !file) throw new ApiError(404, 'storage_file_missing', 'The uploaded file could not be found in KikiChat Storage.')
   const now = new Date().toISOString()
   const queued = await admin.from('google_drive_backups').upsert({
     user_id: userId, storage_bucket: bucket, storage_path: path,
     file_name: path.split('/').pop()!.replace(/[^\\w.() -]/g, '_').slice(0, 160) || 'media-file',
-    mime_type: file.type || 'application/octet-stream', size_bytes: file.size,
+    mime_type: 'application/octet-stream', size_bytes: 0,
     status: 'pending', attempt_count: 0, next_attempt_at: null, last_error: null, updated_at: now,
   }, { onConflict: 'user_id,storage_bucket,storage_path' })
   if (queued.error) throw new ApiError(500, 'database_error', 'Could not add this file to the backup queue.')
@@ -191,7 +189,7 @@ export async function processGoogleDriveBackupBatch() {
   await admin.from('google_drive_backups').update({
     status: 'pending', next_attempt_at: now, last_error: 'Recovered after an interrupted backup worker.',
     updated_at: now,
-  }).eq('status', 'uploading').lt('updated_at', new Date(Date.now() - 10 * 60_000).toISOString())
+  }).eq('status', 'uploading').lt('updated_at', new Date(Date.now() - 60 * 60_000).toISOString())
 
   const { data: jobs, error } = await admin.from('google_drive_backups')
     .select('id,user_id,storage_bucket,storage_path,drive_file_id,attempt_count')
@@ -216,6 +214,7 @@ export async function processGoogleDriveBackupBatch() {
       const result = await uploadDriveObject(token, folderId, name, file.type || 'application/octet-stream', file, job.drive_file_id)
       const saved = await admin.from('google_drive_backups').update({
         drive_file_id: result.id, status: 'backed_up', last_error: null,
+        file_name: name, mime_type: file.type || 'application/octet-stream', size_bytes: file.size,
         next_attempt_at: null, backed_up_at: new Date().toISOString(), updated_at: new Date().toISOString(),
       }).eq('id', job.id)
       if (saved.error) throw new Error('The file reached Google Drive, but its backup record could not be saved.')
