@@ -7,6 +7,8 @@ import { errorHandler, notFound } from './middleware/error.js'
 import { authRouter } from './routes/auth.js'
 import { musicRouter } from './routes/music.js'
 import { adminRouter } from './routes/admin.js'
+import { adminConsoleRouter } from './routes/adminConsole.js'
+import { ipBlockMiddleware } from './middleware/ipBlock.js'
 import { contentRouter } from './routes/content.js'
 import { groupsRouter } from './routes/groups.js'
 import { reportsRouter } from './routes/reports.js'
@@ -76,7 +78,9 @@ app.get('/auth/google/callback', googleDriveCallback)
 app.use('/api/google-drive', googleDriveRouter)
 app.use('/api/auth', authRouter)
 app.use('/api/music', musicRouter)
+app.use('/api', ipBlockMiddleware)
 app.use('/api/admin', adminRouter)
+app.use('/api/admin-console', adminConsoleRouter)
 app.use('/api/content', contentRouter)
 app.use('/api/groups', groupsRouter)
 app.use('/api/reports', reportsRouter)
