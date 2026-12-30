@@ -1,8 +1,9 @@
+import { lazy as lazyRecovery } from 'react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { Bunny } from './auth/Bunny'
 import { useToast } from './components/toast-context'
-import { linkError, openedFromRecoveryLink, supabase } from './lib/supabase'
+import { connectionConfigured, linkError, openedFromRecoveryLink, supabase } from './lib/supabase'
 import './App.css'
 
 const AuthScreen = lazy(() => import('./auth/AuthScreen').then((m) => ({ default: m.AuthScreen })))
@@ -15,6 +16,8 @@ const RECOVERY_KEY = 'kikichat.recovery'
 if (openedFromRecoveryLink) sessionStorage.setItem(RECOVERY_KEY, '1')
 let linkErrorShown = false
 
+const PublicRecovery = lazyRecovery(() => import('./platform/Recovery').then(m => ({ default: m.PublicRecovery })))
+
 export default function App() {
   const toast = useToast()
   const [session, setSession] = useState<Session | null>(null)
@@ -22,6 +25,7 @@ export default function App() {
   const [recovering, setRecovering] = useState(() => sessionStorage.getItem(RECOVERY_KEY) === '1')
 
   useEffect(() => {
+    if(!connectionConfigured){setLoading(false);return}
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (event === 'INITIAL_SESSION') return
       if (event === 'PASSWORD_RECOVERY') {
@@ -60,8 +64,10 @@ export default function App() {
   }, [toast])
 
   const publicPath = window.location.pathname.replace(/\/$/, '')
+  if (publicPath === '/recover') return <Suspense fallback={null}><PublicRecovery /></Suspense>
   if (publicPath === '/about') return <Suspense fallback={<main className="loading-screen"><span>Loading About KikiChat…</span></main>}><AboutPage /></Suspense>
   if (publicPath === '/privacy') return <Suspense fallback={<main className="loading-screen"><span>Loading Privacy Policy…</span></main>}><LegalPage kind="privacy" /></Suspense>
+  if (!connectionConfigured) return <main className="loading-screen"><h1>KikiChat</h1><p>Site connection setup is needed.</p><p>Add your Supabase public URL and publishable key in config.js, then reload.</p><small>Never use a service role key in this public file.</small></main>
   if (loading) return (
     <main className="loading-screen" role="status" aria-live="polite" aria-busy="true">
       <Bunny mood="idle" />
