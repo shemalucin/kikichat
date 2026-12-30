@@ -159,6 +159,7 @@ googleDriveRouter.post('/backups/backfill', async (req, res) => {
   if (buckets.some(bucket => !BACKUP_BUCKETS.has(bucket))) throw new ApiError(400, 'invalid_bucket', 'That storage bucket cannot be backed up.')
   let scanned = 0
   let queued = 0
+  let truncated = false
   const limitPerBucket = 10_000
 
   for (const bucket of buckets) {
@@ -189,6 +190,7 @@ googleDriveRouter.post('/backups/backfill', async (req, res) => {
         if (entries.length < 100) break
       }
     }
+    if (bucketScanned >= limitPerBucket && folders.length) truncated = true
     scanned += bucketScanned
     for (let index = 0; index < rows.length; index += 100) {
       const batch = rows.slice(index, index + 100)
@@ -199,7 +201,7 @@ googleDriveRouter.post('/backups/backfill', async (req, res) => {
       queued += result.data?.length ?? 0
     }
   }
-  res.status(202).json({ scanned, queued, truncated: buckets.some(() => scanned >= limitPerBucket), message: 'Existing media scan completed. Backup jobs will run in the background.' })
+  res.status(202).json({ scanned, queued, truncated, message: 'Existing media scan completed. Backup jobs will run in the background.' })
 })
 
 googleDriveRouter.get('/backups/failed', async (req, res) => {
