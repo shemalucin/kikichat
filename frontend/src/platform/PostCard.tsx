@@ -55,14 +55,14 @@ export function PostMedia({ post, inModal, me }: { post: Post; inModal?: boolean
   const media = mediaOf(post)
   const [ratio, setRatio] = useState(media.kind === 'embed' ? 16 / 9 : media.kind === 'video' ? 4 / 5 : 1)
   const [playing, setPlaying] = useState(false)
-  if (media.kind === 'none') return null
   const images = imagesOf(post)
-  if (images.length > 1) {
+  if (post.media_type === 'image' && images.length > 1) {
     return <div className="post-media-gesture" onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); like() }} onTouchEnd={mediaTouchEnd}>
       <Carousel key={post.id} id={post.id} images={images} alt={post.caption} keyboard={inModal}
         onOpen={inModal ? undefined : () => openPost(post.id)} />
     </div>
   }
+  if (media.kind === 'none') return null
   if (media.kind === 'link') {
     return (
       <a className="link-preview" href={media.src} target="_blank" rel="noreferrer" onClick={() => recordView(post.id)}>

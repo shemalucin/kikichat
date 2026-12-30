@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { Bunny } from './auth/Bunny'
 import { useToast } from './components/toast-context'
-import { linkError, openedFromRecoveryLink, supabase } from './lib/supabase'
+import { connectionConfigured, linkError, openedFromRecoveryLink, supabase } from './lib/supabase'
 import './App.css'
 
 const AuthScreen = lazy(() => import('./auth/AuthScreen').then((m) => ({ default: m.AuthScreen })))
@@ -22,6 +22,10 @@ export default function App() {
   const [recovering, setRecovering] = useState(() => sessionStorage.getItem(RECOVERY_KEY) === '1')
 
   useEffect(() => {
+    if (!connectionConfigured) {
+      setLoading(false)
+      return
+    }
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (event === 'INITIAL_SESSION') return
       if (event === 'PASSWORD_RECOVERY') {
@@ -38,7 +42,6 @@ export default function App() {
     const restore = async () => {
       let { data: { session: stored } } = await supabase.auth.getSession()
       if (stored) {
-        // Confirm the saved session is still valid on the server, not just present in the browser.
         const { error } = await supabase.auth.getUser()
         if (error && [401, 403, 404].includes(error.status ?? 0)) {
           await supabase.auth.signOut({ scope: 'local' })
@@ -48,7 +51,7 @@ export default function App() {
       setSession(stored)
       setLoading(false)
     }
-    restore()
+    void restore()
     return () => listener.subscription.unsubscribe()
   }, [])
 
@@ -62,6 +65,7 @@ export default function App() {
   const publicPath = window.location.pathname.replace(/\/$/, '')
   if (publicPath === '/about') return <Suspense fallback={<main className="loading-screen"><span>Loading About KikiChat…</span></main>}><AboutPage /></Suspense>
   if (publicPath === '/privacy') return <Suspense fallback={<main className="loading-screen"><span>Loading Privacy Policy…</span></main>}><LegalPage kind="privacy" /></Suspense>
+  if (!connectionConfigured) return <main className="loading-screen"><h1>KikiChat</h1><p>Site connection setup is needed.</p><p>Add your Supabase public URL and publishable key in config.js, then reload.</p><small>Never use a service role key in this public file.</small></main>
   if (loading) return (
     <main className="loading-screen" role="status" aria-live="polite" aria-busy="true">
       <Bunny mood="idle" />
