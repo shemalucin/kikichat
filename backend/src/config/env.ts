@@ -25,6 +25,12 @@ const schema = z.object({
   NVIDIA_API_KEY: z.string().trim().optional(),
   NVIDIA_MODEL: z.string().trim().min(1).default('nvidia/nemotron-3.5-lightning-30b-a3b'),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+  R2_ACCOUNT_ID: z.string().trim().optional(),
+  R2_ACCESS_KEY_ID: z.string().trim().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().trim().optional(),
+  R2_BUCKET_NAME: z.string().trim().optional(),
+  R2_PUBLIC_URL: z.url().optional(),
+  R2_MAX_VIDEO_BYTES: z.coerce.number().int().positive().max(5 * 1024 * 1024 * 1024).default(300 * 1024 * 1024),
 })
 
 const parsed = schema.safeParse(process.env)
