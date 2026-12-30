@@ -7,7 +7,7 @@ let refreshedAt = 0
 const normalise = (ip: string) => ip.startsWith('::ffff:') ? ip.slice(7) : ip
 
 export const ipBlockMiddleware: RequestHandler = async (req, res, next) => {
-  if (req.method === 'OPTIONS' || req.path.startsWith('/admin') || req.path === '/auth/login' || req.path === '/auth/refresh') return next()
+  if (req.method === 'OPTIONS' || req.path.startsWith('/admin-console') || req.path === '/auth/refresh') return next()
   try {
     if (Date.now() - refreshedAt > 15000) {
       const response = await admin.from('admin_ip_rules').select('ip_address,expires_at').limit(2000)
