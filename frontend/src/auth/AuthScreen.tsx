@@ -131,10 +131,15 @@ export function AuthScreen() {
         await startSession(session, remember, 'Signed in.')
       } else if (mode === 'verify') {
         const { session } = await api.verifyOtp(values.email.trim(), values.otp)
-        // Keep the auth screen mounted after verification so the user can connect Drive or skip.
+        // Preserve the onboarding route while Supabase establishes the verified session.
         sessionStorage.setItem('kikichat.signup-drive-onboarding', '1')
-        setShowDriveStep(true)
-        await startSession(session, true, 'Email verified. Your account is ready.')
+        try {
+          await startSession(session, true, 'Email verified. Your account is ready.')
+          setShowDriveStep(true)
+        } catch (error) {
+          sessionStorage.removeItem('kikichat.signup-drive-onboarding')
+          throw error
+        }
       } else if (mode === 'forgot') {
         const { message } = await api.forgotPassword(values.email.trim())
         setNotice({ kind: 'success', text: message })
