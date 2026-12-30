@@ -1,0 +1,70 @@
+.au-onboarding-progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 24px;
+}
+.au-onboarding-progress > span {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #727b96;
+  font-size: 11px;
+}
+.au-onboarding-progress b {
+  flex: none;
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(157, 167, 199, .25);
+  border-radius: 50%;
+  font-size: 11px;
+}
+.au-onboarding-progress small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.au-onboarding-progress .complete { color: #9ce5c4; }
+.au-onboarding-progress .complete b { border-color: #3c9b72; background: rgba(60, 155, 114, .14); }
+.au-onboarding-progress .active { color: #fff; font-weight: 800; }
+.au-onboarding-progress .active b { border-color: var(--accent); background: var(--accent); color: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+.au-drive-onboarding { width: 100%; }
+.au-drive-card {
+  display: grid;
+  gap: 22px;
+  padding: 22px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(255,255,255,.055), rgba(255,255,255,.018));
+  box-shadow: 0 18px 46px rgba(0,0,0,.24);
+}
+.au-drive-card-top { display: flex; align-items: flex-start; gap: 15px; }
+.au-drive-icon {
+  flex: none;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--accent) 14%, #111);
+  color: color-mix(in srgb, var(--accent) 40%, white);
+}
+.au-drive-card-top > div { min-width: 0; padding-top: 3px; }
+.au-drive-card-top strong { display: block; color: #fff; font-size: 15px; font-weight: 800; }
+.au-drive-card-top p { margin: 6px 0 0; color: #a3abc3; font-size: 12.5px; line-height: 1.6; }
+.au-drive-email { display: inline-block; margin-top: 8px; color: #8fe0b9; font-size: 12px; overflow-wrap: anywhere; }
+.au-drive-actions { display: grid; gap: 10px; }
+.au-drive-actions button { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 9px; border-radius: 11px; font-size: 13px; font-weight: 800; }
+.au-drive-connect, .au-drive-continue { border: 0; background: var(--accent); color: #fff; box-shadow: 0 9px 22px color-mix(in srgb, var(--accent) 28%, transparent); }
+.au-drive-connect:disabled { opacity: .65; cursor: wait; }
+.au-drive-skip { border: 1px solid rgba(255,255,255,.13); background: rgba(255,255,255,.035); color: #c4c9d9; }
+.au-drive-skip:hover { background: rgba(255,255,255,.08); }
+.au-drive-privacy { display: flex; align-items: flex-start; gap: 7px; margin: 0; color: #7f89a7; font-size: 11px; line-height: 1.6; }
+.au-drive-privacy svg { flex: none; margin-top: 1px; color: #86c9a8; }
+.au-drive-checking { padding: 12px; color: #a3abc3; text-align: center; font-size: 12px; }
+.au-drive-note { margin: 16px 0 0; color: #8992ad; text-align: center; font-size: 11px; line-height: 1.6; }
+@media (max-width: 680px) {
+  .au-drive-card { padding: 17px; gap: 18px; }
+  .au-onboarding-progress { margin-bottom: 20px; }
+  .au-onboarding-progress > span { gap: 5px; font-size: 10px; }
+}
