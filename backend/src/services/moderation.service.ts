@@ -40,13 +40,13 @@ export async function moderate(input: unknown): Promise<Verdict> {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
-      model: 'nvidia/nemotron-3.5-content-safety',
+      model: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
       messages: [{ role: 'system', content: system }, { role: 'user', content }],
       max_tokens: 256,
       temperature: 0.01,
       top_p: 0.95,
       stream: false,
-      chat_template_kwargs: { request_categories: '/categories' },
+      chat_template_kwargs: { enable_thinking: false },
     }),
     signal: AbortSignal.timeout(25_000),
   })
@@ -149,7 +149,7 @@ async function handle(job: Job) {
     }))
   }
   must(await admin.from('moderation_logs').insert({ user_id: job.user_id, event_type: job.event_type, source_table: job.source_table,
-    source_id: job.source_id, decision: status, confidence: bad?.score ?? null, model: 'nvidia/nemotron-3.5-content-safety' }))
+    source_id: job.source_id, decision: status, confidence: bad?.score ?? null, model: 'nvidia/nemotron-3.5-super-vl-120b-a12b' }))
 }
 
 let busy = false, reviewedAt = 0, moderationSettingCheckedAt = 0, moderationEnabled = true
