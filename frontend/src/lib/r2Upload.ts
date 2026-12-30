@@ -17,7 +17,7 @@ async function apiRequest(path: string, token: string, body: unknown, method = '
     body: JSON.stringify(body),
   })
   const result = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(result?.error?.message || result?.message || 'Cloud video storage request failed.')
+  if (!response.ok) throw new Error(result?.error?.message || result?.message || 'Cloud media storage request failed.')
   return result
 }
 
@@ -41,7 +41,7 @@ export async function uploadVideoToR2(
   onProgress: (uploadedBytes: number, totalBytes: number) => void = () => undefined,
 ) {
   const token = await accessToken()
-  const extension = file.name.match(/\\.([a-z0-9]{2,8})$/i)?.[1]?.toLowerCase() || 'mp4'
+  const extension = file.name.match(/\.([a-z0-9]{2,8})$/i)?.[1]?.toLowerCase() || 'mp4'
   const byExtension: Record<string, string> = {
     mp4: 'video/mp4', m4v: 'video/x-m4v', mov: 'video/quicktime', webm: 'video/webm',
     '3gp': 'video/3gpp', avi: 'video/x-msvideo', mpeg: 'video/mpeg', mpg: 'video/mpeg',
@@ -94,6 +94,35 @@ export async function uploadVideoToR2(
     await apiRequest('/multipart/abort', token, { key: init.key, uploadId: init.uploadId }, 'DELETE').catch(() => undefined)
     throw error
   }
+}
+
+/** Uploads a post image or generated thumbnail directly to R2 using a short-lived signed URL. */
+export async function uploadImageToR2(
+  blob: Blob,
+  onProgress: (uploadedBytes: number, totalBytes: number) => void = () => undefined,
+) {
+  const token = await accessToken()
+  const contentType = blob.type || 'image/jpeg'
+  const signed = await apiRequest('/object/upload-url', token, {
+    size: blob.size,
+    contentType,
+  }) as { key: string; uploadUrl: string; url: string }
+  await new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('PUT', signed.uploadUrl)
+    xhr.setRequestHeader('Content-Type', contentType)
+    xhr.upload.onprogress = event => {
+      if (event.lengthComputable) onProgress(event.loaded, blob.size)
+    }
+    xhr.onload = () => xhr.status >= 200 && xhr.status < 300
+      ? resolve()
+      : reject(new Error(`Cloud image upload failed (HTTP ${xhr.status}).`))
+    xhr.onerror = () => reject(new Error('Network connection dropped while uploading the image.'))
+    xhr.onabort = () => reject(new Error('Image upload was interrupted.'))
+    xhr.send(blob)
+  })
+  onProgress(blob.size, blob.size)
+  return { url: signed.url, key: signed.key }
 }
 
 export async function deleteR2Upload(key: string) {
