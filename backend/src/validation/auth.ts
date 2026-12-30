@@ -11,7 +11,7 @@ const newPassword = z.string()
   .regex(/[A-Z]/, 'Include at least one uppercase letter.')
   .regex(/[a-z]/, 'Include at least one lowercase letter.')
   .regex(/[0-9]/, 'Include at least one number.')
-  .regex(/[^A-Za-z0-9\\s]/, 'Include at least one special character.')
+  .regex(/[^A-Za-z0-9\s]/, 'Include at least one special character.')
 
 export const registerSchema = z.object({
   fullName: z.string().trim().min(2, 'Enter your full name.').max(80, 'Keep your name under 80 characters.'),
