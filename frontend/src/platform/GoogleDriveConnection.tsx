@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Cloud, CloudOff, ExternalLink, ShieldCheck } from 'lucide-react'
 import { API_URL } from '../config'
+import '../auth/DriveOnboarding.css'
 import { supabase } from '../lib/supabase'
 
 type DriveStatus = { connected: boolean; email?: string }
