@@ -50,3 +50,20 @@ export async function sendSignupOtp(email: string, fullName: string, code: strin
     throw new ApiError(502, 'email_delivery_failed', 'Email delivery failed. Check that the Brevo sender is verified and try again later.')
   }
 }
+
+/** Plain-text recovery update. Returns false instead of failing the request. */
+export async function sendRecoveryEmail(email: string, reference: string, status: string, note = '') {
+  try {
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { accept: 'application/json', 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        sender: { name: env.BREVO_SENDER_NAME, email: env.BREVO_SENDER_EMAIL }, to: [{ email }],
+        subject: `KikiChat recovery report ${reference}`,
+        textContent: `Report ${reference} status: ${status.replace('_', ' ')}.\n${note}\nReviews take at least 5 days. KikiChat will never ask for your password.`,
+      }),
+      signal: AbortSignal.timeout(8000),
+    })
+    return response.ok
+  } catch { return false }
+}

@@ -6,7 +6,9 @@ import { publishScheduledDrafts } from './services/content-scheduler.service.js'
 const moderationTimer = setInterval(() => { void runModerationBatch() }, 2500)
 moderationTimer.unref()
 
-const contentTimer = setInterval(() => { void publishScheduledDrafts() }, 30_000)
+// Requires an always-on Node service. Publication is never before scheduled_at; network latency can delay it.
+void publishScheduledDrafts()
+const contentTimer = setInterval(() => { void publishScheduledDrafts() }, 1_000)
 contentTimer.unref()
 
 const server = app.listen(env.PORT, async () => {
