@@ -56,3 +56,20 @@ On the free plan the backend sleeps when idle, so the first request can take abo
 
 If Render gives you different addresses, change `APP_URL` and `CLIENT_ORIGINS` in `render.yaml`,
 `VITE_API_URL` in `frontend/.env.production`, and the Supabase URLs above.
+
+## 6. Cloudflare R2 (post and story photos/videos)
+
+KikiChat keeps account data, posts, comments and media URLs in Supabase Database. New public post/story photos and videos are stored in Cloudflare R2. Private one-to-one and group-chat attachments remain in Supabase Storage so they do not become public.
+
+1. In Cloudflare, open **R2 Object Storage** and create a **Standard** bucket, for example `kikichat-media`.
+2. Create an R2 API token / S3 credentials with permission to read and write objects in this bucket. Copy the Account ID, Access Key ID and Secret Access Key. Keep the Secret Access Key only in Render; never put it in frontend code or a public repository.
+3. Enable public read access for this bucket and connect a custom domain such as `media.your-domain.example` (or use the R2 public development URL for a temporary test). Set that full public base URL as `R2_PUBLIC_URL`.
+4. In the bucket's **CORS** settings, allow these origins: `https://kikichat.site.je`, `https://www.kikichat.site.je`, and `http://localhost:5173`. Allow methods `GET`, `HEAD`, and `PUT`; allow header `Content-Type`; expose `ETag`; set max age to `3600`. Add the Render-hosted frontend origin too if it is used.
+5. In the Render backend service, set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, and `R2_PUBLIC_URL`. Keep `R2_MAX_VIDEO_BYTES=314572800` for the 300 MB video limit, then deploy the backend.
+
+Images are sent directly to R2 using a short-lived signed upload URL. Videos use 8 MiB multipart chunks, parallel upload, progress reporting and automatic retry for failed parts. The API verifies uploads before the public URL can be saved. Deleting a post or story also removes its own R2 object; legacy public media in Supabase Storage is cleaned up when deleted.
+
+**Important:** Browser uploads require the R2 bucket CORS policy and a public-read domain for these public feed/story files. Do not store private chat files or secrets in this public bucket. Existing older images/videos already stored in Supabase are not bulk-moved by this code change; they remain available there until a separate verified migration is run. Configure an R2 lifecycle rule to abort incomplete multipart uploads after 7 days.
+
+R2's current free tier includes 10 GB-month Standard storage, 1 million Class A requests and 10 million Class B requests monthly; internet egress is free. Usage above free allowances can be billed. See [Cloudflare R2 pricing](https://developers.cloudflare.com/r2/pricing/).
+
