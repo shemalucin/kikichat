@@ -86,10 +86,17 @@ export type Media =
 
 export function mediaOf(post: Post): Media {
   if (post.media_type !== 'link') {
-    if (!post.media_url) return { kind: 'none' }
-    return post.media_type === 'video'
-      ? { kind: 'video', src: post.media_url, poster: post.thumbnail_url }
-      : { kind: 'image', src: post.media_url }
+    if (post.media_type === 'video') {
+      return post.media_url
+        ? { kind: 'video', src: post.media_url, poster: post.thumbnail_url }
+        : { kind: 'none' }
+    }
+    if (post.media_type === 'image') {
+      // Some multi-image posts store their media only in media_urls.
+      const firstImage = post.media_urls?.find((url) => typeof url === 'string' && url.trim()) || post.media_url
+      return firstImage ? { kind: 'image', src: firstImage } : { kind: 'none' }
+    }
+    return { kind: 'none' }
   }
   const url = safeUrl(post.external_url)
   if (!url) return { kind: 'none' }
