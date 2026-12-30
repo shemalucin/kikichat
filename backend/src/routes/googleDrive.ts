@@ -115,18 +115,31 @@ async function uploadDriveObject(token: string, folderId: string, name: string, 
   if (!start.ok) throw new ApiError(502, 'drive_upload_start_failed', 'Google Drive could not start the backup upload.')
   const sessionUrl = start.headers.get('location')
   if (!sessionUrl) throw new ApiError(502, 'drive_upload_start_failed', 'Google Drive did not return an upload session.')
-  const response = await fetch(sessionUrl, {
-    method: 'PUT',
-    headers: {
-      Authorization: 'Bearer ' + token,
-      'Content-Type': mimeType,
-      'Content-Length': String(file.size),
-      'Content-Range': `bytes 0-${Math.max(0, file.size - 1)}/${file.size}`,
-    },
-    body: file,
-  })
-  const result = await response.json().catch(() => ({})) as { id?: string; name?: string; size?: string; error?: { message?: string } }
-  if (!response.ok || !result.id) throw new ApiError(502, 'drive_upload_failed', 'Google Drive could not finish saving this backup.')
+  const chunkSize = 8 * 1024 * 1024 // 8 MiB; a multiple of Google's 256 KiB resumable-upload granularity.
+  let offset = 0
+  let result: { id?: string; name?: string; size?: string; error?: { message?: string } } = {}
+  while (offset < file.size) {
+    const chunkEnd = Math.min(offset + chunkSize, file.size)
+    const response = await fetch(sessionUrl, {
+      method: 'PUT',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        'Content-Type': mimeType,
+        'Content-Length': String(chunkEnd - offset),
+        'Content-Range': `bytes ${offset}-${chunkEnd - 1}/${file.size}`,
+      },
+      body: file.slice(offset, chunkEnd),
+    })
+    if (response.status === 308) {
+      const range = response.headers.get('range')
+      offset = range ? Number(range.match(/-(\\d+)$/)?.[1] ?? (chunkEnd - 1)) + 1 : chunkEnd
+      continue
+    }
+    result = await response.json().catch(() => ({})) as typeof result
+    if (!response.ok || !result.id) throw new ApiError(502, 'drive_upload_failed', 'Google Drive could not finish saving this backup.')
+    offset = chunkEnd
+  }
+  if (!result.id) throw new ApiError(502, 'drive_upload_failed', 'Google Drive did not confirm the completed backup.')
   return result
 }
 
