@@ -4,6 +4,8 @@ import { runModerationBatch } from './services/moderation.service.js'
 import { publishScheduledDrafts } from './services/content-scheduler.service.js'
 import { processGoogleDriveBackupBatch } from './routes/googleDrive.js'
 
+console.info('Content moderation worker enabled')
+void runModerationBatch()
 const moderationTimer = setInterval(() => { void runModerationBatch() }, 15_000)
 moderationTimer.unref()
 
