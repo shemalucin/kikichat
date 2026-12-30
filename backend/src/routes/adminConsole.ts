@@ -288,6 +288,14 @@ adminConsoleRouter.get('/content', permit('super_admin', 'moderator'), async (_r
   const enrich = (rows: any[]) => rows.map(row => ({ ...row, profile: profiles.find(profile => profile.id === row.user_id) ?? null }))
   res.json({ posts: enrich(postRows), stories: enrich(storyRows) })
 })
+adminConsoleRouter.delete('/comments/:id', permit('super_admin', 'moderator'), async (req, res) => {
+  const commentId = recordId(String(req.params.id))
+  const existing = result(await admin.from('comments').select('id,user_id,post_id').eq('id', commentId).maybeSingle()).data
+  if (!existing) throw new ApiError(404, 'not_found', 'Comment not found.')
+  result(await admin.from('comments').delete().eq('id', commentId))
+  await audit(req as AdminRequest, 'moderate_comment_removed', commentId, { user_id: existing.user_id, post_id: existing.post_id })
+  res.json({ ok: true })
+})
 adminConsoleRouter.patch('/content/:type/:id', permit('super_admin', 'moderator'), async (req, res) => {
   const targetId = recordId(String(req.params.id))
   const parsed = z.object({ status: z.enum(['approved', 'review', 'removed']) }).safeParse(req.body)
