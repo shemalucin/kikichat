@@ -30,6 +30,7 @@ export default function App() {
       }
       if (event === 'SIGNED_OUT') {
         sessionStorage.removeItem(RECOVERY_KEY)
+        sessionStorage.removeItem('kikichat.signup-drive-onboarding')
         setRecovering(false)
       }
       setSession(nextSession)
@@ -69,7 +70,7 @@ export default function App() {
       <div className="loading-track"><i /></div>
     </main>
   )
-  if (!session) return <Suspense fallback={<main className="loading-screen" role="status"><Bunny mood="idle" /><span>Opening your sign-in…</span></main>}><AuthScreen /></Suspense>
+  if (!session || sessionStorage.getItem('kikichat.signup-drive-onboarding') === '1') return <Suspense fallback={<main className="loading-screen" role="status"><Bunny mood="idle" /><span>Opening your sign-in…</span></main>}><AuthScreen /></Suspense>
   if (recovering) {
     return <Suspense fallback={<main className="loading-screen" role="status"><Bunny mood="idle" /><span>Preparing password reset…</span></main>}>
       <ResetPassword onDone={() => { sessionStorage.removeItem(RECOVERY_KEY); setRecovering(false) }} />
