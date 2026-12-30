@@ -4,6 +4,7 @@ import { Bell, Cloud, ChevronRight, Database, FileText, KeyRound, Languages, Loc
 import { useToast } from '../components/toast-context'
 import { api } from '../lib/api'
 import { supabase } from '../lib/supabase'
+import { backupUploadedMedia } from '../lib/googleDriveBackup'
 import { AccountSections } from './AccountSections'
 import { avatarOf, safeUrl, type Profile } from './data'
 import { DEFAULTS, normalizeLanguage, setPrefs, usePrefs, type Prefs } from './prefs'
@@ -224,6 +225,9 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
     const url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl
     const update = await supabase.from('profiles').update({ avatar_url: `${url}?v=${Date.now()}` }).eq('id', me)
     if (update.error) throw new Error('Could not save the picture.')
+    void backupUploadedMedia([{ bucket: 'avatars', path }]).then((result) => {
+      if (result.failed) toast('error', 'Your profile photo is saved in KikiChat Storage, but its Google Drive backup did not finish.')
+    })
     await onChanged()
     return 'Picture updated.'
   })()
