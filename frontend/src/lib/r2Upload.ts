@@ -122,7 +122,13 @@ export async function uploadImageToR2(
     xhr.send(blob)
   })
   onProgress(blob.size, blob.size)
-  return { url: signed.url, key: signed.key }
+  try {
+    const verified = await apiRequest('/object/complete', token, { key: signed.key, size: blob.size })
+    return { url: verified.url as string, key: verified.key as string }
+  } catch (error) {
+    await apiRequest('/object', token, { key: signed.key }, 'DELETE').catch(() => undefined)
+    throw error
+  }
 }
 
 export async function deleteR2Upload(key: string) {
