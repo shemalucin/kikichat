@@ -333,3 +333,15 @@
 .audio-track-art .audio-equalizer { position: absolute; inset: auto 0 0; height: 18px; justify-content: center; background: rgba(0, 0, 0, .65); }
 
 .audio-pill-remove { margin-left: auto; display: grid; place-items: center; background: none; border: 0; color: inherit; cursor: pointer; }
+
+/* Song artwork can be positioned over either a photo or a video and hidden without muting audio. */
+.audio-post-photo > video { width:100%;height:100%;display:block;object-fit:contain;background:#090909; }
+.audio-photo-track-pill-draggable { z-index:3; width:min(340px,calc(100% - 24px)); cursor:grab; user-select:none; }
+.audio-photo-track-pill-draggable:active { cursor:grabbing; }
+.audio-pill-drag-hint { position:absolute; right:8px; top:-18px; color:#ddd; font-size:9px; opacity:.75; }
+.audio-artwork-controls { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid #333;border-radius:10px;background:#181818; }
+.audio-artwork-controls span { display:grid;gap:3px;min-width:0; }
+.audio-artwork-controls strong { font-size:12px;color:#f4f4f4; }
+.audio-artwork-controls small { font-size:10px;color:#999; }
+.audio-artwork-controls button { min-height:34px;display:flex;align-items:center;gap:6px;padding:0 10px;border:1px solid #ff7900;border-radius:8px;color:#ff9b4a;background:#ff790014;font-size:11px;font-weight:750;white-space:nowrap; }
+@media(max-width:720px){.audio-artwork-controls{align-items:flex-start}.audio-artwork-controls button{min-height:32px}.audio-post-photo{min-height:260px}}
