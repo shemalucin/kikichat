@@ -140,6 +140,7 @@ function Slide({ post, me, active, near, ahead, muted, setMuted, next, chat, com
   const [paused, setPaused] = useState(false)
   const [buffering, setBuffering] = useState(false)
   const playbackNotified = useRef(false)
+  const viewRecorded = useRef(false)
   const liked = post.likes.some((l) => l.user_id === me)
   const saved = Boolean(post.saved_posts?.some((item) => item.user_id === me))
 
@@ -190,7 +191,7 @@ function Slide({ post, me, active, near, ahead, muted, setMuted, next, chat, com
       <div className="rv-stage">
         {near && media.kind === 'video' && <video ref={video} src={media.src} poster={media.poster ?? undefined} muted={muted} playsInline preload={active || ahead ? 'auto' : 'metadata'} onWaiting={() => setBuffering(true)} onCanPlay={() => setBuffering(false)} onEnded={(e) => { if (chat) void e.currentTarget.play(); else next() }}
           onClick={(e) => { const v = e.currentTarget; if (v.paused) void v.play(); else v.pause() }}
-          onPlay={() => setPaused(false)} onPause={() => setPaused(active)} onPlaying={() => { setBuffering(false); if (active) { recordView(post.id); if (!playbackNotified.current) { playbackNotified.current = true; onPlaybackStarted() } } }} />}
+          onPlay={() => setPaused(false)} onPause={() => setPaused(active)} onTimeUpdate={e => { const v = e.currentTarget; if (!viewRecorded.current && Number.isFinite(v.duration) && v.duration > 0 && v.currentTime >= Math.min(3, v.duration * 0.9)) { viewRecorded.current = true; recordView(post.id) } }} onPlaying={() => { setBuffering(false); if (active && !playbackNotified.current) { playbackNotified.current = true; onPlaybackStarted() } }} />}
         {active && media.kind === 'embed' && <iframe src={`${media.src}${muted ? '&mute=1&muted=1' : ''}`} title="Reel" allow="autoplay; encrypted-media; fullscreen" allowFullScreen onLoad={() => { if (!playbackNotified.current) { playbackNotified.current = true; onPlaybackStarted() } }} />}
         {buffering && active && !paused && <span className="rv-buffer" role="status" aria-label="Loading video" />}
         {paused && active && <span className="sp-play"><Play fill="currentColor" /></span>}
