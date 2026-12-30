@@ -37,3 +37,14 @@ export const verifyOtpSchema = z.object({
 })
 
 export const resendOtpSchema = z.object({ email })
+
+export const passwordResetVerifySchema = verifyOtpSchema
+export const passwordResetCompleteSchema = z.object({
+  email,
+  resetToken: z.string().min(32).max(256),
+  password: newPassword,
+  confirmPassword: z.string(),
+}).refine((data) => data.password === data.confirmPassword, {
+  path: ['confirmPassword'],
+  message: 'Passwords do not match.',
+})
