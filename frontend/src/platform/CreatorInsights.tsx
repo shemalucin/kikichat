@@ -53,7 +53,7 @@ export function CreatorInsights() {
  const growthFor=(key:string)=>{const now=growth?.current?.[key]||0,old=growth?.previous?.[key]||0;if(!growth)return '';if(old===0)return now>0?'New activity':'—';const pct=Math.round((now-old)/old*100);return (pct>0?'+':'')+pct+'% vs previous'}
  const metrics=[['Audience reach',summary?.reach||0,BarChart3,'reach'],['Story views',summary?.story_views||0,Eye,'story_views'],['Likes',summary?.likes||0,Heart,'likes'],['Comments',summary?.comments||0,MessageCircle,'comments'],['Shares',summary?.shares||0,Share2,'shares'],['Saves',summary?.saves||0,Bookmark,'saves']] as const
  return <section className="page creator-insights">
-  <header className="ci-heading"><div><span className="ci-eyebrow">CREATOR STUDIO</span><h1>Creator insights</h1><p>Understand how your posts, videos and Spotlight clips perform.</p></div><button className="ci-refresh" onClick={()=>void load()} aria-label="Refresh insights"><RefreshCw size={17}/></button></header>
+  <header className="ci-heading"><div><span className="ci-eyebrow">CREATOR STUDIO</span><h1>Creator insights</h1><p>Track real views on your photos, videos, Spotlight clips and Stories.</p></div><button className="ci-refresh" onClick={()=>void load()} aria-label="Refresh insights"><RefreshCw size={17}/></button></header>
   <nav className="ci-period" aria-label="Analytics period">{[7,30].map(v=><button key={v} className={days===v?'active':''} onClick={()=>setDays(v)}>{v} days</button>)}</nav>
   {error&&<p className="ci-error" role="status">{error}</p>}
   {loading?<div className="ci-skeleton"><i/><i/><i/><i/><i/><i/></div>:summary&&<>
@@ -70,7 +70,7 @@ export function CreatorInsights() {
    <section className="ci-section"><div className="ci-section-head"><div><h2>Top performing content</h2><p>Ranked by views, likes and comments.</p></div></div>
     {summary.top_posts.length?<div className="ci-top-list">{summary.top_posts.map((p,i)=><button className="ci-top-row" key={p.id} onClick={()=>void open(p.id)}><span className="ci-rank">{i+1}</span><span className="ci-top-copy"><strong>{p.caption||'Untitled post'}</strong><small>{p.media_type} · {fmt(p.views)} views · {fmt(p.likes)} likes · {fmt(p.comments)} comments</small></span><span className="ci-arrow">›</span></button>)}</div>:<Empty title="No content insights yet" text="Publish a post, video or Spotlight clip to start measuring performance."/>}
    </section>
-   <section className="ci-section"><div className="ci-section-head"><div><h2>Top Stories by views</h2><p>Story views are counted once per viewer per Story.</p></div></div>
+   <section className="ci-section"><div className="ci-section-head"><div><h2>Top Stories by views</h2><p>All-time Story views · each viewer counts once per Story.</p></div></div>
     {summary.top_stories.length?<div className="ci-top-list">{summary.top_stories.map((s,i)=><div className="ci-top-row ci-story-row" key={s.id}><span className="ci-rank">{i+1}</span><span className="ci-top-copy"><strong>{s.caption||'Untitled Story'}</strong><small>{s.media_type} · {fmt(s.views)} views</small></span><span className="ci-story-views"><Eye size={14}/>{fmt(s.views)}</span></div>)}</div>:<p className="ci-empty">Your published Stories will appear here once people view them.</p>}
    </section>
   </>}
