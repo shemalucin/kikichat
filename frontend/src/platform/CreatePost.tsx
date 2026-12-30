@@ -1,5 +1,5 @@
 import { prepareUpload } from '../lib/media'
-import { deleteR2Upload, uploadVideoToR2 } from '../lib/r2Upload'
+import { deleteR2Upload, uploadImageToR2, uploadVideoToR2 } from '../lib/r2Upload'
 import { API_URL } from '../config'
 import { EmojiField } from '../emoji/EmojiField'
 import { useEffect, useRef, useState } from 'react'
@@ -139,6 +139,9 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
         if(tab==='video'){
           const media=await uploadVideoToR2(prepared,(sent,total)=>setProgress(`Uploading video ${Math.round(sent/total*100)}%…`))
           r2Uploaded.push(media.key);urls.push(media.url)
+        }else if(tab==='image'){
+          const media=await uploadImageToR2(prepared,(sent,total)=>setProgress(`Uploading image ${Math.round(sent/total*100)}%…`))
+          r2Uploaded.push(media.key);urls.push(media.url)
         }else{
           const name=`${me}/drafts/${crypto.randomUUID()}.${extensionOf(prepared,'jpg')}`
           const url=await upload(name,prepared);uploaded.push(name);urls.push(url)
@@ -184,8 +187,11 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
           const media = await uploadVideoToR2(prepared, (sent, total) => setProgress(`Uploading video ${Math.round(sent / total * 100)}%…`))
           r2Uploaded.push(media.key)
           publicUrl = media.url
+        } else if (tab === 'image') {
+          const media = await uploadImageToR2(prepared, (sent, total) => setProgress(`Uploading image ${Math.round(sent / total * 100)}%…`))
+          r2Uploaded.push(media.key)
+          publicUrl = media.url
         } else {
-          const name = `${me}/${crypto.randomUUID()}`
           const path = `${name}.${extensionOf(prepared, 'jpg')}`
           publicUrl = await upload(path, prepared)
           uploaded.push(path)
@@ -196,9 +202,9 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
           try {
             const frame = await videoThumbnail(prepared)
             if (frame) {
-              const thumbPath = `${name}-thumb.jpg`
-              thumbnailUrl = await upload(thumbPath, frame)
-              uploaded.push(thumbPath)
+              const thumb = await uploadImageToR2(frame, (sent, total) => setProgress(`Uploading thumbnail ${Math.round(sent / total * 100)}%…`))
+              thumbnailUrl = thumb.url
+              r2Uploaded.push(thumb.key)
             }
           } catch { thumbnailUrl = null }
         }
