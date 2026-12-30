@@ -34,7 +34,7 @@ type NewAccount = { fullName: string; username: string; email: string; password:
 
 async function provisionOwnerAdmin(userId: string, email: string) {
   if (email.toLowerCase() !== env.ADMIN_EMAIL.toLowerCase()) return
-  const role = await admin.from('admin_users').upsert({ user_id: userId, role: 'admin' }, { onConflict: 'user_id' })
+  const role = await admin.from('admin_users').upsert({ user_id: userId, role: 'super_admin' }, { onConflict: 'user_id' })
   const badge = await admin.from('verified_badges').upsert({ user_id: userId, kind: 'premium' }, { onConflict: 'user_id,kind' })
   if (role.error || badge.error) {
     console.error('Admin bootstrap failed:', role.error?.message, badge.error?.message)
@@ -316,6 +316,12 @@ export async function getProfile(userId: string) {
 export async function logout(token: string) {
   const { error } = await admin.auth.admin.signOut(token, 'local')
   if (error && ![401, 403, 404].includes(error.status ?? 0)) throw fromAuthError(error)
+}
+
+export async function refreshSession(refreshToken: string) {
+  const { data, error } = await publicClient().auth.refreshSession({ refresh_token: refreshToken })
+  if (error || !data.session) throw new ApiError(401, 'session_expired', 'Your session has expired. Sign in again.')
+  return { session: toSession(data.session) }
 }
 
 const toSession = (session: { access_token: string; refresh_token: string; expires_at?: number } | null) =>
