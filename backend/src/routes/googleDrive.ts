@@ -190,7 +190,7 @@ googleDriveRouter.post('/backups/backfill', async (req, res) => {
         if (entries.length < 100) break
       }
     }
-    if (bucketScanned >= limitPerBucket && folders.length) truncated = true
+    if (bucketScanned >= limitPerBucket) truncated = true
     scanned += bucketScanned
     for (let index = 0; index < rows.length; index += 100) {
       const batch = rows.slice(index, index + 100)
