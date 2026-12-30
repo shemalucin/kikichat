@@ -275,6 +275,13 @@ export function AuthScreen() {
           <button type="button" aria-pressed={signup} onClick={() => switchMode('signup')}>Sign Up</button>
         </div>
       )}
+      {(mode === 'forgot' || mode === 'resetVerify' || mode === 'resetPassword') && (
+        <div className="au-onboarding-progress" aria-label="Password reset progress">
+          <span className={mode === 'forgot' ? 'active' : 'complete'} aria-current={mode === 'forgot' ? 'step' : undefined}><b>1</b><small>Email</small></span>
+          <span className={mode === 'resetVerify' ? 'active' : mode === 'resetPassword' ? 'complete' : ''} aria-current={mode === 'resetVerify' ? 'step' : undefined}><b>2</b><small>Verify OTP</small></span>
+          <span className={mode === 'resetPassword' ? 'active' : ''} aria-current={mode === 'resetPassword' ? 'step' : undefined}><b>3</b><small>New password</small></span>
+        </div>
+      )}
       <header key={mode} className="au-heading">
         <h1>{title}</h1>
         <p>{subtitle}</p>
