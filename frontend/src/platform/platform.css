@@ -1792,3 +1792,7 @@ textarea.field { min-height: 90px; resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   .platform .feed-column .post-card .media-frame-image > img { transition: none; }
 }
+
+.create-video-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:8px}
+.create-video-actions>button{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:1}
+@media(max-width:520px){.create-video-actions{flex-direction:column}.create-video-actions>button{width:100%}}
