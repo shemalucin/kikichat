@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 // So a post opened from the feed starts on the photo the reader was looking at.
 const lastSlide = new Map<string, number>()
+const imageFrameRatio = (width: number, height: number) => width > 0 && height > 0 ? Math.max(4 / 5, Math.min(1.91, width / height)) : 4 / 5
 
 const smooth = () =>
   document.documentElement.dataset.motion !== 'false' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -17,6 +18,7 @@ export function Carousel({ id, images, alt, onOpen, keyboard }: {
 }) {
   const track = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(() => Math.min(lastSlide.get(id) ?? 0, images.length - 1))
+  const [frameRatio, setFrameRatio] = useState(4 / 5)
   /** Where an arrow press is heading, so quick repeat presses each move one further. */
   const target = useRef<number | null>(null)
 
@@ -61,14 +63,14 @@ export function Carousel({ id, images, alt, onOpen, keyboard }: {
   })
 
   return (
-    <div className="media-frame carousel" role="group" aria-roledescription="carousel" aria-label={`${images.length} photos`}
+    <div className="media-frame carousel image-carousel" style={{ aspectRatio: frameRatio }} role="group" aria-roledescription="carousel" aria-label={`${images.length} photos`}
       onKeyDown={keyboard ? undefined : onArrowKey}>
       {/* A swipe or a manual scroll cancels any arrow press still in progress. */}
       <div className="carousel-track" ref={track} tabIndex={0} onScroll={onScroll}
         onPointerDown={() => { target.current = null }} onWheel={() => { target.current = null }}>
         {images.map((src, i) => (
           <div className="carousel-slide" key={src}>
-            <img src={src} alt={`${alt || 'Photo'} (${i + 1} of ${images.length})`} loading="lazy" draggable={false} onClick={onOpen} />
+            <img src={src} alt={`${alt || 'Photo'} (${i + 1} of ${images.length})`} loading="lazy" draggable={false} onLoad={(event) => { if (i === 0) setFrameRatio(imageFrameRatio(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)) }} onClick={onOpen} />
           </div>
         ))}
       </div>
