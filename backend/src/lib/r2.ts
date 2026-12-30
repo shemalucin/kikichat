@@ -52,7 +52,7 @@ export function r2KeyFromPublicUrl(value: string, userId: string): string | null
     if (!candidate.pathname.startsWith(`${prefix}/`)) return null
     const encodedKey = candidate.pathname.slice(prefix.length + 1)
     const key = decodeURIComponent(encodedKey)
-    return key.startsWith(`${userId}/videos/`) && !key.includes('..') ? key : null
+    return (key.startsWith(`${userId}/videos/`) || key.startsWith(`${userId}/images/`)) && !key.includes('..') ? key : null
   } catch {
     return null
   }
