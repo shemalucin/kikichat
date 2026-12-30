@@ -46,7 +46,7 @@ export const api = {
   verifyOtp: (email: string, code: string) =>
     request<{ session: Tokens }>('/verify-otp', json({ email, code })),
   resendOtp: (email: string) =>
-    request<{ message: string; expiresAt?: string }>('/resend-otp', json({ email })),
+    request<{ message: string; expiresAt?: string; expiresInSeconds?: number }>('/resend-otp', json({ email })),
   forgotPassword: (email: string) => request<{ message: string; expiresInSeconds: number; resendAfterSeconds: number }>('/forgot-password', json({ email })),
   verifyPasswordResetOtp: (email: string, code: string) => request<{ resetToken: string; expiresInSeconds: number }>('/verify-password-reset-otp', json({ email, code })),
   resendPasswordResetOtp: (email: string) => request<{ message: string; expiresInSeconds: number; resendAfterSeconds: number }>('/resend-password-reset-otp', json({ email })),
