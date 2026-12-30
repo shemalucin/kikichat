@@ -138,7 +138,7 @@ adminConsoleRouter.get('/users', permit('super_admin', 'moderator', 'support_age
 adminConsoleRouter.patch('/users/:id', permit('super_admin'), async (req, res) => {
   const userId = recordId(String(req.params.id))
   const parsed = z.object({
-    action: z.enum(['verify', 'unverify', 'shadowban', 'unshadowban', 'suspend', 'ban', 'restore', 'warn']),
+    action: z.enum(['verify', 'unverify', 'shadowban', 'unshadowban', 'suspend', 'ban', 'restore', 'warn', 'delete']),
     days: z.number().int().min(1).max(365).optional(),
     note: z.string().trim().max(1000).optional(),
   }).safeParse(req.body)
@@ -147,6 +147,9 @@ adminConsoleRouter.patch('/users/:id', permit('super_admin'), async (req, res) =
   const now = new Date().toISOString()
   const note = parsed.data.note ?? ''
   switch (parsed.data.action) {
+    case 'delete':
+      result(await admin.auth.admin.deleteUser(userId))
+      break
     case 'verify':
       result(await admin.from('verified_badges').upsert({ user_id: userId, kind: 'verified' }, { onConflict: 'user_id,kind' }))
       break
@@ -277,16 +280,18 @@ adminConsoleRouter.patch('/reports/:id', permit('super_admin', 'moderator'), asy
 })
 
 adminConsoleRouter.get('/content', permit('super_admin', 'moderator'), async (_req, res) => {
-  const [posts, stories] = await Promise.all([
+  const [posts, stories, comments] = await Promise.all([
     admin.from('posts').select('id,user_id,caption,media_type,media_url,created_at,moderation_status').order('created_at', { ascending: false }).limit(200),
     admin.from('stories').select('id,user_id,caption,media_type,media_url,created_at,expires_at,moderation_status').order('created_at', { ascending: false }).limit(200),
+    admin.from('comments').select('id,user_id,post_id,body,created_at').order('created_at', { ascending: false }).limit(300),
   ])
   const postRows = result(posts).data ?? []
   const storyRows = result(stories).data ?? []
-  const ids = [...new Set([...postRows, ...storyRows].map(item => item.user_id))]
+  const commentRows = result(comments).data ?? []
+  const ids = [...new Set([...postRows, ...storyRows, ...commentRows].map(item => item.user_id))]
   const profiles = ids.length ? result(await admin.from('profiles').select('id,username,full_name').in('id', ids)).data ?? [] : []
   const enrich = (rows: any[]) => rows.map(row => ({ ...row, profile: profiles.find(profile => profile.id === row.user_id) ?? null }))
-  res.json({ posts: enrich(postRows), stories: enrich(storyRows) })
+  res.json({ posts: enrich(postRows), stories: enrich(storyRows), comments: enrich(commentRows) })
 })
 adminConsoleRouter.delete('/comments/:id', permit('super_admin', 'moderator'), async (req, res) => {
   const commentId = recordId(String(req.params.id))
