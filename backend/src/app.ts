@@ -74,11 +74,11 @@ app.use('/api', async (req, res, next) => {
   next()
 })
 
+app.use('/api', ipBlockMiddleware)
 app.get('/auth/google/callback', googleDriveCallback)
 app.use('/api/google-drive', googleDriveRouter)
 app.use('/api/auth', authRouter)
 app.use('/api/music', musicRouter)
-app.use('/api', ipBlockMiddleware)
 app.use('/api/admin', adminRouter)
 app.use('/api/admin-console', adminConsoleRouter)
 app.use('/api/content', contentRouter)
