@@ -3,6 +3,7 @@ import { Image as ImageIcon } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { PremiumBadge } from './PremiumBadge'
 import { supabase } from '../lib/supabase'
+import { backupUploadedMedia } from '../lib/googleDriveBackup'
 import { go } from './route'
 import { asPosts, safeUrl, avatarOf, isVideo, nameOf, onChange, POST_FIELDS, type Post, type Profile } from './data'
 import { Empty, FollowButton, PostGrid } from './ui'
@@ -58,6 +59,9 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
     // The version query makes the browser fetch the new photo instead of the cached one.
     const { error: updateError } = await supabase.from('profiles').update({ avatar_url: `${publicUrl}?v=${Date.now()}` }).eq('id', me)
     if (updateError) return toast('error', 'Could not save your photo.')
+    void backupUploadedMedia([{ bucket: 'avatars', path }]).then((result) => {
+      if (result.failed) toast('error', 'Your profile photo is saved in KikiChat Storage, but its Google Drive backup did not finish.')
+    })
     await Promise.all([load(), onChanged()])
     toast('success', 'Photo updated.')
   }
