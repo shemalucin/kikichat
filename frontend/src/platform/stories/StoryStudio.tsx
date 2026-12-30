@@ -258,7 +258,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
               <span className="ks-wave">{Array.from({ length: 50 }, (_, i) => <i key={i} className={i / 50 * length >= music.start && i / 50 * length < music.start + 15 ? 'in' : ''} style={{ height: `${25 + (i * 37) % 70}%` }} />)}
                 <input aria-label="Clip start" type="range" min={0} max={Math.max(0, length - 15)} step={0.5} value={music.start} onChange={(e) => { const start = Number(e.target.value); setMusic({ ...music, start }); if (audio.current) audio.current.currentTime = start }} /></span>
               <small>{music.start.toFixed(0)}s to {(music.start + 15).toFixed(0)}s</small>
-              <button type="button" className="ks-cover-toggle" aria-pressed={stickers.some((s) => s.type === 'music')} onClick={() => { const next = !musicCoverVisible; setMusicCoverVisible(next); if (!stickers.some((s) => s.type === 'music')) add('music', ''); else setStickers((all) => all.map((s) => s.type === 'music' ? { ...s, showArt: next } : s)) }}>
+              <button type="button" className="ks-cover-toggle" aria-pressed={musicCoverVisible} onClick={() => { const next = !musicCoverVisible; setMusicCoverVisible(next); if (!stickers.some((s) => s.type === 'music')) add('music', ''); else setStickers((all) => all.map((s) => s.type === 'music' ? { ...s, showArt: next } : s)) }}>
                 {musicCoverVisible ? <><EyeOff size={14} /> Hide song cover</> : <><Eye size={14} /> Show song cover</>}
               </button>
               <button onClick={() => { audio.current?.pause(); setPlaying(false); setMusic(null); setMusicCoverVisible(true); setStickers((all) => all.filter((s) => s.type !== 'music')) }}>Remove song</button>
