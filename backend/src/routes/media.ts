@@ -102,7 +102,7 @@ mediaRouter.post('/object/upload-url', async (req, res) => {
     size: z.number().int().positive().max(MAX_IMAGE_BYTES),
     contentType: z.string().min(1).max(100),
   }).safeParse(req.body)
-  if (!input.success) throw new ApiError(400, 'invalid_image', 'Choose a supported image up to 5 MB.')
+  if (!input.success) throw new ApiError(400, 'invalid_image', 'Choose a supported image up to 25 MB.')
   const extension = IMAGE_TYPES[input.data.contentType]
   if (!extension) throw new ApiError(415, 'unsupported_media', 'Use JPG, PNG, WebP or GIF images.')
   const userId = owner(req)
