@@ -1,4 +1,5 @@
 import { fastStart } from '../../lib/media'
+import { backupUploadedMedia } from '../../lib/googleDriveBackup'
 import { API_URL } from '../../config'
 import { EmojiField } from '../../emoji/EmojiField'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
@@ -195,6 +196,9 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
       }
       const { error } = await supabase.from('stories').insert({ user_id: me, media_type: kind, media_url: path, background_style: style, music_data: music, sticker_data: stickers, audience, caption: caption.trim() })
       if (error) throw error
+      if (path) void backupUploadedMedia([{ bucket: 'stories-media', path }]).then((result) => {
+        if (result.failed) toast('error', 'Your story is safe in KikiChat Storage, but its Google Drive backup did not finish.')
+      })
       onShared()
     } catch {
       if (path) void supabase.storage.from('stories-media').remove([path])
