@@ -2,6 +2,7 @@ import { useCallback,useEffect,useRef,useState,type ChangeEvent,type FormEvent }
 import { FileText,Trash2,RefreshCw,CalendarClock,Edit2,Save,X,ExternalLink,ImagePlus,Video,Film,Clock3,Send,Images,Layers3,LoaderCircle } from 'lucide-react'
 import { API_URL, fetchWithRetry } from '../config'
 import { supabase } from '../lib/supabase'
+import { backupUploadedMedia } from '../lib/googleDriveBackup'
 import { Empty } from './ui'
 import { href } from './route'
 import './drafts.css'
@@ -35,6 +36,7 @@ export function DraftsPage(){
    if(!user)throw new Error('Please sign in again.')
    const bucket=form.targetType==='story'?'stories-media':'post-media'
    const urls:string[]=[]
+   const backupFiles:{bucket:'post-media'|'stories-media';path:string}[]=[]
    for(const file of chosen){
     const safe=file.name.normalize('NFKD').replace(/[^\w.-]/g,'_').slice(-90)
     const path=user.id+'/drafts/'+crypto.randomUUID()+'-'+safe
@@ -42,8 +44,11 @@ export function DraftsPage(){
     if(result.error)throw new Error(result.error.message)
     const publicUrl=supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
     urls.push(publicUrl)
+    backupFiles.push({bucket,path})
    }
    patch({mediaType:type,mediaUrl:urls[0],mediaUrls:type==='image'?urls:[],targetType:form.targetType})
+   // Keep the draft upload in Supabase immediately; Drive mirroring is best-effort and must never block editing.
+   void backupUploadedMedia(backupFiles)
    setNotice(chosen.length>1?chosen.length+' images uploaded and attached.':'Media uploaded and attached to this draft.')
   }catch(e){setError((e as Error).message||'Upload failed.')}
   finally{setUploading(false);if(fileRef.current)fileRef.current.value=''}
