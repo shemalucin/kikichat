@@ -17,7 +17,7 @@ import { ProfileHoverCard } from './ProfileHoverCard'
 import { submitContentReport } from '../lib/api'
 
 /** Like Instagram: the frame follows the media's shape, between 4:5 portrait and 1.91:1 landscape. */
-const frameRatio = (width: number, height: number) => width > 0 && height > 0 ? width / height : 1
+const frameRatio = (width: number, height: number) => width > 0 && height > 0 ? Math.max(4 / 5, Math.min(1.91, width / height)) : 1
 
 async function likeFromMedia(post: Post, me?: string) {
   if (!me || post.likes?.some((row) => row.user_id === me)) return
@@ -84,7 +84,7 @@ export function PostMedia({ post, inModal, me }: { post: Post; inModal?: boolean
     },
   }
   return (
-    <div className="media-frame" style={{ aspectRatio: ratio }} onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); like() }} onTouchEnd={mediaTouchEnd}>
+    <div className={`media-frame ${media.kind === "image" ? "media-frame-image" : "media-frame-video"}`} style={{ aspectRatio: ratio }} onDoubleClick={(e) => { e.preventDefault(); e.stopPropagation(); like() }} onTouchEnd={mediaTouchEnd}>
       {media.kind === 'image' ? (
         <img src={media.src} alt={post.caption} loading="lazy" onClick={inModal ? undefined : mediaClick}
           onLoad={(event) => setRatio(frameRatio(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight))} />
