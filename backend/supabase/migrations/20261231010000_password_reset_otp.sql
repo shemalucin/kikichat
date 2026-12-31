@@ -27,13 +27,13 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $function$
   select u.id, lower(u.email), coalesce(u.raw_user_meta_data->>'full_name', '')
   from auth.users u
   where lower(u.email) = lower(trim(p_email))
     and u.email_confirmed_at is not null
   limit 1;
-$;
+$function$;
 
 create or replace function public.store_password_reset_otp(
   p_user_id uuid, p_email text, p_code_hash text, p_expires_at timestamptz,
@@ -43,7 +43,7 @@ returns text
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $function$$
 declare
   current_row public.password_reset_otp_challenges%rowtype;
   next_window timestamptz;
@@ -86,7 +86,7 @@ returns table(status text, user_id uuid)
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $function$$
 declare challenge public.password_reset_otp_challenges%rowtype;
 begin
   select * into challenge from public.password_reset_otp_challenges c
@@ -121,7 +121,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $function$$
 declare matched_user uuid;
 begin
   select user_id into matched_user from public.password_reset_otp_challenges
