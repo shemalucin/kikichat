@@ -161,8 +161,9 @@ export async function login(identifier: string, password: string) {
 
 export async function requestPasswordReset(email: string) {
   const genericMessage = 'If that email has an account, a reset code is on its way.'
-  const { data: userId, error: lookupError } = await admin.rpc('find_password_reset_user', { p_email: email })
+  const { data: userRows, error: lookupError } = await admin.rpc('find_password_reset_user', { p_email: email })
   if (lookupError) throw databaseError('Password reset account lookup failed; apply the password reset OTP migration', lookupError)
+  const userId = Array.isArray(userRows) ? userRows[0]?.user_id : null
   if (!userId) return { message: genericMessage }
 
   const code = randomInt(100_000, 1_000_000).toString()
