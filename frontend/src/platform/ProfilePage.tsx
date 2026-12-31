@@ -4,6 +4,7 @@ import { Image as ImageIcon } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { PremiumBadge } from './PremiumBadge'
 import { supabase } from '../lib/supabase'
+import { uploadDriveMedia } from './driveMedia'
 import { go } from './route'
 import { asPosts, safeUrl, avatarOf, isVideo, nameOf, onChange, POST_FIELDS, type Post, type Profile } from './data'
 import { Empty, FollowButton, PostGrid } from './ui'
@@ -52,12 +53,10 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
   const mine = profile.id === me
 
   const uploadAvatar = async (file: File) => {
-    const path = `${me}/avatar.${file.name.split('.').pop() || 'jpg'}`
-    const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type })
-    if (error) return toast('error', 'Upload failed. Use a JPG, PNG or WebP image under 5 MB.')
-    const publicUrl = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl
-    // The version query makes the browser fetch the new photo instead of the cached one.
-    const { error: updateError } = await supabase.from('profiles').update({ avatar_url: `${publicUrl}?v=${Date.now()}` }).eq('id', me)
+    let publicUrl: string
+    try { publicUrl = await uploadDriveMedia(file, `${me}-avatar-${Date.now()}.${file.name.split('.').pop() || 'jpg'}`) }
+    catch(error) { return toast('error', error instanceof Error ? error.message : 'Upload failed. Use a JPG, PNG or WebP image under 5 MB.') }
+    const { error: updateError } = await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('id', me)
     if (updateError) return toast('error', 'Could not save your photo.')
     await Promise.all([load(), onChanged()])
     toast('success', 'Photo updated.')
