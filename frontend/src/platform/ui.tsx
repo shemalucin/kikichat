@@ -62,9 +62,16 @@ export function FollowButton({ me, userId, label = 'Follow', className = '' }: {
   }
   const text = following ? (followsMe ? 'Friends' : 'Following') : (followsMe ? 'Follow Back' : label)
   return (
-    <button className={`follow-button ${className} ${following ? 'following' : ''} ${followsMe && !following ? 'follow-back' : ''}`}
-      disabled={busy || following === null} aria-busy={busy} onClick={toggle}>
-      {text}
+    <button
+      type="button"
+      className={`follow-button ${className} ${following ? 'following' : ''} ${followsMe && !following ? 'follow-back' : ''}`}
+      data-follow-state={following === null ? 'loading' : following ? 'following' : 'follow'}
+      aria-pressed={following === true}
+      disabled={busy || following === null}
+      aria-busy={busy}
+      onClick={toggle}
+    >
+      <span className="follow-button-label">{text}</span>
     </button>
   )
 }
