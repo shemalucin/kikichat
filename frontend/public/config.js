@@ -6,7 +6,3 @@ window.KIKICHAT_API_URL = 'https://kikichatbackend.onrender.com'
 // Never put a service role key in this public file.
 window.KIKICHAT_SUPABASE_URL = ""
 window.KIKICHAT_SUPABASE_PUBLISHABLE_KEY = ""
-
-// Optional: address of the dedicated Admin Panel (admin/ folder deployed on Render).
-// When set, administrators get an "Open Admin Panel" link in the account menu.
-window.KIKICHAT_ADMIN_URL = ""

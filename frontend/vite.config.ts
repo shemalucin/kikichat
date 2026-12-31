@@ -20,6 +20,6 @@ export default defineConfig({
   plugins: [react(), serviceWorker()],
   server: {
     // Hostname the v0 preview proxy uses while developing in the workspace.
-    allowedHosts: ['media-dashboard-views-4986c3dc82af534b.v0.build', 'redesign-about-page-02ec6f42e1c3daaf.v0.build'],
+    allowedHosts: ['redesign-about-page-02ec6f42e1c3daaf.v0.build'],
   },
 })
