@@ -111,7 +111,7 @@ googleDriveRouter.get('/callback', async (req, res) => {
   configured()
   const state = z.string().safeParse(req.query.state)
   const code = z.string().safeParse(req.query.code)
-  if (!state.success || !code.success) return res.redirect(env.APP_URL + '/?drive=error')
+  if (!state.success || !code.success) return res.redirect(env.APP_URL.replace(/\/+$/, '') + '/?drive=error#/settings')
   try {
     const userId = readState(state.data)
     const token = await tokenRequest(new URLSearchParams({
@@ -126,10 +126,10 @@ googleDriveRouter.get('/callback', async (req, res) => {
       drive_email: profile.email ?? null, root_folder_id: null, updated_at: new Date().toISOString(),
     }, { onConflict: 'user_id' })
     if (error) throw error
-    return res.redirect(env.APP_URL + '/?drive=connected')
+    return res.redirect(env.APP_URL.replace(/\/+$/, '') + '/?drive=connected#/settings')
   } catch (error) {
     console.error('Google Drive OAuth callback failed:', error instanceof Error ? error.message : 'unknown')
-    return res.redirect(env.APP_URL + '/?drive=error')
+    return res.redirect(env.APP_URL.replace(/\/+$/, '') + '/?drive=error#/settings')
   }
 })
 
