@@ -13,6 +13,7 @@ import { reportsRouter } from './routes/reports.js'
 import { aiRouter } from './routes/ai.js'
 import { helpRouter } from './routes/help.js'
 import { recoveryRouter } from './routes/recovery.js'
+import { googleDriveRouter } from './routes/googleDrive.js'
 
 export const app = express()
 
@@ -80,5 +81,6 @@ app.use('/api/reports', reportsRouter)
 app.use('/api/ai', aiRouter)
 app.use('/api/help', helpRouter)
 app.use('/api/recovery', recoveryRouter)
+app.use('/api/drive/google', googleDriveRouter)
 app.use(notFound)
 app.use(errorHandler)
