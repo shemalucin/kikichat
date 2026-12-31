@@ -1,5 +1,6 @@
 import { fastStart } from '../../lib/media'
 import { API_URL } from '../../config'
+import { uploadDriveMedia, deleteDriveMedia } from '../driveMedia'
 import { EmojiField } from '../../emoji/EmojiField'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -163,10 +164,8 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
     try{
       let mediaUrl:string|null=null
       if(file){
-        path=`${me}/drafts/${crypto.randomUUID()}.${file.type.split('/')[1]||'bin'}`
-        const up=await supabase.storage.from('stories-media').upload(path,await fastStart(file),{contentType:file.type,cacheControl:'31536000'})
-        if(up.error)throw up.error
-        mediaUrl=supabase.storage.from('stories-media').getPublicUrl(path).data.publicUrl
+        path=await uploadDriveMedia(await fastStart(file),`${me}-story-${crypto.randomUUID()}.${file.type.split('/')[1]||'bin'}`)
+        mediaUrl=path
       }
       const {data}=await supabase.auth.getSession()
       if(!data.session)throw new Error('Please sign in again.')
@@ -179,7 +178,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
       toast('success','Your edited story is saved in Drafts.')
       onClose()
     }catch(e){
-      if(path)void supabase.storage.from('stories-media').remove([path])
+      if(path)void (/^https?:\/\//i.test(path)?deleteDriveMedia(path):supabase.storage.from('stories-media').remove([path]))
       toast('error',(e as Error).message||'Could not save story draft.')
     }finally{setBusy(false)}
   }
@@ -189,9 +188,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
     let path: string | null = null
     try {
       if (file) {
-        path = `${me}/${crypto.randomUUID()}.${file.type.split('/')[1]}`
-        const up = await supabase.storage.from('stories-media').upload(path, await fastStart(file), { contentType: file.type, cacheControl: '31536000' })
-        if (up.error) { path = null; throw up.error }
+        path = await uploadDriveMedia(await fastStart(file),`${me}-story-${crypto.randomUUID()}.${file.type.split('/')[1]||'bin'}`)
       }
       const { error } = await supabase.from('stories').insert({ user_id: me, media_type: kind, media_url: path, background_style: style, music_data: music, sticker_data: stickers, audience, caption: caption.trim() })
       if (error) throw error
