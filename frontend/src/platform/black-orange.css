@@ -281,3 +281,42 @@ input:focus, textarea:focus, select:focus {
   .platform .country-picker-search input { height:50px !important; font-size:14px !important; }
   .platform .country-picker-footer { padding:12px 16px !important; }
 }
+
+
+/* Final country search sizing: 400px desktop drawer and full-width mobile sheet. */
+.platform .country-picker-search {
+  box-sizing:border-box !important;
+  width:calc(100% - 48px) !important;
+  min-height:42px !important;
+  height:42px !important;
+  margin:12px 24px 14px !important;
+  padding:0 12px !important;
+  gap:10px !important;
+  border-radius:10px !important;
+}
+.platform .country-picker-search input {
+  box-sizing:border-box !important;
+  height:40px !important;
+  min-height:40px !important;
+  padding:0 !important;
+  font-family:inherit !important;
+  font-size:14px !important;
+  font-weight:500 !important;
+  line-height:1.4 !important;
+}
+.platform .country-picker-search > svg { width:17px !important; height:17px !important; }
+@media(max-width:767px) {
+  .platform .country-picker-search {
+    width:calc(100% - 28px) !important;
+    min-height:44px !important;
+    height:44px !important;
+    margin:12px 14px 12px !important;
+    padding:0 14px !important;
+    border-radius:9px !important;
+  }
+  .platform .country-picker-search input {
+    height:42px !important;
+    min-height:42px !important;
+    font-size:14px !important;
+  }
+}
