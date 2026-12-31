@@ -1,7 +1,7 @@
 import { Composer } from './Composer'
 import { StoriesBar } from './stories/Stories'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Clapperboard, Image as ImageIcon, Link2, Sparkles, Video, Globe2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Clapperboard, Image as ImageIcon, Link2, Video, Globe2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { asPosts, avatarOf, onChange, POST_FIELDS, searchPeople, type Post, type Profile } from './data'
 import { PostCard } from './PostCard'
@@ -76,7 +76,6 @@ export function HomeFeed({ me, profile }: { me: string; profile: Profile | null 
           <div className="feed-composer-actions">
             <span className="feed-composer-actions-label">ADD TO YOUR POST</span>
             <div className="feed-composer-action-list">
-              <button type="button" onClick={() => go('create', 'story')}><Sparkles size={17} /> <span>Story</span></button>
               <button type="button" onClick={() => go('create', 'video')}><Video size={17} /> <span>Video</span></button>
               <button type="button" onClick={() => go('create', 'image')}><ImageIcon size={17} /> <span>Photo</span></button>
               <button type="button" onClick={() => go('create', 'link')}><Link2 size={17} /> <span>Link</span></button>

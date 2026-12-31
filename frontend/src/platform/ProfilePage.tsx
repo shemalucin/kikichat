@@ -11,7 +11,6 @@ import { FollowPanel } from './FollowPanel'
 import { ProfileMenu } from './ProfileMenu'
 import { MessageButton } from './MessageButton'
 import { SavedCollections } from './SavedCollections'
-import { SongGrid } from './SongGrid'
 
 /** Your own profile (no username) or anyone else's. */
 export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
@@ -64,15 +63,11 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
     toast('success', 'Photo updated.')
   }
 
-  const songs = posts.filter((post) => Boolean(post.audio_track_id))
-  const tabs = ['Posts', 'Videos', 'Images', ...(mine || songs.length ? ['Songs'] : []), ...(mine ? ['Saved', 'Liked'] : [])]
   const visible = tab === 'Saved' && mine ? saved
     : tab === 'Liked' && mine ? liked
     : tab === 'Videos' ? posts.filter(isVideo)
     : tab === 'Images' ? posts.filter((post) => post.media_type === 'image')
-    : tab === 'Songs' ? songs
     : posts
-  const showAudioBadge = tab !== 'Images' && tab !== 'Videos'
 
   return (
     <div className="profile-page">
@@ -107,13 +102,11 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
             <strong>{counts.following}</strong><span>Following</span>
           </div>
         </div>
-        <nav className="tabs">{tabs.map((name) => (
+        <nav className="tabs">{['Posts', 'Videos', 'Images', ...(mine ? ['Saved', 'Liked'] : [])].map((name) => (
           <button key={name} className={tab === name ? 'active' : ''} onClick={() => setTab(name)}>{name}</button>
         ))}</nav>
         {tab === 'Saved' && mine && <SavedCollections me={me} />}
-        {visible.length
-          ? tab === 'Songs' ? <SongGrid posts={visible} /> : <PostGrid posts={visible} showAudioBadge={showAudioBadge} />
-          : <Empty title={`No ${tab.toLowerCase()} yet`} />}
+        {visible.length ? <PostGrid posts={visible} /> : <Empty title={`No ${tab.toLowerCase()} yet`} />}
       </section>
       {followPanel && profile && (
         <FollowPanel

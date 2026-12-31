@@ -262,7 +262,6 @@ function Slide({ post, me, active, near, ahead, muted, onMutedChange, registerVi
   const [reportDetails, setReportDetails] = useState('')
   const [reportBusy, setReportBusy] = useState(false)
   const playbackNotified = useRef(false)
-  const viewCounted = useRef(false)
   const userPaused = useRef(false)
   const mutedRef = useRef(muted)
   mutedRef.current = muted
@@ -283,7 +282,7 @@ function Slide({ post, me, active, near, ahead, muted, onMutedChange, registerVi
   useEffect(() => {
     const element = video.current
     if (media.kind !== 'video') {
-      if (active && media.kind === 'embed') recordView(post.id, 'reel')
+      if (active && media.kind === 'embed') recordView(post.id)
       return
     }
     if (!element) return
@@ -473,18 +472,8 @@ function Slide({ post, me, active, near, ahead, muted, onMutedChange, registerVi
                 setBuffering(false)
                 setFailed(false)
                 if (!active) return
+                recordView(post.id)
                 if (!playbackNotified.current) { playbackNotified.current = true; onPlaybackStarted() }
-              }}
-              // A Reel view only counts once the clip has actually been watched for three seconds.
-              onTimeUpdate={(event) => {
-                if (viewCounted.current || !active) return
-                const element = event.currentTarget
-                const duration = Number.isFinite(element.duration) ? element.duration : 0
-                const threshold = duration > 0 ? Math.min(3, duration * 0.9) : 3
-                if (element.currentTime >= threshold) {
-                  viewCounted.current = true
-                  recordView(post.id, 'reel')
-                }
               }}
               onPlay={() => { setPlaying(true); setFailed(false) }}
               onPause={() => setPlaying(false)}

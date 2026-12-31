@@ -68,7 +68,6 @@ export function PostMedia({ post, inModal, me }: { post: Post; inModal?: boolean
   }
   useEffect(() => () => { if (openTimer.current) window.clearTimeout(openTimer.current) }, [])
   const media = mediaOf(post)
-  const viewSource = inModal ? 'post' : 'feed'
   const [ratio, setRatio] = useState(media.kind === 'embed' ? 16 / 9 : media.kind === 'video' ? 4 / 5 : 1)
   const [playing, setPlaying] = useState(false)
   // Feed cards stay between 4:5 and 1.91:1; the post viewer keeps the original shape.
@@ -83,7 +82,7 @@ export function PostMedia({ post, inModal, me }: { post: Post; inModal?: boolean
   }
   if (media.kind === 'link') {
     return (
-      <a className="link-preview" href={media.src} target="_blank" rel="noreferrer" onClick={() => recordView(post.id, viewSource)}>
+      <a className="link-preview" href={media.src} target="_blank" rel="noreferrer" onClick={() => recordView(post.id)}>
         <ExternalLink size={30} />
         <strong>{new URL(media.src).hostname.replace(/^www\./, '')}</strong>
         <span>{media.src}</span>
@@ -98,7 +97,7 @@ export function PostMedia({ post, inModal, me }: { post: Post; inModal?: boolean
     // Counted after three seconds, or at the end of a shorter clip.
     onTimeUpdate: (event: React.SyntheticEvent<HTMLVideoElement>) => {
       const { currentTime, duration } = event.currentTarget
-      if (currentTime >= Math.min(3, duration * 0.9)) recordView(post.id, viewSource)
+      if (currentTime >= Math.min(3, duration * 0.9)) recordView(post.id)
     },
   }
   return (
@@ -113,7 +112,7 @@ export function PostMedia({ post, inModal, me }: { post: Post; inModal?: boolean
       ) : playing ? (
         <iframe src={media.src} title={post.caption || 'Video'} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
       ) : (
-        <button className="embed-poster" aria-label="Play video" onClick={() => { setPlaying(true); recordView(post.id, viewSource) }}>
+        <button className="embed-poster" aria-label="Play video" onClick={() => { setPlaying(true); recordView(post.id) }}>
           {media.poster && <img src={media.poster} alt="" loading="lazy" />}
           <span><Play size={30} fill="currentColor" /></span>
         </button>
@@ -355,7 +354,7 @@ function VideoPostCard({ post, me }: { post: Post; me: string }) {
               alt={post.caption || `Video by ${nameOf(post.profiles)}`}
               onLike={() => void like()}
               onRatio={(value) => setRatio(Math.min(1.91, Math.max(0.8, value)))}
-              onWatched={() => recordView(post.id, 'feed')}
+              onWatched={() => recordView(post.id)}
             />
           )}
           <PostAudioBadge post={post} />
@@ -385,7 +384,7 @@ function StandardPostCard({ post, me }: { post: Post; me: string }) {
     let timer: ReturnType<typeof window.setTimeout> | undefined
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
-        timer = window.setTimeout(() => recordView(post.id, 'feed'), 1000)
+        timer = window.setTimeout(() => recordView(post.id), 1000)
       } else if (timer) {
         window.clearTimeout(timer)
         timer = undefined

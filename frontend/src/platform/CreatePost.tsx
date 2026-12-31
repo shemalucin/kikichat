@@ -3,7 +3,7 @@ import { prepareUpload } from '../lib/media'
 import { API_URL } from '../config'
 import { EmojiField } from '../emoji/EmojiField'
 import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Image as ImageIcon, Link2, Plus, Sparkles, Upload, Video, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Image as ImageIcon, Link2, Plus, Upload, Video, X } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { notifyChange, safeUrl, videoThumbnail } from './data'
@@ -12,7 +12,6 @@ import { VideoStudio } from '../editor/VideoStudio'
 import type { SavedVideo } from '../editor/videoModel'
 import { NewPostAudio } from './NewPostAudio'
 import type { AudioSelection } from './NewPostAudio'
-import { StoryStudio } from './stories/StoryStudio'
 import { go } from './route'
 import { WallpaperStrip } from './wallpaperLibrary'
 
@@ -32,15 +31,11 @@ const release = (item: Picked) => { URL.revokeObjectURL(item.url); if (item.orig
 
 export function CreatePost({ me, initial }: { me: string; initial: string }) {
   const [tab, setTab] = useState<Kind>(initial === 'image' || initial === 'link' ? initial : 'video')
-  /** The Story tab opens the dedicated story studio; the other tabs use this page. */
-  const [storyOpen, setStoryOpen] = useState(initial === 'story')
   /** The chosen video, or the chosen photos in posting order. */
   const [picked, setPicked] = useState<Picked[]>([])
   const [editorOpen, setEditorOpen] = useState(false)
   const [imagesEdited, setImagesEdited] = useState(false)
   const [audioStep, setAudioStep] = useState(false)
-  /** The chosen song lives here so switching to Video or Image always starts clean. */
-  const [audio, setAudio] = useState<AudioSelection | null>(null)
   const [dragging, setDragging] = useState<number | null>(null)
   const [externalUrl, setExternalUrl] = useState('')
   const [caption, setCaption] = useState('')
@@ -59,16 +54,9 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
   const [photoEdits, setPhotoEdits] = useState<PhotoEdits>({})
   const [videoProject, setVideoProject] = useState<SavedVideo>()
   const [videoOpen, setVideoOpen] = useState(false)
-  const clear = () => { picked.forEach(release); setPicked([]); setPhotoEdits({}); setVideoProject(undefined); setAudio(null) }
+  const clear = () => { picked.forEach(release); setPicked([]); setPhotoEdits({}); setVideoProject(undefined) }
 
-  const switchTab = (next: Kind) => {
-    if (publishing) return
-    setStoryOpen(false)
-    if (next === tab && !storyOpen) return
-    setTab(next); clear(); setImagesEdited(false); setAudioStep(false); setEditorOpen(false); setExternalUrl(''); setError('')
-  }
-  const openStory = () => { if (publishing || storyOpen) return; clear(); setImagesEdited(false); setAudioStep(false); setEditorOpen(false); setError(''); setStoryOpen(true) }
-  const closeStory = () => { setStoryOpen(false); if (initial === 'story') go('home') }
+  const switchTab = (next: Kind) => { if (publishing || next === tab) return; setTab(next); clear(); setImagesEdited(false); setAudioStep(false); setEditorOpen(false); setExternalUrl(''); setError('') }
 
   const pick = (file: File): Picked => ({ id: crypto.randomUUID(), file, url: URL.createObjectURL(file) })
 
@@ -258,7 +246,6 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
 
   return (
     <div className="page narrow">
-      {storyOpen && <StoryStudio me={me} onClose={closeStory} onShared={() => { setStoryOpen(false); go('home') }} />}
       {videoOpen && picked[0] && <VideoStudio source={source(picked[0]).file} saved={videoProject} onClose={() => setVideoOpen(false)}
         onDone={(file, project) => { setPicked([edited(picked[0], file)]); setVideoProject(project); setVideoOpen(false); setError('') }} />}
       {editorOpen && picked.length > 0 && <PhotoStudio photos={picked.map(item => ({ id: item.id, ...source(item) }))} edits={photoEdits} onBack={() => setEditorOpen(false)} onDone={acceptEditedPhotos} />}
@@ -267,17 +254,15 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
           <button type="button" className="secondary-button" disabled={publishing} onClick={() => void saveDraft()}>Save edited post to Drafts</button>
           <WallpaperStrip selected={wallpaper} onSelect={setWallpaper as (id: import("./wallpaperLibrary").WallpaperId) => void} />
           <NewPostAudio photos={picked} caption={caption} onCaptionChange={setCaption} onBack={() => setEditorOpen(true)}
-            selection={audio} onSelect={setAudio}
-            onShare={selection => publish(selection)} sharing={publishing} progress={progress} shareError={error} />
+            onShare={audio => publish(audio)} sharing={publishing} progress={progress} shareError={error} />
         </div>
       ) : (
       <section className={"card create-card wallpaper-surface wp-" + wallpaper}>
         <header><strong>Create Post</strong><button className="icon-button" aria-label="Close" onClick={() => go('home')}><X size={19} /></button></header>
         <div className="create-tabs">
-          {([['story', 'Story', Sparkles], ['video', 'Video', Video], ['image', 'Image', ImageIcon], ['link', 'Link', Link2]] as const).map(([kind, label, Icon]) => {
-            const active = kind === 'story' ? storyOpen : !storyOpen && tab === kind
-            return <button key={kind} className={active ? 'active' : ''} aria-pressed={active} onClick={() => kind === 'story' ? openStory() : switchTab(kind)}><Icon size={17} /> {label}</button>
-          })}
+          {([['video', 'Video', Video], ['image', 'Image', ImageIcon], ['link', 'Link', Link2]] as const).map(([kind, label, Icon]) => (
+            <button key={kind} className={tab === kind ? 'active' : ''} onClick={() => switchTab(kind)}><Icon size={17} /> {label}</button>
+          ))}
         </div>
         {tab === 'link' ? (
           <input className="field" type="url" aria-label="Link" value={externalUrl} onChange={(event) => setExternalUrl(event.target.value)} placeholder="Paste a YouTube, Vimeo or web link" />

@@ -196,44 +196,20 @@ export async function fetchTrending(limit: number, videosOnly: boolean): Promise
     .map((post) => ({ ...post, views: null }))
 }
 
-export type ViewContentType = 'post' | 'story'
-export type ViewSource = 'feed' | 'reel' | 'post' | 'profile' | 'story' | 'search' | 'spotlight' | 'link' | 'chat' | 'share' | 'app'
-
-/** Mirrors the database cooldown so one device does not send repeat view requests. */
-export const VIEW_COOLDOWN_MS = 30 * 60 * 1000
 const viewedAt = new Map<string, number>()
-
-/**
- * Records one qualified view in the unified view ledger. The database applies the same
- * 30-minute cooldown atomically across tabs and devices, ignores self-views, and keeps
- * every dashboard total on this single definition.
- */
-function recordContentView(contentType: ViewContentType, contentId: string, source: ViewSource, legacy: () => PromiseLike<unknown>) {
-  const key = `${contentType}:${contentId}`
+const VIEW_COOLDOWN_MS = 30 * 60 * 1000
+export function recordView(postId: string) {
   const now = Date.now()
-  if (now - (viewedAt.get(key) || 0) < VIEW_COOLDOWN_MS) return
-  viewedAt.set(key, now)
-  void Promise.resolve(supabase.rpc('record_content_view', { p_content_type: contentType, p_content_id: contentId, p_source: source })).then(({ error }) => {
-    if (!error) return
-    // A database that has not run the unified views migration yet keeps working.
-    if (missingFunction(error)) {
-      void Promise.resolve(legacy()).catch(() => viewedAt.delete(key))
-      return
-    }
-    viewedAt.delete(key)
-  }).catch(() => viewedAt.delete(key))
-}
-
-export function recordView(postId: string, source: ViewSource = 'app') {
-  recordContentView('post', postId, source, () => Promise.all([
+  const previous = viewedAt.get(postId) || 0
+  if (now - previous < VIEW_COOLDOWN_MS) return
+  viewedAt.set(postId, now)
+  // The database applies the same cooldown atomically across tabs and devices.
+  void Promise.all([
     supabase.rpc('record_view', { p_post_id: postId }),
     supabase.rpc('record_creator_view', { p_post_id: postId }),
-  ]))
-}
-
-export function recordStoryView(storyId: string, viewerId: string) {
-  recordContentView('story', storyId, 'story', () =>
-    supabase.from('story_views').upsert({ story_id: storyId, viewer_id: viewerId }, { onConflict: 'story_id,viewer_id', ignoreDuplicates: true }))
+  ]).then(([legacy, analytics]) => {
+    if (legacy.error && analytics.error) viewedAt.delete(postId)
+  }).catch(() => viewedAt.delete(postId))
 }
 
 /** A still frame from a video file, used as its thumbnail. Returns null if the browser cannot decode it. */

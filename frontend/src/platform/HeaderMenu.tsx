@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, LayoutDashboard, LogOut, Menu, Settings, X } from 'lucide-react'
-import { ADMIN_PANEL_URL } from '../config'
 import { go } from './route'
 
 export function HeaderMenu({ onLogout, admin = false }: { onLogout: () => void; admin?: boolean }) {
@@ -28,7 +27,6 @@ export function HeaderMenu({ onLogout, admin = false }: { onLogout: () => void; 
       <div className={`header-drop ${open ? 'open' : ''}`}>
         <button onClick={() => { setOpen(false); go('settings') }}><Settings size={18} /> Settings</button>
         {admin && <button onClick={() => { setOpen(false); go(window.location.hash.includes('#/admin') ? 'home' : 'admin') }}>{window.location.hash.includes('#/admin') ? <ArrowLeft size={18}/> : <LayoutDashboard size={18}/>} {window.location.hash.includes('#/admin') ? 'Go to Website' : 'Admin Panel'}</button>}
-        {admin && ADMIN_PANEL_URL && <a href={ADMIN_PANEL_URL} target="_blank" rel="noreferrer" onClick={() => setOpen(false)} style={{ display: 'flex', alignItems: 'center', gap: 10 }}><LayoutDashboard size={18} /> Open Admin Panel</a>}
         <button className="danger" onClick={onLogout}><LogOut size={18} /> Log out</button>
       </div>
     </div>

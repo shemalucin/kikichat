@@ -42,7 +42,7 @@ export function PostModal({ id, me, focus }: { id: string; me: string; focus?: s
   }, [])
 
   // Opening a post counts as a view for all media types
-  useEffect(() => { if (post) recordView(id, 'post') }, [post, id])
+  useEffect(() => { if (post) recordView(id) }, [post, id])
 
   const kind = post ? mediaOf(post).kind : 'none'
 

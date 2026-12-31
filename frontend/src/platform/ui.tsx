@@ -148,15 +148,14 @@ export function Thumb({ post }: { post: Post }) {
   )
 }
 
-/** `showAudioBadge` is off for the Images and Videos tabs so the song cover never sits on top of those grids. */
-export function PostGrid({ posts, showAudioBadge = true }: { posts: Post[]; showAudioBadge?: boolean }) {
+export function PostGrid({ posts }: { posts: Post[] }) {
   return (
     <div className="post-grid">
       {posts.map((post) => (
         <div className="post-grid-item" key={post.id}>
           <div className="post-grid-thumb">
             <a href={href('p', post.id)} aria-label={post.caption || `Post by ${nameOf(post.profiles)}`}><Thumb post={post} /></a>
-            {showAudioBadge && <PostAudioBadge post={post} />}
+            <PostAudioBadge post={post} />
           </div>
           <a className="grid-caption" href={href('p', post.id)}>{post.caption || `@${post.profiles?.username}`}</a>
         </div>

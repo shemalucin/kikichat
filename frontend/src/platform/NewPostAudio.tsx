@@ -10,7 +10,7 @@ export type AudioSelection = MusicPick
 
 const formatTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
-export function NewPostAudio({ photos, caption, onCaptionChange, onBack, onShare, sharing, progress, shareError, selection, onSelect }: {
+export function NewPostAudio({ photos, caption, onCaptionChange, onBack, onShare, sharing, progress, shareError }: {
   photos: EditorPhoto[]
   caption: string
   onCaptionChange: (caption: string) => void
@@ -19,12 +19,9 @@ export function NewPostAudio({ photos, caption, onCaptionChange, onBack, onShare
   sharing: boolean
   progress: string
   shareError: string
-  /** The chosen song is owned by the Create page so a tab switch can clear it. */
-  selection: AudioSelection | null
-  onSelect: (selection: AudioSelection | null) => void
 }) {
   const [photoIndex, setPhotoIndex] = useState(0)
-  const selected = selection
+  const [selected, setSelected] = useState<AudioSelection | null>(null)
   const share = () => onShare(selected)
   const photo = photos[photoIndex] ?? photos[0]
 
@@ -54,7 +51,7 @@ export function NewPostAudio({ photos, caption, onCaptionChange, onBack, onShare
                 <strong>{selected?.track.title ?? 'No song yet'}</strong>
                 <small>{selected ? `${selected.track.artist}, ${formatTime(selected.duration)}` : 'Choose one and cut the part you want'}</small>
               </span>
-              {selected && <button type="button" className="audio-pill-remove" aria-label="Remove song" disabled={sharing} onClick={() => onSelect(null)}><X size={15} /></button>}
+              {selected && <button type="button" className="audio-pill-remove" aria-label="Remove song" disabled={sharing} onClick={() => setSelected(null)}><X size={15} /></button>}
             </div>
           </div>
           {photos.length > 1 && <div className="audio-photo-dots">{photos.map((item, index) => <button type="button" key={item.id} className={photoIndex === index ? 'active' : ''} aria-label={`Preview photo ${index + 1}`} onClick={() => setPhotoIndex(index)} />)}</div>}
@@ -70,7 +67,7 @@ export function NewPostAudio({ photos, caption, onCaptionChange, onBack, onShare
           </div>
 
           <section className="audio-track-panel">
-            <MusicPicker asFile={false} maxLength={30} defaultLength={15} actionLabel="Use this part" onPick={onSelect} />
+            <MusicPicker asFile={false} maxLength={30} defaultLength={15} actionLabel="Use this part" onPick={setSelected} />
           </section>
         </section>
       </div>

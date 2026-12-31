@@ -10,7 +10,6 @@ import { useToast } from '../components/toast-context'
 import { api } from '../lib/api'
 import { supabase } from '../lib/supabase'
 import { AccountSections } from './AccountSections'
-import { VerificationRequest } from './VerificationRequest'
 import { avatarOf, safeUrl, type Profile } from './data'
 import { DEFAULTS, normalizeLanguage, setPrefs, usePrefs, type Prefs } from './prefs'
 import { LanguagePicker } from './LanguagePicker'
@@ -369,7 +368,6 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
             <div className="setting-row"><span>{t('Account standing')}<small>{t("Your account's current platform status")}</small></span><strong>{(profile as (Profile & { account_status?: string }) | null)?.account_status ?? 'Active'}</strong></div>
             <div className="setting-row"><span>{t('Moderation warnings')}<small>{t('Warnings currently associated with your account')}</small></span><strong>{(profile as (Profile & { warning_count?: number }) | null)?.warning_count ?? 0}</strong></div>
             <p className="muted">Verification badges are issued by KikiChat after review.</p>
-            <VerificationRequest />
           </div>}
 
           {section === 'Your data' && (
