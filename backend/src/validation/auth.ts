@@ -13,13 +13,9 @@ const newPassword = z.string()
 
 export const registerSchema = z.object({
   fullName: z.string().trim().min(2, 'Enter your full name.').max(80, 'Keep your name under 80 characters.'),
-  username,
-  email,
-  password: newPassword,
-  confirmPassword: z.string(),
+  username, email, password: newPassword, confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
-  path: ['confirmPassword'],
-  message: 'Passwords do not match.',
+  path: ['confirmPassword'], message: 'Passwords do not match.',
 })
 
 export const loginSchema = z.object({
@@ -28,10 +24,11 @@ export const loginSchema = z.object({
 })
 
 export const forgotSchema = z.object({ email })
-
 export const availabilitySchema = z.object({ username })
-
-export const verifyOtpSchema = z.object({
+export const verifyOtpSchema = z.object({ email, code: z.string().regex(/^\d{6}$/, 'Enter the six-digit verification code.') })
+export const resetOtpSchema = z.object({ email, code: z.string().regex(/^\d{6}$/, 'Enter the six-digit reset code.') })
+export const completePasswordResetSchema = z.object({
   email,
-  code: z.string().regex(/^\d{6}$/, 'Enter the six-digit verification code.'),
+  resetToken: z.string().min(32).max(128),
+  password: newPassword,
 })
