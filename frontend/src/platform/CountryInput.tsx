@@ -67,7 +67,7 @@ export function CountryInput({ value, onChange, placeholder = 'Choose your count
           <input
             ref={searchRef}
             className="country-picker-search-input"
-            type="search"
+            type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search by country name or code"
