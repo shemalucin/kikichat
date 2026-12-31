@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { CalendarDays, Camera, Check, ImagePlus, Sparkles } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
-import { uploadDriveMedia } from './driveMedia'
 import { CountryInput } from './CountryInput'
 import { notifyChange } from './data'
 import { translate } from './i18n'
@@ -121,7 +120,11 @@ export function Onboarding({ me }: { me: string }) {
           context.drawImage(source, (source.width - size) / 2, (source.height - size) / 2, size, size, 0, 0, 400, 400)
           const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.9))
           if (!blob) throw new Error('Image could not be prepared')
-          avatarUrl = await uploadDriveMedia(blob, `${me}-avatar-${Date.now()}.jpg`)
+          const path = `${me}/avatar.jpg`
+          const upload = await supabase.storage.from('avatars').upload(path, blob, { upsert: true, contentType: 'image/jpeg' })
+          if (upload.error) throw upload.error
+          const url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl
+          avatarUrl = `${url}?v=${Date.now()}`
         }
         if (!avatarUrl) throw new Error('Choose an avatar or upload a photo.')
         const update = await supabase.from('profiles').update({ avatar_url: avatarUrl }).eq('id', me)
