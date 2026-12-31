@@ -25,6 +25,7 @@ const schema = z.object({
   GOOGLE_CLIENT_ID: z.string().trim().optional(),
   GOOGLE_CLIENT_SECRET: z.string().trim().optional(),
   GOOGLE_REDIRECT_URI: z.url().optional(),
+  GOOGLE_TOKEN_ENCRYPTION_KEY: z.string().trim().min(32).optional(),
   NVIDIA_API_KEY: z.string().trim().optional(),
   NVIDIA_MODEL: z.string().trim().min(1).default('nvidia/nemotron-3.5-lightning-30b-a3b'),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
