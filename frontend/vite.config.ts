@@ -1,7 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 
 /** Writes sw.js with this build's file list, so every deployment is picked up as an update. */
 const serviceWorker = (): Plugin => ({
@@ -14,9 +14,18 @@ const serviceWorker = (): Plugin => ({
     const version = createHash('sha256').update(assets.join() + template).digest('hex').slice(0, 10)
     this.emitFile({ type: 'asset', fileName: 'sw.js', source: `const VERSION = '${version}'\nconst ASSETS = ${JSON.stringify(assets)}\n${template}` })
   },
+  }
 })
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  // Render currently stores these as SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY.
+  // Expose only the public values to the browser build; never expose SUPABASE_SECRET_KEY.
+  const env = loadEnv(mode, process.cwd(), '')
+  return {
+  define: {
+    'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(env.VITE_SUPABASE_URL || env.SUPABASE_URL || ''),
+    'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(env.VITE_SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || ''),
+  },
   plugins: [react(), serviceWorker()],
   server: {
     // Hostname the v0 preview proxy uses while developing in the workspace.
