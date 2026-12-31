@@ -52,7 +52,6 @@ async function loadArticles(): Promise<HelpArticle[]> {
   return HELP_ARTICLES
 }
 
-helpRouter.use(requireAuth)
 helpRouter.get('/articles', async (_req,res) => {
   res.json({ articles: await loadArticles() })
 })
@@ -89,18 +88,18 @@ ${articles.map(a=>`[${a.category}] ${a.title}\n${a.summary}\n${a.content}`).join
   }).sort((a,b)=>b.score-a.score).slice(0,3).filter(x=>x.score>0)
   res.json({answer:result.text,sources:ranked.map(x=>({title:x.article.title,category:x.article.category,slug:x.article.slug}))})
 })
-helpRouter.get('/tickets', async (req,res) => {
+helpRouter.get('/tickets', requireAuth, async (req,res) => {
   const result = check(await admin.from('help_support_tickets').select('id,subject,category,priority,status,description,created_at,updated_at,last_reply_at').eq('user_id',me(req as unknown as AuthedRequest)).order('updated_at',{ascending:false}).limit(50))
   res.json({tickets:result.data ?? []})
 })
-helpRouter.post('/tickets', ticketLimiter, async (req,res) => {
+helpRouter.post('/tickets', requireAuth, ticketLimiter, async (req,res) => {
   const parsed = ticketInput.safeParse(req.body)
   if (!parsed.success) throw new ApiError(400,'bad_request','Check the subject and description. The subject needs 5–140 characters and the description 20–6,000 characters.')
   const input = parsed.data
   const result = check(await admin.from('help_support_tickets').insert({user_id:me(req as unknown as AuthedRequest),...input}).select('id,subject,category,priority,status,created_at').single())
   res.status(201).json({ticket:result.data})
 })
-helpRouter.get('/tickets/:id/messages', async (req,res) => {
+helpRouter.get('/tickets/:id/messages', requireAuth, async (req,res) => {
   const id = z.string().uuid().safeParse(req.params.id)
   if (!id.success) throw new ApiError(400,'bad_request','Invalid ticket.')
   const ticket = check(await admin.from('help_support_tickets').select('id,user_id').eq('id',id.data).maybeSingle()).data
@@ -110,7 +109,7 @@ helpRouter.get('/tickets/:id/messages', async (req,res) => {
   const messages = check(await admin.from('help_support_messages').select('id,sender_id,sender_role,body,created_at').eq('ticket_id',id.data).order('created_at')).data
   res.json({messages:messages ?? []})
 })
-helpRouter.post('/tickets/:id/messages', async (req,res) => {
+helpRouter.post('/tickets/:id/messages', requireAuth, async (req,res) => {
   const id = z.string().uuid().safeParse(req.params.id)
   const parsed = messageInput.safeParse(req.body)
   if (!id.success || !parsed.success) throw new ApiError(400,'bad_request','Enter a valid message.')
@@ -121,7 +120,7 @@ helpRouter.post('/tickets/:id/messages', async (req,res) => {
   await admin.from('help_support_tickets').update({status:'open',updated_at:new Date().toISOString(),last_reply_at:new Date().toISOString()}).eq('id',id.data)
   res.status(201).json({message:result.data})
 })
-helpRouter.get('/admin/tickets', async (req,res) => {
+helpRouter.get('/admin/tickets', requireAuth, async (req,res) => {
   await requireAdmin(req as unknown as AuthedRequest)
   const status = typeof req.query.status==='string' ? req.query.status : 'all'
   let query = admin.from('help_support_tickets').select('id,user_id,subject,category,priority,status,description,created_at,updated_at,last_reply_at').order('updated_at',{ascending:false}).limit(200)
@@ -129,7 +128,7 @@ helpRouter.get('/admin/tickets', async (req,res) => {
   const result = check(await query)
   res.json({tickets:result.data ?? []})
 })
-helpRouter.patch('/admin/tickets/:id', async (req,res) => {
+helpRouter.patch('/admin/tickets/:id', requireAuth, async (req,res) => {
   await requireAdmin(req as unknown as AuthedRequest)
   const id = z.string().uuid().safeParse(req.params.id)
   const status = z.enum(['open','in_progress','waiting_user','resolved','closed']).safeParse(req.body?.status)
@@ -140,7 +139,7 @@ helpRouter.patch('/admin/tickets/:id', async (req,res) => {
   const result=check(await admin.from('help_support_tickets').update(update).eq('id',id.data).select('id,status,priority,updated_at').single())
   res.json({ticket:result.data})
 })
-helpRouter.post('/admin/tickets/:id/reply', async (req,res) => {
+helpRouter.post('/admin/tickets/:id/reply', requireAuth, async (req,res) => {
   await requireAdmin(req as unknown as AuthedRequest)
   const id=z.string().uuid().safeParse(req.params.id)
   const parsed=messageInput.safeParse(req.body)
