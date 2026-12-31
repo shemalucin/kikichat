@@ -2,6 +2,7 @@ import { API_URL } from '../config'
 import { supabase } from '../lib/supabase'
 
 const apiBase = () => API_URL || window.location.origin
+const resolved = new Map<string, { url: string; until: number }>()
 
 /** Upload user media to the signed-in user's own Google Drive connection. */
 export async function uploadDriveMedia(file: Blob, filename: string, visibility: 'public' | 'private' = 'public'): Promise<string> {
@@ -18,7 +19,9 @@ export async function uploadDriveMedia(file: Blob, filename: string, visibility:
     if (response.status === 409) throw new Error('Connect your Google Drive in Settings before uploading media.')
     throw new Error(result?.error?.message || result?.message || 'Google Drive upload failed. Please try again.')
   }
-  return new URL(result.url, apiBase()).toString()
+  const signedUrl = new URL(result.url, apiBase()).toString()
+  resolved.set(url, { url: signedUrl, until: Date.now() + 8 * 60 * 1000 })
+  return signedUrl
 }
 
 /** Resolve a private Drive attachment only after the backend checks conversation membership. */
@@ -26,6 +29,8 @@ export async function resolveDriveMediaUrl(url: string): Promise<string> {
   const parsed = new URL(url, apiBase())
   if (!parsed.pathname.includes('/api/drive/google/media/')) return url
   if (parsed.searchParams.has('signature')) return parsed.toString()
+  const cached = resolved.get(url)
+  if (cached && cached.until > Date.now()) return cached.url
   const id = parsed.pathname.split('/').pop()
   if (!id) throw new Error('Media link is invalid.')
   const { data } = await supabase.auth.getSession()
