@@ -1,0 +1,9 @@
+.splash-screen { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #000; transition: opacity .5s; }
+.splash-screen.fade-out { opacity: 0; pointer-events: none; }
+.splash-logo { position: relative; isolation: isolate; width: 180px; height: 180px; background: url('/logo.png') center / contain no-repeat; }
+.splash-logo::after { display: none; }
+.splash-name { margin: 0; font-size: 40px; color: #fff; letter-spacing: 1px; }
+.splash-name span { opacity: 0; display: inline-block; animation: type .25s ease forwards; }
+@keyframes flow { to { background-position: -300% 0; } }
+@keyframes type { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .splash-logo::after { animation: none; } .splash-name span { animation: none; opacity: 1; } }
