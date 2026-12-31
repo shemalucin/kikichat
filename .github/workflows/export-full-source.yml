@@ -1,4 +1,5 @@
 name: Export full KikiChat source ZIP
+# Packaging workflow; excludes credentials and generated dependency/build folders.
 
 on:
   push:
