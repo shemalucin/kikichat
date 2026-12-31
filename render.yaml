@@ -14,7 +14,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: APP_URL
-        value: https://site.je
+        value: https://kikichat.onrender.com
       - key: CLIENT_ORIGINS
         value: https://site.je,https://www.site.je,https://kikichat.onrender.com,https://kikichat-admin.onrender.com,http://localhost:5173,http://localhost:5174
       - key: TRUST_PROXY
@@ -46,6 +46,8 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      - key: VITE_API_URL
+        value: https://kikichatbackend.onrender.com
     routes:
       - type: rewrite
         source: /*
