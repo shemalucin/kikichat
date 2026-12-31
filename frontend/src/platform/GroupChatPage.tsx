@@ -7,7 +7,6 @@ import { ArrowLeft, Crown, Gift, ImagePlus, Info, MessageCircle, Plus, Search, S
 import { supabase } from '../lib/supabase'
 import { API_URL } from '../config'
 import { uploadDriveMedia } from './driveMedia'
-import { uploadDriveMedia } from './driveMedia'
 import { nameOf, searchPeople, type Profile } from './data'
 import { useToast } from '../components/toast-context'
 import './group-chat.css'
@@ -145,9 +144,9 @@ export function GroupChatPage({me}:{me:string}) {
   const kind=file.type.startsWith('video/')?'video':file.type.startsWith('image/')?'image':'file'
   if(!['video','image'].includes(kind))return toast('error','Please choose an image or video.')
   setBusy(true)
-  const path=selected+'/'+me+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^\w.-]/g,'_')
-  const up=await supabase.storage.from('group-chat-media').upload(path,file,{contentType:file.type,upsert:false})
-  if(up.error){setBusy(false);return toast('error','Upload failed.')}
+  let path:string
+  try { path=await uploadDriveMedia(file,crypto.randomUUID()+'-'+file.name.replace(/[^\w.-]/g,'_')) }
+  catch(error){setBusy(false);return toast('error',error instanceof Error?error.message:'Upload failed.')}
   const {error}=await supabase.from('chat_group_messages').insert({group_id:selected,sender_id:me,content:file.name,message_type:kind,media_path:path})
   setBusy(false);if(error)toast('error','File uploaded but message could not be sent.')
  }
