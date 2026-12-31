@@ -3,6 +3,7 @@ import { EmojiField } from '../../emoji/EmojiField'
 import { ArrowLeft, CheckCircle2, ChevronRight, MessageSquareText, Send } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { authedCall, json } from './api'
+import { supabase } from '../../lib/supabase'
 import { formatDateTime } from './helpContent'
 
 type Ticket = {
@@ -46,13 +47,26 @@ export function HelpContact() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [needsSignIn, setNeedsSignIn] = useState(false)
 
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     setLoading(true)
-    authedCall<{ tickets: Ticket[] }>('/help/tickets')
-      .then((response) => setTickets(response.tickets ?? []))
-      .catch((failure: Error) => setError(failure.message))
-      .finally(() => setLoading(false))
+    setError('')
+    try {
+      const { data } = await supabase.auth.getSession()
+      if (!data.session) {
+        setNeedsSignIn(true)
+        setTickets([])
+        return
+      }
+      setNeedsSignIn(false)
+      const response = await authedCall<{ tickets: Ticket[] }>('/help/tickets')
+      setTickets(response.tickets ?? [])
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Could not load your support requests.')
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
   useEffect(() => {
@@ -121,6 +135,21 @@ export function HelpContact() {
     } finally {
       setBusy(false)
     }
+  }
+
+  if (needsSignIn) {
+    return (
+      <section className="hcx-panel hcx-contact" aria-labelledby="hcx-contact-heading">
+        <div className="hcx-section-head">
+          <div>
+            <p className="hcx-kicker">Contact us</p>
+            <h2 id="hcx-contact-heading">Sign in to contact <em>support.</em></h2>
+            <p className="hcx-sub">Your support requests are private and linked to your KikiChat account. Sign in first to send a message and view administrator replies.</p>
+          </div>
+        </div>
+        <a className="hcx-btn hcx-btn--primary" href="/">Sign in to KikiChat</a>
+      </section>
+    )
   }
 
   return (
