@@ -64,6 +64,7 @@ export default function App() {
   const publicPath = window.location.pathname.replace(/\/$/, '')
   if (publicPath === '/about') return <Suspense fallback={<main className="loading-screen"><span>Loading About KikiChat…</span></main>}><AboutPage /></Suspense>
   if (publicPath === '/privacy') return <Suspense fallback={<main className="loading-screen"><span>Loading Privacy Policy…</span></main>}><LegalPage kind="privacy" /></Suspense>
+  if (publicPath === '/terms') return <Suspense fallback={<main className="loading-screen"><span>Loading Terms of Service…</span></main>}><LegalPage kind="terms" /></Suspense>
   if (publicPath === '/help' || publicPath === '/help-center') return <Suspense fallback={<main className="loading-screen"><span>Loading Help Center…</span></main>}><HelpCenterPage /></Suspense>
   if (loading) return (
     <main className="loading-screen" role="status" aria-live="polite" aria-busy="true">
