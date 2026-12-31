@@ -279,6 +279,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   }
 
   const deliver = async (m: Local, known?: string, voiceDuration?: number) => {
+    let uploadedPath: string | null = null
     try {
       const id = await ensure(m.peer, known)
       let path: string | null = null
@@ -286,6 +287,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
       if (file) {
         if (file.size > 26214400) throw new Error('Files must be 25 MB or smaller.')
         path = await uploadDriveMedia(file, `${m.id}-${file.name.replace(/[^\w.-]/g, '_')}`)
+        uploadedPath = path
       }
       const { error } = await supabase.from('messages').insert({ id: m.id, conversation_id: id, sender_id: me, content: m.content, reply_to_id: m.reply_to_id,
         message_type: m.message_type, media_url: path, storage_url: m.message_type === 'voice' ? path : null, duration_seconds: m.message_type === 'voice' ? Math.min(180, Math.max(0, voiceDuration ?? 0)) : null, attachment_name: file?.name ?? null, mime_type: file?.type ?? null, file_size: file?.size ?? null })
@@ -298,6 +300,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
       reload.current()
       await loadList()
     } catch (error) {
+      if (uploadedPath) void deleteDriveMedia(uploadedPath)
       setPending((all) => all.map((p) => p.id === m.id ? { ...p, failed: true } : p))
       const reason = (error as { message?: string })?.message
       toast('error', `Message not sent${reason ? `: ${reason}` : ''}. Tap it to retry.`)
