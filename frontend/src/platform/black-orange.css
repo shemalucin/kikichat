@@ -128,3 +128,59 @@ input:focus, textarea:focus, select:focus {
 .brand > span:last-child span {
   color: #ffffff !important;
 }
+
+
+/* Account setup overrides: this file loads after shared theme styles. */
+.platform .onboard {
+  min-height: 100dvh !important;
+  padding: clamp(24px, 5vw, 72px) !important;
+  background: #000000 !important;
+  background-image: none !important;
+  color: #e6e6e6 !important;
+}
+.platform .onboard-card,
+.platform .onboard-card.onboard-details {
+  width: min(980px, 100%) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #e6e6e6 !important;
+}
+.platform .onboard-details .onboard-topline { width: 100% !important; }
+.platform .onboard-details .onboard-heading { margin: 38px 0 28px !important; }
+.platform .onboard-details .onboard-heading h2 { color: #e6e6e6 !important; }
+.platform .onboard-details .onboard-heading p,
+.platform .onboard-details .onboard-field small,
+.platform .onboard-details .onboard-private { color: #9ca3af !important; }
+.platform .onboard-details .onboard-field { color: #e6e6e6 !important; }
+.platform .onboard-details .onboard-field .field,
+.platform .onboard-details .country-trigger {
+  min-height: 58px !important;
+  border: 1px solid #262626 !important;
+  border-radius: 10px !important;
+  background: #050505 !important;
+  color: #e6e6e6 !important;
+  box-shadow: none !important;
+}
+.platform .onboard-details .onboard-field .field:focus,
+.platform .onboard-details .country-trigger:focus-visible {
+  border-color: #e6e6e6 !important;
+  outline: 2px solid #e6e6e6 !important;
+  outline-offset: 2px !important;
+  box-shadow: none !important;
+}
+.platform .onboard-details .onboard-primary {
+  min-height: 56px !important;
+  border: 1px solid #f3f4f6 !important;
+  border-radius: 10px !important;
+  background: #f3f4f6 !important;
+  color: #000000 !important;
+  box-shadow: none !important;
+}
+.platform .onboard-details .onboard-primary:hover { background: #ffffff !important; }
+.platform .onboard-details .onboard-progress { background: #262626 !important; }
+.platform .onboard-details .onboard-progress i { background: #f3f4f6 !important; }
+@media (max-width: 759px) {
+  .platform .onboard { padding: 26px 20px 34px !important; }
+}
