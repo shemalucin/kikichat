@@ -217,10 +217,3 @@
 @media(max-width:560px){.ks .ks-studio>header .ks-secondary{min-width:auto;padding:9px 11px;font-size:11px}}
 
 .ks-story-caption{position:absolute;left:16px;right:16px;bottom:100px;max-height:28%;overflow:auto;background:#0008;border-radius:10px;padding:10px;color:#fff;z-index:5;}.ks-story-caption .kiki-inline-gif{max-height:100px;}
-
-/* Song list in the studio shows each track's cover image. */
-.ks .ks-panel .ks-tracks button.ks-track { display: flex; align-items: center; gap: 10px; text-align: left; }
-.ks-track-art { width: 38px; height: 38px; flex: none; border-radius: 8px; object-fit: cover; background: #111; }
-.ks-track-art--empty { display: grid; place-items: center; color: #FF8000; border: 1px solid #28282b; }
-.ks-track-copy { min-width: 0; display: grid; gap: 2px; }
-.ks-track-copy :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

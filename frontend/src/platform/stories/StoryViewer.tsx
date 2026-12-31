@@ -8,7 +8,7 @@ import { useToast } from '../../components/toast-context'
 import { supabase } from '../../lib/supabase'
 import { submitContentReport } from '../../lib/api'
 import { freshAudioUrl } from '../../music/catalog'
-import { avatarOf, nameOf, recordStoryView, timeAgo, type Profile } from '../data'
+import { avatarOf, nameOf, timeAgo, type Profile } from '../data'
 import { Canvas, mediaUrl, type Group, type Story } from './Stories'
 
 type Act = { user_id: string; interaction_type: string; response_value: string }
@@ -83,7 +83,7 @@ function One({ me, story, count, index, muted, setMuted, next, prev, close }: { 
     if (data) setPoll(Object.fromEntries((data as { choice: string; votes: number }[]).map((r) => [r.choice, Number(r.votes)])))
   }, [story.id])
   useEffect(() => {
-    if (!mine) recordStoryView(story.id, me)
+    if (!mine) void supabase.from('story_views').upsert({ story_id: story.id, viewer_id: me }, { onConflict: 'story_id,viewer_id', ignoreDuplicates: true }).then()
     void supabase.from('story_interactions').select('user_id,interaction_type,response_value').eq('story_id', story.id).then(({ data }) => {
       setActs(data ?? [])
       if (mine || data?.some((a) => a.user_id === me && a.interaction_type === 'poll_vote')) void loadPoll()

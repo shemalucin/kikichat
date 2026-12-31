@@ -235,14 +235,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
             <h3>Music & Audio</h3>
             <input type="search" placeholder="Search trending songs or artists..." value={query} onChange={(e) => setQuery(e.target.value)} />
             <div className="ks-chips">{FEEDS.map((f) => <button key={f} aria-pressed={feed === f} onClick={() => { setFeed(f); setQuery('') }}>{f}</button>)}</div>
-            <div className="ks-tracks">{tracks.map((t) => (
-              <button key={t.id} className="ks-track" aria-pressed={music?.id === t.id} onClick={() => choose(t)}>
-                {t.artworkUrl
-                  ? <img className="ks-track-art" src={t.artworkUrl} alt="" loading="lazy" />
-                  : <span className="ks-track-art ks-track-art--empty" aria-hidden="true"><Music2 size={15} /></span>}
-                <span className="ks-track-copy"><b>{t.title}</b><small>{t.artist}</small></span>
-              </button>
-            ))}</div>
+            <div className="ks-tracks">{tracks.map((t) => <button key={t.id} aria-pressed={music?.id === t.id} onClick={() => choose(t)}><b>{t.title}</b><small>{t.artist}</small></button>)}</div>
             {music && <div className="ks-trim">
               <b>{music.title}</b>
               <button aria-label={playing ? 'Pause' : 'Play'} onClick={preview}>{playing ? <Pause size={16} /> : <Play size={16} />}</button>
