@@ -1,0 +1,197 @@
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { Readable } from 'node:stream'
+import { Router, type Response } from 'express'
+import multer from 'multer'
+import { z } from 'zod'
+import { env } from '../config/env.js'
+import { requireAuth, type AuthedRequest } from '../middleware/auth.js'
+import { ApiError } from '../lib/errors.js'
+import { admin } from '../lib/supabase.js'
+
+export const googleDriveRouter = Router()
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100 * 1024 * 1024, files: 1 } }).single('file')
+const DRIVE_API = 'https://www.googleapis.com/drive/v3'
+const DRIVE_UPLOAD = 'https://www.googleapis.com/upload/drive/v3'
+const SCOPE = 'https://www.googleapis.com/auth/drive.file'
+const owner = (req: AuthedRequest) => req.user.id
+
+function encryptionKey() {
+  return createHmac('sha256', env.OTP_HMAC_SECRET).update('kikichat-google-drive-token-v1').digest()
+}
+function encrypt(value: string) {
+  const iv = randomBytes(12)
+  const cipher = createCipheriv('aes-256-gcm', encryptionKey(), iv)
+  const ciphertext = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()])
+  return [iv.toString('base64url'), cipher.getAuthTag().toString('base64url'), ciphertext.toString('base64url')].join('.')
+}
+function decrypt(value: string) {
+  const [iv, tag, body] = value.split('.')
+  if (!iv || !tag || !body) throw new Error('Invalid encrypted Google token.')
+  const decipher = createDecipheriv('aes-256-gcm', encryptionKey(), Buffer.from(iv, 'base64url'))
+  decipher.setAuthTag(Buffer.from(tag, 'base64url'))
+  return Buffer.concat([decipher.update(Buffer.from(body, 'base64url')), decipher.final()]).toString('utf8')
+}
+function signState(userId: string) {
+  const payload = Buffer.from(JSON.stringify({ userId, issuedAt: Date.now(), nonce: randomBytes(16).toString('hex') })).toString('base64url')
+  const signature = createHmac('sha256', env.OTP_HMAC_SECRET).update(payload).digest('base64url')
+  return payload + '.' + signature
+}
+function readState(state: string) {
+  const [payload, signature] = state.split('.')
+  if (!payload || !signature) throw new ApiError(400, 'oauth_state_invalid', 'Google connection expired. Please try again.')
+  const expected = createHmac('sha256', env.OTP_HMAC_SECRET).update(payload).digest()
+  let actual: Buffer
+  try { actual = Buffer.from(signature, 'base64url') } catch { throw new ApiError(400, 'oauth_state_invalid', 'Google connection expired. Please try again.') }
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) throw new ApiError(400, 'oauth_state_invalid', 'Google connection expired. Please try again.')
+  const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as { userId: string; issuedAt: number }
+  if (!data.userId || Date.now() - data.issuedAt > 10 * 60 * 1000 || data.issuedAt > Date.now() + 60_000) throw new ApiError(400, 'oauth_state_expired', 'Google connection expired. Please try again.')
+  return data.userId
+}
+function configured() {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.GOOGLE_REDIRECT_URI) throw new ApiError(503, 'google_drive_not_configured', 'Google Drive connection is not configured yet.')
+}
+async function tokenRequest(params: URLSearchParams) {
+  const response = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params })
+  const data = await response.json() as { access_token?: string; refresh_token?: string; expires_in?: number; error?: string }
+  if (!response.ok || !data.access_token) throw new ApiError(502, 'google_oauth_failed', 'Google could not authorize KikiChat. Please reconnect and try again.')
+  return data
+}
+async function getAccessToken(userId: string) {
+  const { data, error } = await admin.from('google_drive_connections').select('refresh_token_encrypted').eq('user_id', userId).maybeSingle()
+  if (error || !data) throw new ApiError(409, 'google_drive_not_connected', 'Connect your Google Drive before uploading media.')
+  let refreshToken: string
+  try { refreshToken = decrypt(data.refresh_token_encrypted) } catch { throw new ApiError(503, 'google_token_unavailable', 'Your Google Drive connection needs to be reset. Please reconnect it.') }
+  const token = await tokenRequest(new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID!, client_secret: env.GOOGLE_CLIENT_SECRET!, refresh_token: refreshToken, grant_type: 'refresh_token' }))
+  return token.access_token
+}
+async function driveJson<T>(accessToken: string, url: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(url, { ...init, headers: { Authorization: 'Bearer ' + accessToken, ...(init.headers || {}) } })
+  if (!response.ok) throw new ApiError(response.status === 404 ? 404 : 502, 'google_drive_error', 'Google Drive could not complete this request.')
+  return await response.json() as T
+}
+async function ensureFolder(accessToken: string, userId: string) {
+  const { data } = await admin.from('google_drive_connections').select('root_folder_id').eq('user_id', userId).maybeSingle()
+  if (data?.root_folder_id) return data.root_folder_id
+  const query = new URLSearchParams({ q: "name='KikiChat Media' and mimeType='application/vnd.google-apps.folder' and trashed=false", fields: 'files(id,name)', pageSize: '10' })
+  const found = await driveJson<{ files?: { id: string }[] }>(accessToken, DRIVE_API + '/files?' + query)
+  let id = found.files?.[0]?.id
+  if (!id) {
+    const created = await driveJson<{ id: string }>(accessToken, DRIVE_API + '/files?fields=id', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'KikiChat Media', mimeType: 'application/vnd.google-apps.folder' }),
+    })
+    id = created.id
+  }
+  await admin.from('google_drive_connections').update({ root_folder_id: id, updated_at: new Date().toISOString() }).eq('user_id', userId)
+  return id
+}
+
+googleDriveRouter.get('/connect', requireAuth, (req, res) => {
+  configured()
+  const state = signState(owner(req as AuthedRequest))
+  const url = new URL('https://accounts.google.com/o/oauth2/v2/auth')
+  url.search = new URLSearchParams({
+    client_id: env.GOOGLE_CLIENT_ID!, redirect_uri: env.GOOGLE_REDIRECT_URI!, response_type: 'code',
+    scope: 'openid email ' + SCOPE, access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', state,
+  }).toString()
+  res.json({ url: url.toString() })
+})
+
+googleDriveRouter.get('/callback', async (req, res) => {
+  configured()
+  const state = z.string().safeParse(req.query.state)
+  const code = z.string().safeParse(req.query.code)
+  if (!state.success || !code.success) return res.redirect(env.APP_URL + '/?drive=error')
+  try {
+    const userId = readState(state.data)
+    const token = await tokenRequest(new URLSearchParams({
+      code: code.data, client_id: env.GOOGLE_CLIENT_ID!, client_secret: env.GOOGLE_CLIENT_SECRET!,
+      redirect_uri: env.GOOGLE_REDIRECT_URI!, grant_type: 'authorization_code',
+    }))
+    if (!token.refresh_token) throw new Error('Google did not return a refresh token.')
+    const profile = await driveJson<{ emailAddress?: string }>(token.access_token, DRIVE_API + '/about?fields=user(emailAddress)')
+    const { error } = await admin.from('google_drive_connections').upsert({
+      user_id: userId, refresh_token_encrypted: encrypt(token.refresh_token),
+      drive_email: profile.emailAddress ?? null, root_folder_id: null, updated_at: new Date().toISOString(),
+    }, { onConflict: 'user_id' })
+    if (error) throw error
+    return res.redirect(env.APP_URL + '/?drive=connected')
+  } catch (error) {
+    console.error('Google Drive OAuth callback failed:', error instanceof Error ? error.message : 'unknown')
+    return res.redirect(env.APP_URL + '/?drive=error')
+  }
+})
+
+googleDriveRouter.get('/status', requireAuth, async (req, res) => {
+  const { data, error } = await admin.from('google_drive_connections').select('drive_email,connected_at').eq('user_id', owner(req as AuthedRequest)).maybeSingle()
+  if (error) throw new ApiError(500, 'database_error', 'Could not check Google Drive connection.')
+  res.json({ connected: !!data, email: data?.drive_email ?? null, connectedAt: data?.connected_at ?? null })
+})
+
+googleDriveRouter.delete('/disconnect', requireAuth, async (req, res) => {
+  const userId = owner(req as AuthedRequest)
+  const { data } = await admin.from('google_drive_connections').select('refresh_token_encrypted').eq('user_id', userId).maybeSingle()
+  if (data) {
+    try {
+      const token = decrypt(data.refresh_token_encrypted)
+      await fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token }) })
+    } catch { /* The local credential is still removed below. */ }
+  }
+  const { error } = await admin.from('google_drive_connections').delete().eq('user_id', userId)
+  if (error) throw new ApiError(500, 'database_error', 'Could not disconnect Google Drive.')
+  res.json({ ok: true })
+})
+
+googleDriveRouter.post('/upload', requireAuth, (req, res, next) => upload(req, res, error => {
+  if (error) return next(new ApiError(400, 'upload_failed', error.message || 'Could not read this file.'))
+  next()
+}), async (req, res) => {
+  const file = (req as AuthedRequest & { file?: Express.Multer.File }).file
+  if (!file) throw new ApiError(400, 'file_required', 'Choose a photo or video to upload.')
+  if (!['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime','video/x-m4v','video/3gpp','video/x-msvideo','video/mpeg','video/ogg','video/x-matroska','audio/mpeg','audio/mp4','audio/wav','audio/x-wav'].includes(file.mimetype)) {
+    throw new ApiError(415, 'unsupported_media', 'This image, video or audio format is not supported.')
+  }
+  const userId = owner(req as AuthedRequest)
+  const accessToken = await getAccessToken(userId)
+  const folderId = await ensureFolder(accessToken, userId)
+  const metadata = { name: file.originalname.replace(/[\\/\u0000-\u001f]/g, '_').slice(0, 180) || 'KikiChat media', parents: [folderId] }
+  const form = new FormData()
+  form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }))
+  form.append('file', new Blob([file.buffer], { type: file.mimetype }), metadata.name)
+  const response = await fetch(DRIVE_UPLOAD + '/files?uploadType=multipart&fields=id,name,mimeType,size', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + accessToken }, body: form,
+  })
+  const created = await response.json() as { id?: string; name?: string; mimeType?: string; size?: string }
+  if (!response.ok || !created.id) throw new ApiError(502, 'google_drive_upload_failed', 'Google Drive upload failed. Check your Drive space and try again.')
+  const mediaType = file.mimetype.startsWith('image/') ? 'image' : file.mimetype.startsWith('video/') ? 'video' : file.mimetype.startsWith('audio/') ? 'audio' : 'other'
+  const { data, error } = await admin.from('drive_media_assets').insert({
+    user_id: userId, drive_file_id: created.id, file_name: created.name || metadata.name,
+    mime_type: created.mimeType || file.mimetype, media_type: mediaType, size_bytes: Number(created.size || file.size),
+  }).select('id').single()
+  if (error) {
+    await fetch(DRIVE_API + '/files/' + encodeURIComponent(created.id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + accessToken } })
+    throw new ApiError(500, 'database_error', 'The uploaded media could not be registered. Please retry.')
+  }
+  const url = env.APP_URL.replace(/\/+$/, '') + '/api/drive/google/media/' + data.id
+  res.status(201).json({ id: data.id, url, mimeType: created.mimeType || file.mimetype, size: Number(created.size || file.size) })
+})
+
+googleDriveRouter.get('/media/:id', requireAuth, async (req, res: Response, next) => {
+  const parsed = z.string().uuid().safeParse(req.params.id)
+  if (!parsed.success) throw new ApiError(404, 'not_found', 'Media not found.')
+  const { data, error } = await admin.from('drive_media_assets').select('user_id,drive_file_id,mime_type').eq('id', parsed.data).maybeSingle()
+  if (error || !data) throw new ApiError(404, 'not_found', 'Media not found.')
+  const accessToken = await getAccessToken(data.user_id)
+  const headers: Record<string,string> = {}
+  if (typeof req.headers.range === 'string') headers.Range = req.headers.range
+  const response = await fetch(DRIVE_API + '/files/' + encodeURIComponent(data.drive_file_id) + '?alt=media', { headers: { Authorization: 'Bearer ' + accessToken, ...headers } })
+  if (!response.ok || !response.body) throw new ApiError(response.status === 404 ? 404 : 502, 'google_drive_media_unavailable', 'This media is temporarily unavailable from Google Drive.')
+  res.status(response.status)
+  res.setHeader('Content-Type', data.mime_type)
+  res.setHeader('Cache-Control', 'private, max-age=300')
+  for (const name of ['content-length','content-range','accept-ranges']) {
+    const value = response.headers.get(name)
+    if (value) res.setHeader(name, value)
+  }
+  Readable.fromWeb(response.body as import('node:stream/web').ReadableStream).pipe(res)
+})
