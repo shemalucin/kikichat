@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>KikiChat isolated UI check</title>
+    <script>
+      window.KIKICHAT_SUPABASE_URL = 'https://test.supabase.invalid'
+      window.KIKICHAT_SUPABASE_PUBLISHABLE_KEY = 'isolated-test-public-key'
+      window.KIKICHAT_API_URL = ''
+      const user = { id: '00000000-0000-4000-8000-000000000001', email: 'test@example.invalid', aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() }
+      const token = btoa(JSON.stringify({ alg: 'none', typ: 'JWT' })) + '.' + btoa(JSON.stringify({ sub: user.id, exp: Math.floor(Date.now() / 1000) + 3600, role: 'authenticated' })) + '.test'
+      sessionStorage.setItem('sb-test-auth-token', JSON.stringify({ access_token: token, refresh_token: 'isolated-test-refresh', expires_at: Math.floor(Date.now() / 1000) + 3600, expires_in: 3600, token_type: 'bearer', user }))
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/tests/dashboard.tsx"></script>
+  </body>
+</html>
