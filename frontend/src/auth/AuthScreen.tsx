@@ -130,7 +130,18 @@ export function AuthScreen() {
       } else if (mode === 'resetPassword') {
         await api.completePasswordReset(values.email.trim(), resetToken, values.password)
         toast('success', 'Password changed. Sign in with your new password.')
-        switchMode('signin')
+        setValues((current) => ({
+          ...current,
+          identifier: current.identifier || current.email,
+          password: '',
+          confirmPassword: '',
+          otp: '',
+        }))
+        setErrors({})
+        setNotice(null)
+        setResetToken('')
+        setShowPassword(false)
+        setMode('signin')
       } else {
         const data = new FormData()
         for (const key of ['fullName', 'username', 'email', 'password', 'confirmPassword'] as const) data.set(key, values[key])
@@ -219,8 +230,8 @@ export function AuthScreen() {
 
         <Collapse open={mode === 'signin' || signup || mode === 'resetPassword'}>
           <Field
-            label="Password" icon={Lock} type={showPassword ? 'text' : 'password'}
-            autoComplete={signup ? 'new-password' : 'current-password'}
+            label={mode === 'resetPassword' ? 'New password' : 'Password'} icon={Lock} type={showPassword ? 'text' : 'password'}
+            autoComplete={signup || mode === 'resetPassword' ? 'new-password' : 'current-password'}
             {...bind('password')}
             trailing={<RevealButton shown={showPassword} onToggle={() => setShowPassword((shown) => !shown)} />}
           />
