@@ -1,4 +1,3 @@
-import { lazy as lazyRecovery } from 'react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { Bunny } from './auth/Bunny'
@@ -16,8 +15,6 @@ const HelpCenterPage = lazy(() => import('./platform/HelpCenterPage').then((m) =
 const RECOVERY_KEY = 'kikichat.recovery'
 if (openedFromRecoveryLink) sessionStorage.setItem(RECOVERY_KEY, '1')
 let linkErrorShown = false
-
-const PublicRecovery = lazyRecovery(() => import('./platform/Recovery').then(m => ({ default: m.PublicRecovery })))
 
 export default function App() {
   const toast = useToast()
@@ -65,7 +62,6 @@ export default function App() {
   }, [toast])
 
   const publicPath = window.location.pathname.replace(/\/$/, '')
-  if (publicPath === '/recover') return <Suspense fallback={null}><PublicRecovery /></Suspense>
   if (publicPath === '/about') return <Suspense fallback={<main className="loading-screen"><span>Loading About KikiChat…</span></main>}><AboutPage /></Suspense>
   if (publicPath === '/privacy') return <Suspense fallback={<main className="loading-screen"><span>Loading Privacy Policy…</span></main>}><LegalPage kind="privacy" /></Suspense>
   if (publicPath === '/help' || publicPath === '/help-center') return <Suspense fallback={<main className="loading-screen"><span>Loading Help Center…</span></main>}><HelpCenterPage /></Suspense>
