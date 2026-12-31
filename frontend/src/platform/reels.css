@@ -1,0 +1,768 @@
+/* ---------------------------------------------------------------------------
+   KikiChat — Reels viewer
+   Pure black stage, rounded vertical video, action rail beside it on desktop
+   and over the video on phones.
+   --------------------------------------------------------------------------- */
+
+.rx {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+  color: #fff;
+  font-family: 'Manrope', system-ui, sans-serif;
+  animation: rx-in 0.2s ease;
+}
+
+@keyframes rx-in {
+  from { opacity: 0; }
+}
+
+.rx button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.rx :focus-visible {
+  outline: 2px solid var(--accent, #FFFFFF);
+  outline-offset: 3px;
+}
+
+.rx-scroll {
+  flex: 1;
+  height: 100dvh;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.rx-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.rx-slide {
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.rx-stage {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 16px;
+  height: 100%;
+  max-width: 100vw;
+}
+
+.rx-frame {
+  position: relative;
+  flex: none;
+  height: 100%;
+  aspect-ratio: 9 / 16;
+  max-width: 100vw;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #000;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7);
+}
+
+.rx-video,
+.rx-poster {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+}
+
+.rx-video {
+  cursor: pointer;
+}
+
+.rx-video.is-landscape {
+  object-fit: contain;
+}
+
+.rx-frame > iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.rx-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.24) 26%, transparent 48%);
+}
+
+.rx-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
+.rx-progress > i {
+  display: block;
+  height: 100%;
+  background: var(--accent, #FFFFFF);
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
+}
+
+/* Controls over the video */
+.rx-close {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  left: 16px;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.52);
+  color: #fff;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.rx-close:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: scale(1.05);
+}
+
+.rx-mute {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.rx-mute:hover {
+  background: rgba(0, 0, 0, 0.75);
+  transform: scale(1.06);
+}
+
+.rx-center-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  padding: 0 0 0 4px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  transform: translate(-50%, -50%);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.rx-center-play:hover {
+  background: rgba(0, 0, 0, 0.75);
+  transform: translate(-50%, -50%) scale(1.05);
+}
+
+.rx-buffer {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.rx-buffer svg,
+.rx-loading svg {
+  animation: rx-spin 0.8s linear infinite;
+}
+
+@keyframes rx-spin {
+  to { transform: rotate(360deg); }
+}
+
+.rx-error {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 28px;
+  background: rgba(0, 0, 0, 0.86);
+  color: #fff;
+  text-align: center;
+}
+
+.rx-error strong {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.rx-error span {
+  color: #9c9c9c;
+  font-size: 13px;
+}
+
+.rx-error button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  margin-top: 12px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent, #FFFFFF);
+  color: #0a0806;
+  font-size: 13px;
+  font-weight: 800;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.rx-error button:hover {
+  background: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.rx-loading {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #d8d8d8;
+  font-size: 12px;
+  font-weight: 600;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* Creator details (bottom-left, over the video) */
+.rx-info {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 20px;
+  z-index: 5;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
+  pointer-events: none;
+}
+
+.rx-info > * {
+  pointer-events: auto;
+}
+
+.rx-creator {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rx-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--accent, #FFFFFF);
+}
+
+.rx-avatar img {
+  width: 100%;
+  height: 100%;
+  border: 2px solid #000;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #111;
+}
+
+.rx-creator-name {
+  min-width: 0;
+  overflow: hidden;
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 800;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rx-creator-name:hover {
+  text-decoration: underline;
+}
+
+.rx-info .follow-button {
+  flex: none;
+  min-width: 0;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 13px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 9px;
+  background: transparent;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  text-shadow: none;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.rx-info .follow-button:hover {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.rx-info .follow-button.following {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.rx-caption {
+  margin: 0;
+  max-width: 46ch;
+  color: #f4f4f4;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.rx-caption.is-open {
+  display: block;
+  -webkit-line-clamp: unset;
+}
+
+.rx-caption-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #cfcfcf;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+
+.rx-caption-toggle:hover {
+  color: #fff;
+}
+
+.rx-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Action rail */
+.rx-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 8px;
+  z-index: 7;
+}
+
+.rx-side-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 52px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  transition: transform 0.16s ease, color 0.16s ease, opacity 0.16s ease;
+}
+
+.rx-side-btn:hover {
+  transform: translateY(-2px);
+}
+
+.rx-side-btn:active {
+  transform: scale(0.9);
+}
+
+.rx-side-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.rx-side-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  transition: background 0.16s ease;
+}
+
+.rx-side-btn:hover .rx-side-icon {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.rx-side-btn svg {
+  display: block;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
+}
+
+.rx-side-btn .count {
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rx-side-btn.is-active,
+.rx-side-btn.is-active:hover {
+  color: var(--accent, #FFFFFF);
+}
+
+.rx-more {
+  position: relative;
+}
+
+.rx-menu {
+  position: absolute;
+  right: calc(100% + 10px);
+  bottom: 0;
+  z-index: 30;
+  display: grid;
+  gap: 2px;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  background: #111;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
+  text-shadow: none;
+}
+
+.rx-menu button,
+.rx-menu a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.rx-menu button:hover,
+.rx-menu a:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.rx-menu button.danger {
+  color: #FFFFFF;
+}
+
+.rx-menu svg {
+  flex: none;
+}
+
+/* Prev / next arrows (desktop) */
+.rx-nav {
+  position: fixed;
+  right: 24px;
+  top: 50%;
+  z-index: 46;
+  display: grid;
+  gap: 10px;
+  transform: translateY(-50%);
+}
+
+.rx-nav button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.rx-nav button:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
+}
+
+.rx-nav button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* Report dialog */
+.rx-report-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.rx-report {
+  display: grid;
+  gap: 14px;
+  width: min(420px, 100%);
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  background: #0d0d0e;
+  color: #fff;
+}
+
+.rx-report h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.rx-report-note {
+  margin: 0;
+  color: #a1a1a1;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.rx-report label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.rx-report select,
+.rx-report textarea {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  background: #050505;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.rx-report footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.rx-report footer button {
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.rx-report footer button[type='submit'] {
+  border-color: var(--accent, #FFFFFF);
+  background: var(--accent, #FFFFFF);
+  color: #0a0806;
+}
+
+.rx-report footer button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Comments open beside the video on desktop, under it on phones */
+@media (min-width: 761px) {
+  .rx.chat .rx-scroll {
+    margin-right: 400px;
+  }
+
+  .rx.chat .rx-nav {
+    right: 424px;
+  }
+}
+
+@media (max-width: 760px) {
+  .rx-slide {
+    padding: 0;
+  }
+
+  .rx-stage {
+    gap: 0;
+    width: 100vw;
+  }
+
+  .rx-frame {
+    width: 100vw;
+    height: 100dvh;
+    aspect-ratio: auto;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .rx-close {
+    top: max(12px, env(safe-area-inset-top));
+    left: 12px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .rx-nav {
+    display: none;
+  }
+
+  .rx-side {
+    position: absolute;
+    right: 8px;
+    bottom: calc(104px + env(safe-area-inset-bottom));
+    gap: 12px;
+    padding-bottom: 0;
+  }
+
+  .rx-side-icon {
+    background: rgba(0, 0, 0, 0.42);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+
+  .rx-side-btn:hover .rx-side-icon {
+    background: rgba(0, 0, 0, 0.42);
+  }
+
+  .rx-info {
+    left: 14px;
+    right: 78px;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+
+  .rx-info .follow-button {
+    height: 28px;
+    min-height: 28px;
+    padding: 0 11px;
+  }
+
+  .rx-menu {
+    right: calc(100% + 6px);
+    bottom: 0;
+  }
+
+  /* Comments sheet open: video stays at the top, comments take the bottom */
+  .rx.chat .rx-slide {
+    align-items: flex-start;
+  }
+
+  .rx.chat .rx-stage {
+    align-items: flex-start;
+    height: 38dvh;
+  }
+
+  .rx.chat .rx-frame {
+    height: 38dvh;
+  }
+
+  .rx.chat :is(.rx-side, .rx-info, .rx-mute, .rx-progress, .rx-shade, .rx-center-play, .rx-error) {
+    display: none;
+  }
+
+  .rx.chat .rx-scroll {
+    overflow: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rx {
+    animation: none;
+  }
+
+  .rx-scroll {
+    scroll-behavior: auto;
+  }
+
+  .rx-buffer svg,
+  .rx-loading svg {
+    animation-duration: 1.6s;
+  }
+}

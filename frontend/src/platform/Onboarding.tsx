@@ -1,0 +1,197 @@
+import { useEffect, useState } from 'react'
+import { Camera, Check, ImagePlus, Sparkles } from 'lucide-react'
+import { useToast } from '../components/toast-context'
+import { supabase } from '../lib/supabase'
+import { CountryInput } from './CountryInput'
+import { notifyChange } from './data'
+import { translate } from './i18n'
+import { usePrefs } from './prefs'
+
+const MIN_DOB = '1900-01-01'
+const AVATARS = [
+  { name: 'Mika', seed: 'Kiki-Mika', background: 'f7d7d2' },
+  { name: 'Noah', seed: 'Kiki-Noah', background: 'dbeafe' },
+  { name: 'Amina', seed: 'Kiki-Amina', background: 'fce7b2' },
+  { name: 'Leo', seed: 'Kiki-Leo', background: 'd9f2e6' },
+  { name: 'Nia', seed: 'Kiki-Nia', background: 'e9ddff' },
+  { name: 'Theo', seed: 'Kiki-Theo', background: 'fbd5a8' },
+  { name: 'Zuri', seed: 'Kiki-Zuri', background: 'd6ecf3' },
+  { name: 'Alex', seed: 'Kiki-Alex', background: 'f1d9e8' },
+].map((avatar) => ({
+  ...avatar,
+  url: `https://api.dicebear.com/9.x/notionists/svg?seed=${encodeURIComponent(avatar.seed)}&backgroundColor=${avatar.background}`,
+}))
+
+function localDate(date: Date) {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
+}
+function isRealDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const parsed = new Date(`${value}T00:00:00`)
+  return !Number.isNaN(parsed.getTime()) && localDate(parsed) === value
+}
+
+export function Onboarding({ me }: { me: string }) {
+  const toast = useToast()
+  const prefs = usePrefs()
+  const [step, setStep] = useState(0)
+  const [dob, setDob] = useState('')
+  const [country, setCountry] = useState('')
+  const [detailError, setDetailError] = useState('')
+  const [image, setImage] = useState('')
+  const [selectedAvatar, setSelectedAvatar] = useState(AVATARS[0].url)
+  const [zoom, setZoom] = useState(1)
+  const [busy, setBusy] = useState(false)
+
+  const cutoff = new Date()
+  cutoff.setFullYear(cutoff.getFullYear() - 13)
+  const maxDate = localDate(cutoff)
+  const t = (text: string) => translate(text, prefs.language)
+
+  useEffect(() => {
+    let live = true
+    void supabase.from('user_settings')
+      .select('onboarded,date_of_birth,country_of_birth,region')
+      .eq('user_id', me).maybeSingle()
+      .then(({ data, error }) => {
+        if (!live) return
+        if (error) {
+          toast('error', 'Could not load account setup. Refresh and try again.')
+          return
+        }
+        if (!data?.onboarded) {
+          setDob(data?.date_of_birth ?? '')
+          setCountry(data?.country_of_birth ?? data?.region ?? '')
+          setStep(2)
+        }
+      })
+    return () => { live = false }
+  }, [me, toast])
+
+  useEffect(() => () => {
+    if (image.startsWith('blob:')) URL.revokeObjectURL(image)
+  }, [image])
+
+  if (!step) return null
+
+  const details = async () => {
+    setDetailError('')
+    if (!dob || !isRealDate(dob)) return setDetailError(t('Enter a real date using the calendar.'))
+    if (dob < MIN_DOB) return setDetailError(t('Enter a realistic date of birth (1900 or later).'))
+    if (dob > maxDate) return setDetailError(t('You must be at least 13 years old to create an account.'))
+    if (!country) return setDetailError(t('Choose the country where you were born.'))
+
+    setBusy(true)
+    const { error } = await supabase.from('user_settings').upsert({
+      user_id: me, date_of_birth: dob, country_of_birth: country, region: country,
+    })
+    setBusy(false)
+    if (error) {
+      setDetailError(t('We could not save your details. Please try again.'))
+      return
+    }
+    setStep(3)
+  }
+
+  const pick = (file?: File) => {
+    if (!file) return
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5_000_000) {
+      toast('error', t('Choose a JPG, PNG or WebP image under 5 MB.'))
+      return
+    }
+    setSelectedAvatar('')
+    setImage(URL.createObjectURL(file))
+  }
+
+  const finish = async (withAvatar: boolean) => {
+    setBusy(true)
+    try {
+      if (withAvatar) {
+        let avatarUrl = selectedAvatar
+        if (image) {
+          const source = new Image()
+          source.src = image
+          await source.decode()
+          const size = Math.min(source.width, source.height) / zoom
+          const canvas = document.createElement('canvas')
+          canvas.width = canvas.height = 400
+          const context = canvas.getContext('2d')
+          if (!context) throw new Error('Image editor unavailable')
+          context.drawImage(source, (source.width - size) / 2, (source.height - size) / 2, size, size, 0, 0, 400, 400)
+          const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.9))
+          if (!blob) throw new Error('Image could not be prepared')
+          const path = `${me}/avatar.jpg`
+          const upload = await supabase.storage.from('avatars').upload(path, blob, { upsert: true, contentType: 'image/jpeg' })
+          if (upload.error) throw upload.error
+          const url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl
+          avatarUrl = `${url}?v=${Date.now()}`
+        }
+        if (!avatarUrl) throw new Error('Choose an avatar or upload a photo.')
+        const update = await supabase.from('profiles').update({ avatar_url: avatarUrl }).eq('id', me)
+        if (update.error) throw update.error
+      }
+      const { error } = await supabase.from('user_settings').upsert({ user_id: me, onboarded: true })
+      if (error) throw error
+      setStep(0)
+      notifyChange()
+    } catch {
+      toast('error', t('Could not finish setup. Try again or skip the photo.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="onboard" role="dialog" aria-modal="true" aria-label={t('Set up your account')}>
+      <div className={`onboard-card ${step === 2 ? 'onboard-details' : 'onboard-avatar-step'}`} key={step}>
+        <div className="onboard-topline">
+          <div className="onboard-step"><span>{t('ACCOUNT SETUP')}</span><strong>{step === 2 ? '1' : '2'} / 2</strong></div>
+          <div className="onboard-progress"><i style={{ width: step === 2 ? '50%' : '100%' }} /></div>
+        </div>
+        {step === 2 ? <>
+          <div className="onboard-heading">
+            <span className="onboard-kicker"><Sparkles size={14} /> {t('A LITTLE ABOUT YOU')}</span>
+            <h2>{t('Let’s set up your profile')}</h2>
+            <p>{t('Add your real date of birth and the country where you were born.')}</p>
+          </div>
+          <label className="onboard-field">
+            <span>{t('Date of birth')}</span>
+            <input className="field" type="date" min={MIN_DOB} max={maxDate} value={dob} onChange={(event) => { setDob(event.target.value); setDetailError('') }} />
+            <small>{t('You must be 13 or older. Dates before 1900 are not accepted.')}</small>
+          </label>
+          <label className="onboard-field">
+            <span>{t('Country of birth')}</span>
+            <CountryInput value={country} onChange={(value) => { setCountry(value); setDetailError('') }} placeholder={t('Choose your country of birth')} />
+          </label>
+          {detailError && <p className="onboard-error" role="alert">{detailError}</p>}
+          <button className="primary-button onboard-primary" disabled={busy} onClick={() => void details()}>{busy ? t('Saving...') : t('Continue')} </button>
+          <p className="onboard-private">{t('Your date of birth and country are private and are not shown on your public profile.')}</p>
+        </> : <>
+          <div className="onboard-heading">
+            <span className="onboard-kicker"><Camera size={14} /> {t('MAKE IT YOURS')}</span>
+            <h2>{t('Choose your profile picture')}</h2>
+            <p>{t('Pick a small illustrated avatar or upload your own photo.')}</p>
+          </div>
+          <div className="onboard-avatar-grid" aria-label={t('Choose an avatar')}>
+            {AVATARS.map((avatar) => <button type="button" key={avatar.seed}
+              className={selectedAvatar === avatar.url ? 'selected' : ''}
+              aria-pressed={selectedAvatar === avatar.url}
+              onClick={() => { setSelectedAvatar(avatar.url); setImage('') }}>
+              <img src={avatar.url} alt={avatar.name} loading="lazy" />
+              <span>{avatar.name}</span>
+              {selectedAvatar === avatar.url && <i><Check size={12} /></i>}
+            </button>)}
+          </div>
+          <label className="onboard-upload">
+            {image ? <img src={image} alt={t('Your photo preview')} /> : <span className="onboard-upload-icon"><ImagePlus size={19} /></span>}
+            <span><strong>{image ? t('Your photo is ready') : t('Upload your own photo')}</strong><small>{t('JPG, PNG or WebP · up to 5 MB')}</small></span>
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { pick(event.target.files?.[0]); event.target.value = '' }} />
+          </label>
+          {image && <label className="onboard-zoom">{t('Adjust crop')}<input type="range" min={1} max={3} step={0.05} value={zoom} onChange={(event) => setZoom(Number(event.target.value))} /></label>}
+          <button className="primary-button onboard-primary" disabled={busy || (!selectedAvatar && !image)} onClick={() => void finish(true)}>{busy ? t('Finishing...') : t('Finish setup')}</button>
+          <button className="onboard-skip" disabled={busy} onClick={() => void finish(false)}>{t('Skip photo for now')}</button>
+        </>}
+      </div>
+    </div>
+  )
+}

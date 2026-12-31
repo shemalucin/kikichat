@@ -1,0 +1,98 @@
+/* Platform completion: keep the phone navigation focused while secondary tools stay in the desktop rail. */
+@media(max-width:760px){
+  .platform .sidebar nav{display:flex;flex-direction:row;align-items:stretch;justify-content:space-around;gap:2px}
+  .platform .sidebar .nav-notifications,
+  .platform .sidebar .nav-create,
+  .platform .sidebar .nav-insights,
+  .platform .sidebar .nav-drafts,
+  .platform .sidebar .nav-help,
+  .platform .sidebar .nav-settings{display:none!important}
+  .platform .sidebar .nav-home,
+  .platform .sidebar .nav-explore,
+  .platform .sidebar .nav-chat,
+  .platform .sidebar .nav-spotlight,
+  .platform .sidebar .nav-profile{display:block;flex:1 1 20%;min-width:0}
+  .platform .sidebar .nav-home button,
+  .platform .sidebar .nav-explore button,
+  .platform .sidebar .nav-chat button,
+  .platform .sidebar .nav-spotlight button,
+  .platform .sidebar .nav-profile button{width:100%;min-width:0;justify-content:center;padding:0 2px}
+}
+
+/* Responsive hardening shared by every signed-in platform page. */
+.platform,
+.platform * { box-sizing: border-box; }
+.platform :is(.main-content,.page,.feed-layout,.feed-column,.right-rail) { min-width: 0; }
+.platform :is(img,video,iframe,canvas,svg) { max-width: 100%; }
+.platform :is(input,textarea,select,button) { max-width: 100%; }
+.platform :is(textarea,input:not([type=checkbox]):not([type=radio]),select) { min-width: 0; }
+.platform .page { overflow-wrap: anywhere; }
+.platform .modal,
+.platform [role=dialog] { max-width: calc(100vw - 24px); }
+
+@media (max-width: 1240px) and (min-width: 761px) {
+  .platform .feed-layout {
+    grid-template-columns: minmax(0, 640px);
+    justify-content: center;
+    gap: 0;
+  }
+  .platform .right-rail { display: none; }
+  .platform .main-content { min-width: 0; }
+}
+@media (max-width: 760px) {
+  .platform { overflow-x: clip; }
+  .platform .sidebar {
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+  .platform .main-content { width: 100%; min-width: 0; }
+  .platform .page,
+  .platform .feed-layout { max-width: 100%; }
+  .platform .page { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+  .platform .feed-layout { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+  .platform .explore-page,
+  .platform .drafts-page { width: 100%; min-width: 0; }
+  .platform :is(.explore-section-head,.drafts-heading) {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .platform :is(.explore-section-head,.drafts-heading) > :is(button,a) {
+    max-width: 100%;
+  }
+  .platform :is(.explore-modal,.explore-requests-modal) {
+    width: min(100%, 520px);
+    max-height: calc(100dvh - 28px - env(safe-area-inset-top));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .platform :is(.explore-modal input,.explore-modal textarea,.explore-modal select,
+    .drafts-compose input,.drafts-compose textarea,.draft-edit-field,.draft-item-content > input) {
+    width: 100%;
+    min-width: 0;
+    font-size: 16px;
+  }
+  .platform :is(.explore-tabs,.language-options) { -webkit-overflow-scrolling: touch; }
+  .platform .explore-post-grid,
+  .platform .explore-people,
+  .platform .explore-community-grid { min-width: 0; }
+  .platform .explore-post,
+  .platform .explore-person,
+  .platform .explore-community,
+  .platform .explore-event,
+  .platform .draft-item { min-width: 0; }
+  .platform .draft-item { flex-wrap: wrap; }
+  .platform .draft-item-content { min-width: 0; flex: 1 1 100%; }
+  .platform .draft-item-actions { margin-left: auto; }
+}
+@media (max-width: 380px) {
+  .platform .topbar { padding-right: 7px; }
+  .platform .topbar .brand { padding-left: 9px; }
+  .platform .header-actions { gap: 2px; }
+  .platform .header-actions .icon-button { width: 34px; height: 34px; }
+  .platform .feed-layout { padding-left: 7px; padding-right: 7px; }
+  .platform .explore-post-grid { grid-template-columns: minmax(0, 1fr); }
+  .platform .explore-section-head { gap: 10px; }
+  .platform .explore-section-head > button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .platform .explore-tabs { scroll-behavior: auto; }
+}
