@@ -101,21 +101,47 @@ async function handle(job: Job) {
 }
 
 let busy = false, reviewedAt = 0, moderationSettingCheckedAt = 0, moderationEnabled = true
+let retryAt = 0, consecutiveFailures = 0
+
+/** Avoid retrying Supabase every 2.5 seconds while the upstream project is restricted. */
+function deferModerationAfterFailure(error: unknown) {
+  consecutiveFailures = Math.min(consecutiveFailures + 1, 5)
+  const details = error as { status?: number; message?: string } | null
+  const message = String(details?.message ?? error ?? '')
+  const restricted = Number(details?.status) === 402 || /payment required|exceeded?_.*quota|overdue_payment/i.test(message)
+  const delay = restricted
+    ? 5 * 60_000
+    : Math.min(15_000 * (2 ** (consecutiveFailures - 1)), 120_000)
+  retryAt = Date.now() + delay
+  console.error(`Moderation worker paused for ${Math.round(delay / 1000)}s after upstream failure:`, error)
+}
+
 export async function runModerationBatch() {
-  if (busy || !process.env.GEMINI_API_KEY?.trim()) return
-  if (Date.now() - moderationSettingCheckedAt > 30_000) {
-    moderationSettingCheckedAt = Date.now()
-    const setting = await admin.from('platform_settings').select('value').eq('key', 'content_moderation_enabled').maybeSingle()
-    if (!setting.error && setting.data) moderationEnabled = setting.data.value !== false
-  }
-  if (!moderationEnabled) return
+  if (busy || Date.now() < retryAt || !process.env.GEMINI_API_KEY?.trim()) return
   busy = true
   try {
+    if (Date.now() - moderationSettingCheckedAt > 30_000) {
+      const setting = await admin.from('platform_settings').select('value').eq('key', 'content_moderation_enabled').maybeSingle()
+      if (setting.error) throw setting.error
+      moderationSettingCheckedAt = Date.now()
+      if (setting.data) moderationEnabled = setting.data.value !== false
+    }
+    if (!moderationEnabled) {
+      retryAt = 0
+      consecutiveFailures = 0
+      return
+    }
     if (Date.now() - reviewedAt > 3_600_000) { reviewedAt = Date.now(); must(await admin.rpc('evaluate_suspensions')) }
     for (const job of (must(await admin.rpc('claim_moderation_jobs', { p_limit: 3 })) ?? []) as Job[]) {
       let status = 'done'
       try { await handle(job) } catch (error) { status = 'failed'; console.error('moderation job', job.id, error) }
       must(await admin.from('moderation_queue').update({ status }).eq('id', job.id))
     }
-  } catch (error) { console.error('moderation', error) } finally { busy = false }
+    retryAt = 0
+    consecutiveFailures = 0
+  } catch (error) {
+    deferModerationAfterFailure(error)
+  } finally {
+    busy = false
+  }
 }
