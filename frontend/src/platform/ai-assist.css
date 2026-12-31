@@ -1,8 +1,0 @@
-.ai-assist { display: grid; gap: 6px; margin: 6px 0; text-align: left; }
-.ai-assist .ai-row { display: flex; flex-wrap: wrap; gap: 6px; }
-.platform .ai-assist button, .platform .ai-assist select, .ai-assist button, .ai-assist select { width: auto; min-height: 32px; margin: 0; padding: 4px 12px; border: 1px solid #333; border-radius: 999px; background: #111; color: #fff; font-size: 12.5px; cursor: pointer; }
-.ai-assist .ai-toggle { justify-self: start; display: inline-flex; align-items: center; gap: 6px; color: var(--accent, #ff8000); }
-.ai-assist :disabled { opacity: .45; cursor: default; }
-.ai-assist .ai-result { padding: 10px; border: 1px solid #333; border-radius: 12px; background: #0b0b0b; color: #fff; }
-.ai-assist .ai-result p { margin: 0 0 8px; max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-.ai-assist .ai-error { color: #ff8a80; }
