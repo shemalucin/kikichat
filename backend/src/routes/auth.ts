@@ -3,7 +3,7 @@ import { requireAuth, type AuthedRequest } from '../middleware/auth.js'
 import { emailLimiter, loginLimiter, lookupLimiter, otpVerifyLimiter, registerLimiter } from '../middleware/rateLimit.js'
 import { avatarUpload } from '../middleware/upload.js'
 import * as auth from '../services/auth.service.js'
-import { availabilitySchema, forgotSchema, loginSchema, registerSchema, verifyOtpSchema } from '../validation/auth.js'
+import { availabilitySchema, completePasswordResetSchema, forgotSchema, loginSchema, registerSchema, resetOtpSchema, verifyOtpSchema } from '../validation/auth.js'
 
 export const authRouter = Router()
 
@@ -29,8 +29,17 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
 
 authRouter.post('/forgot-password', emailLimiter, async (req, res) => {
   const { email } = forgotSchema.parse(req.body ?? {})
-  await auth.sendPasswordReset(email)
-  res.json({ message: 'If that email has an account, a reset link is on its way.' })
+  res.json(await auth.requestPasswordReset(email))
+})
+
+authRouter.post('/verify-reset-otp', otpVerifyLimiter, async (req, res) => {
+  const { email, code } = resetOtpSchema.parse(req.body ?? {})
+  res.json(await auth.verifyPasswordResetOtp(email, code))
+})
+
+authRouter.post('/complete-password-reset', otpVerifyLimiter, async (req, res) => {
+  const { email, resetToken, password } = completePasswordResetSchema.parse(req.body ?? {})
+  res.json(await auth.completePasswordReset(email, resetToken, password))
 })
 
 authRouter.get('/me', requireAuth, async (req, res) => {
