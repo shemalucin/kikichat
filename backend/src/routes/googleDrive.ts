@@ -159,7 +159,7 @@ googleDriveRouter.post('/upload', requireAuth, (req, res, next) => upload(req, r
 }), async (req, res) => {
   const file = (req as AuthedRequest & { file?: Express.Multer.File }).file
   if (!file) throw new ApiError(400, 'file_required', 'Choose a photo or video to upload.')
-  if (!['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime','video/x-m4v','video/3gpp','video/x-msvideo','video/mpeg','video/ogg','video/x-matroska','audio/mpeg','audio/mp4','audio/wav','audio/x-wav'].includes(file.mimetype)) {
+  if (!['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime','video/x-m4v','video/3gpp','video/x-msvideo','video/mpeg','video/ogg','video/x-matroska','audio/mpeg','audio/mp4','audio/wav','audio/x-wav','audio/webm','audio/ogg'].includes(file.mimetype)) {
     throw new ApiError(415, 'unsupported_media', 'This image, video or audio format is not supported.')
   }
   const userId = owner(req as AuthedRequest)
