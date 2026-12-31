@@ -5,6 +5,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, ty
 import { ArrowDown, ArrowLeft, Check, CheckCheck, Clock, Copy, Images, MessageCircle, MoreHorizontal, MoreVertical, Palette, Pencil, Reply, Search, Trash2, X } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
+import { uploadDriveMedia, deleteDriveMedia } from './driveMedia'
 import { avatarOf, nameOf, notifyChange, onChange } from './data'
 import type { Message, Profile } from './chatTypes'
 import { leftAt, useOnlineIds } from './presence'
@@ -284,9 +285,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
       const file = m.file && await prepareUpload(m.file)
       if (file) {
         if (file.size > 26214400) throw new Error('Files must be 25 MB or smaller.')
-        path = `${id}/${me}/${m.id}-${file.name.replace(/[^\w.-]/g, '_')}`
-        const up = await supabase.storage.from('chat-attachments').upload(path, file, { contentType: file.type, cacheControl: '31536000', upsert: false })
-        if (up.error && !/exists/i.test(up.error.message)) throw up.error
+        path = await uploadDriveMedia(file, `${m.id}-${file.name.replace(/[^\w.-]/g, '_')}`)
       }
       const { error } = await supabase.from('messages').insert({ id: m.id, conversation_id: id, sender_id: me, content: m.content, reply_to_id: m.reply_to_id,
         message_type: m.message_type, media_url: path, storage_url: m.message_type === 'voice' ? path : null, duration_seconds: m.message_type === 'voice' ? Math.min(180, Math.max(0, voiceDuration ?? 0)) : null, attachment_name: file?.name ?? null, mime_type: file?.type ?? null, file_size: file?.size ?? null })
@@ -347,7 +346,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
     const { error } = await supabase.from('messages').update({ is_deleted: true }).eq('id', m.id)
     if (error) return toast('error', 'Could not delete message.')
     setMessages((all) => all.map((x) => x.id === m.id ? { ...x, is_deleted: true } : x))
-    if (m.media_url) void supabase.storage.from('chat-attachments').remove([m.media_url])
+    if (m.media_url) { if (/^https?:\/\//i.test(m.media_url)) void deleteDriveMedia(m.media_url); else void supabase.storage.from('chat-attachments').remove([m.media_url]) }
   }
 
   const react = async (id: string, emoji: string) => {
