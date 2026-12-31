@@ -131,7 +131,7 @@ function One({ me, story, count, index, muted, setMuted, next, prev, close }: { 
       if (story.media_url && (story.media_type === 'image' || story.media_type === 'video')) {
         // Copy the story into the chat, so the thumbnail outlives the 24 hours.
         const blob = await (await fetch(mediaUrl(story.media_url))).blob()
-        const url = await uploadDriveMedia(blob, `${crypto.randomUUID()}.${blob.type.split('/')[1] || 'bin'}`)
+        const url = await uploadDriveMedia(blob, `${crypto.randomUUID()}.${blob.type.split('/')[1] || 'bin'}`, 'private')
         Object.assign(row, { media_url: url, storage_url: url, message_type: story.media_type, mime_type: blob.type })
       }
       const { error } = await supabase.from('messages').insert(row)
