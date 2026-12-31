@@ -9,6 +9,7 @@ import {
 import { useToast } from '../components/toast-context'
 import { api } from '../lib/api'
 import { API_URL } from '../config'
+import { uploadDriveMedia } from './driveMedia'
 import { supabase } from '../lib/supabase'
 import { AccountSections } from './AccountSections'
 import { avatarOf, safeUrl, type Profile } from './data'
@@ -314,11 +315,8 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
   const uploadAvatar = (file?: File) => run(async () => {
     if (!file) throw new Error('Choose a picture.')
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5_000_000) throw new Error('Use a JPG, PNG or WebP under 5 MB.')
-    const path = `${me}/avatar.${file.type.split('/')[1]}`
-    const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type })
-    if (error) throw new Error('Could not upload the picture.')
-    const url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl
-    const update = await supabase.from('profiles').update({ avatar_url: `${url}?v=${Date.now()}` }).eq('id', me)
+    const url = await uploadDriveMedia(file, `${me}-avatar-${Date.now()}.${file.type.split('/')[1]}`)
+    const update = await supabase.from('profiles').update({ avatar_url: url }).eq('id', me)
     if (update.error) throw new Error('Could not save the picture.')
     await onChanged()
     return 'Picture updated.'
