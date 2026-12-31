@@ -11,6 +11,7 @@ export function useAttachmentUrl(path: string | null, local?: File) {
   useEffect(() => {
     if (local) { const made = URL.createObjectURL(local); setUrl(made); return () => URL.revokeObjectURL(made) }
     if (!path) return
+    if (/^https?:\/\//i.test(path)) { setUrl(path); return }
     const hit = signed.get(path)
     if (hit && hit.until > Date.now()) return setUrl(hit.url)
     let live = true
