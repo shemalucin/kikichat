@@ -194,7 +194,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
       if (error) throw error
       onShared()
     } catch {
-      if (path) void supabase.storage.from('stories-media').remove([path])
+      if (path) void (/^https?:\/\//i.test(path)?deleteDriveMedia(path):supabase.storage.from('stories-media').remove([path]))
       toast('error', 'Your story was not shared. Try again.'); setBusy(false)
     }
   }
