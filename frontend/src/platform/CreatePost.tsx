@@ -115,16 +115,33 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
   }
 
   const upload = async (path: string, body: Blob) => {
-    const contentType = body.type || 'application/octet-stream'
-    const { error } = await supabase.storage.from('post-media').upload(path, body, { upsert: false, contentType, cacheControl: '31536000' })
-    if (error) {
-      const detail = [error.message, (error as { statusCode?: string }).statusCode].filter(Boolean).join(' ')
-      if (/row-level security|not authorized|permission/i.test(detail)) throw new Error('Your account is not allowed to upload this media. Please sign in again and retry.')
-      if (/mime|content.?type|not allowed/i.test(detail)) throw new Error(`This file format (${contentType}) is not enabled for uploads yet.`)
-      if (/size|payload|too large|413/i.test(detail)) throw new Error('This file is too large. Videos can be up to 100 MB and photos up to 5 MB each.')
-      throw new Error(`Media upload failed: ${error.message}`)
+    const { data } = await supabase.auth.getSession()
+    if (!data.session) throw new Error('Please sign in again.')
+    const form = new FormData()
+    const filename = path.split('/').pop() || 'kikichat-media'
+    form.append('file', body, filename)
+    const response = await fetch(API_URL + '/api/drive/google/upload', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + data.session.access_token },
+      body: form,
+    })
+    const result = await response.json().catch(() => null)
+    if (!response.ok || !result?.url) {
+      if (response.status === 409) throw new Error('Connect your Google Drive in Settings before uploading media.')
+      throw new Error(result?.error?.message || result?.message || 'Google Drive upload failed. Please try again.')
     }
-    return supabase.storage.from('post-media').getPublicUrl(path).data.publicUrl
+    return new URL(result.url, API_URL).toString()
+  }
+
+  const removeUploads = async (urls: string[]) => {
+    const { data } = await supabase.auth.getSession()
+    if (!data.session) return
+    await Promise.all(urls.map(url => {
+      const id = url.split('/').pop()
+      return id ? fetch(API_URL + '/api/drive/google/media/' + encodeURIComponent(id), {
+        method: 'DELETE', headers: { Authorization: 'Bearer ' + data.session!.access_token },
+      }).catch(() => undefined) : Promise.resolve()
+    }))
   }
 
   const saveDraft = async () => {
@@ -136,7 +153,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
       for(const {file} of picked){
         const prepared=await prepareUpload(file)
         const name=`${me}/drafts/${crypto.randomUUID()}.${extensionOf(prepared,tab==='video'?'mp4':'jpg')}`
-        const url=await upload(name,prepared);uploaded.push(name);urls.push(url)
+        const url=await upload(name,prepared);uploaded.push(url);urls.push(url)
       }
       const {data}=await supabase.auth.getSession()
       if(!data.session)throw new Error('Please sign in again.')
@@ -152,7 +169,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
       toast('success','Your edited post is saved in Drafts.')
       go('drafts')
     }catch(e){
-      if(uploaded.length)void supabase.storage.from('post-media').remove(uploaded)
+      if(uploaded.length)void removeUploads(uploaded)
       setError((e as Error).message||'Could not save draft.')
     }finally{setPublishing(false);setProgress('')}
   }
@@ -174,7 +191,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
         const fallbackExt = tab === 'video' ? 'mp4' : 'jpg'
         const path = `${name}.${extensionOf(prepared, fallbackExt)}`
         const publicUrl = await upload(path, prepared)
-        uploaded.push(path)
+        uploaded.push(publicUrl)
         urls.push(publicUrl)
         if (tab === 'video') {
           // A thumbnail is an enhancement, never a reason to lose the post.
@@ -183,7 +200,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
             if (frame) {
               const thumbPath = `${name}-thumb.jpg`
               thumbnailUrl = await upload(thumbPath, frame)
-              uploaded.push(thumbPath)
+              uploaded.push(thumbnailUrl)
             }
           } catch { thumbnailUrl = null }
         }
@@ -194,7 +211,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
         setProgress('Uploading your song…')
         const path = `${me}/${crypto.randomUUID()}.wav`
         audioUrl = await upload(path, audio.file)
-        uploaded.push(path)
+        uploaded.push(audioUrl!)
       }
       setProgress('')
 
@@ -236,7 +253,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
       go('home')
     } catch (caught) {
       // Don't leave files behind for a post that was never created.
-      if (uploaded.length) void supabase.storage.from('post-media').remove(uploaded)
+      if (uploaded.length) void removeUploads(uploaded)
       setError((caught as { message?: string }).message || 'Could not publish post. Please check your connection and try again.')
     } finally {
       setPublishing(false)
