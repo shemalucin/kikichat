@@ -62,10 +62,31 @@ export function CountryInput({ value, onChange, placeholder = 'Choose your count
           <div><h3 id="country-picker-title">Country of birth</h3><p>Select the country where you were born</p></div>
           <button type="button" className="country-picker-close" aria-label="Close country selector" onClick={() => setOpen(false)}><X size={20}/></button>
         </header>
-        <label className="country-picker-search"><Search size={19} aria-hidden="true"/>
-          <input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by country name or code" aria-label="Search by country name or code" autoComplete="off" spellCheck={false}/>
-          {query && <button type="button" aria-label="Clear search" onClick={() => setQuery('')}><X size={15}/></button>}
-        </label>
+        <div className="country-picker-search" role="search">
+          <Search className="country-picker-search-icon" size={18} aria-hidden="true"/>
+          <input
+            ref={searchRef}
+            className="country-picker-search-input"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search by country name or code"
+            aria-label="Search by country name or code"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+          />
+          {query && (
+            <button
+              type="button"
+              className="country-picker-search-clear"
+              aria-label="Clear search"
+              onClick={() => setQuery('')}
+            >
+              <X size={15} aria-hidden="true"/>
+            </button>
+          )}
+        </div>
         <div className="country-picker-list" role="listbox" aria-label="Countries">
           {filtered.length ? filtered.map((country) => <button type="button" role="option" aria-selected={value === country.code} key={country.code}
             className={value === country.code ? 'is-selected' : ''} onClick={() => choose(country.code)}>
