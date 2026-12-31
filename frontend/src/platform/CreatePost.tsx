@@ -137,7 +137,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
     const { data } = await supabase.auth.getSession()
     if (!data.session) return
     await Promise.all(urls.map(url => {
-      const id = url.split('/').pop()
+      const id = new URL(url).pathname.split('/').pop()
       return id ? fetch(API_URL + '/api/drive/google/media/' + encodeURIComponent(id), {
         method: 'DELETE', headers: { Authorization: 'Bearer ' + data.session!.access_token },
       }).catch(() => undefined) : Promise.resolve()
@@ -199,8 +199,9 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
             const frame = await videoThumbnail(prepared)
             if (frame) {
               const thumbPath = `${name}-thumb.jpg`
-              thumbnailUrl = await upload(thumbPath, frame)
-              uploaded.push(thumbnailUrl)
+              const uploadedThumbnail = await upload(thumbPath, frame)
+              thumbnailUrl = uploadedThumbnail
+              uploaded.push(uploadedThumbnail)
             }
           } catch { thumbnailUrl = null }
         }
