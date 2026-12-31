@@ -12,7 +12,7 @@ const serviceWorker = (): Plugin => ({
     const assets = ['/index.html', '/manifest.webmanifest', '/logo.png', '/icon-192.png', ...Object.keys(bundle).filter((f) => f.startsWith('assets/')).map((f) => '/' + f)]
     const template = readFileSync('sw.js', 'utf8')
     const version = createHash('sha256').update(assets.join() + template).digest('hex').slice(0, 10)
-    this.emitFile({ type: 'asset', fileName: 'sw.js', source: `const VERSION = '${version}'\\nconst ASSETS = ${JSON.stringify(assets)}\\n${template}` })
+    this.emitFile({ type: 'asset', fileName: 'sw.js', source: `const VERSION = '${version}'\nconst ASSETS = ${JSON.stringify(assets)}\n${template}` })
   },
 })
 
