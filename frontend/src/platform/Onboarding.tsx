@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Camera, Check, ImagePlus, Sparkles } from 'lucide-react'
+import { CalendarDays, Camera, Check, ImagePlus, Sparkles } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { CountryInput } from './CountryInput'
@@ -156,7 +156,7 @@ export function Onboarding({ me }: { me: string }) {
           </div>
           <label className="onboard-field">
             <span>{t('Date of birth')}</span>
-            <input className="field" type="date" min={MIN_DOB} max={maxDate} value={dob} onChange={(event) => { setDob(event.target.value); setDetailError('') }} />
+            <span className="onboard-date-input"><input className="field" type="date" min={MIN_DOB} max={maxDate} value={dob} onChange={(event) => { setDob(event.target.value); setDetailError('') }} aria-label={t('Date of birth')} /><CalendarDays size={19} aria-hidden="true" /></span>
             <small>{t('You must be 13 or older. Dates before 1900 are not accepted.')}</small>
           </label>
           <label className="onboard-field">
