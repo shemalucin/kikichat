@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Download, FileText, Pause, Play, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import type { Message } from '../chatTypes'
+import { resolveDriveMediaUrl } from '../driveMedia'
 import { fileSize, seconds } from './format'
 
 const signed = new Map<string, { url: string; until: number }>()
@@ -11,7 +12,14 @@ export function useAttachmentUrl(path: string | null, local?: File) {
   useEffect(() => {
     if (local) { const made = URL.createObjectURL(local); setUrl(made); return () => URL.revokeObjectURL(made) }
     if (!path) return
-    if (/^https?:\/\//i.test(path)) { setUrl(path); return }
+    if (/^https?:\/\//i.test(path)) {
+      if (path.includes('/api/drive/google/media/') && !path.includes('signature=')) {
+        let live = true
+        void resolveDriveMediaUrl(path).then(value => { if (live) setUrl(value) }).catch(() => { if (live) setUrl('') })
+        return () => { live = false }
+      }
+      setUrl(path); return
+    }
     const hit = signed.get(path)
     if (hit && hit.until > Date.now()) return setUrl(hit.url)
     let live = true
