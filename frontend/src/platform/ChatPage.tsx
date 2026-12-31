@@ -286,7 +286,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
       const file = m.file && await prepareUpload(m.file)
       if (file) {
         if (file.size > 26214400) throw new Error('Files must be 25 MB or smaller.')
-        path = await uploadDriveMedia(file, `${m.id}-${file.name.replace(/[^\w.-]/g, '_')}`)
+        path = await uploadDriveMedia(file, `${m.id}-${file.name.replace(/[^\w.-]/g, '_')}`, 'private')
         uploadedPath = path
       }
       const { error } = await supabase.from('messages').insert({ id: m.id, conversation_id: id, sender_id: me, content: m.content, reply_to_id: m.reply_to_id,
