@@ -1,7 +1,6 @@
 import { lazy as lazyRecovery } from 'react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { API_URL, fetchWithRetry } from './config'
 import { Bunny } from './auth/Bunny'
 import { useToast } from './components/toast-context'
 import { connectionConfigured, linkError, openedFromRecoveryLink, supabase } from './lib/supabase'
@@ -18,30 +17,12 @@ if (openedFromRecoveryLink) sessionStorage.setItem(RECOVERY_KEY, '1')
 let linkErrorShown = false
 
 const PublicRecovery = lazyRecovery(() => import('./platform/Recovery').then(m => ({ default: m.PublicRecovery })))
-const AppealPage = lazy(() => import('./platform/AppealPage').then((m) => ({ default: m.AppealPage })))
 
 export default function App() {
   const toast = useToast()
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
   const [recovering, setRecovering] = useState(() => sessionStorage.getItem(RECOVERY_KEY) === '1')
-
-  // Branding managed in Admin Panel > Platform Settings: platform name, accent color and logo.
-  useEffect(() => {
-    let live = true
-    fetchWithRetry(API_URL + '/api/settings/public', { headers: { Accept: 'application/json' } })
-      .then((response) => response.ok ? response.json() : null)
-      .then((data: { platform_name?: string; brand_color?: string; logo_url?: string } | null) => {
-        if (!live || !data) return
-        if (data.platform_name?.trim()) document.title = data.platform_name.trim()
-        if (data.brand_color && /^#[0-9a-f]{6}$/i.test(data.brand_color)) document.documentElement.style.setProperty('--accent', data.brand_color)
-        if (data.logo_url && /^https?:\/\//i.test(data.logo_url)) {
-          document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((link) => { link.href = data.logo_url! })
-        }
-      })
-      .catch(() => { /* branding is an enhancement; the built-in look stays when the API is unreachable */ })
-    return () => { live = false }
-  }, [])
 
   useEffect(() => {
     if(!connectionConfigured){setLoading(false);return}
@@ -84,7 +65,6 @@ export default function App() {
 
   const publicPath = window.location.pathname.replace(/\/$/, '')
   if (publicPath === '/recover') return <Suspense fallback={null}><PublicRecovery /></Suspense>
-  if (publicPath === '/appeal') return <Suspense fallback={null}><AppealPage /></Suspense>
   if (publicPath === '/about') return <Suspense fallback={<main className="loading-screen"><span>Loading About KikiChat…</span></main>}><AboutPage /></Suspense>
   if (publicPath === '/privacy') return <Suspense fallback={<main className="loading-screen"><span>Loading Privacy Policy…</span></main>}><LegalPage kind="privacy" /></Suspense>
   if (!connectionConfigured) return <main className="loading-screen"><h1>KikiChat</h1><p>Site connection setup is needed.</p><p>Add your Supabase public URL and publishable key in config.js, then reload.</p><small>Never use a service role key in this public file.</small></main>
