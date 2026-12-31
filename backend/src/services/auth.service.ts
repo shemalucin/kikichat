@@ -137,33 +137,6 @@ async function storeOtp(userId: string, email: string, codeHash: string, expires
   return data as string
 }
 
-export async function resendSignupOtp(email: string) {
-  const { data: userId, error: lookupError } = await admin.rpc('find_pending_email_otp_user', { p_email: email })
-  if (lookupError) throw databaseError('Pending signup lookup failed; apply the email OTP migration', lookupError)
-  if (!userId) return { message: 'If an unverified signup exists for that email, a new code will be sent.' }
-
-  const { data: userData, error: userError } = await admin.auth.admin.getUserById(userId)
-  if (userError || !userData.user.email) throw new ApiError(503, 'signup_unavailable', 'Could not load the pending signup. Try again later.')
-  const user = userData.user
-  const userEmail = user.email
-  if (!userEmail) throw new ApiError(503, 'signup_unavailable', 'Could not load the pending signup. Try again later.')
-  const code = randomInt(100_000, 1_000_000).toString()
-  const hash = hashOtp(userEmail, code)
-  const expiresAt = new Date(Date.now() + env.OTP_TTL_SECONDS * 1000)
-  const stored = await storeOtp(user.id, userEmail, hash, expiresAt)
-  if (stored === 'cooldown') throw new ApiError(429, 'otp_cooldown', 'Wait 60 seconds before requesting another code.')
-  if (stored === 'rate_limited') throw new ApiError(429, 'otp_rate_limited', 'Too many verification emails. Try again in about an hour.')
-  if (stored !== 'sent') throw new ApiError(503, 'otp_unavailable', 'Could not prepare a verification code. Try again later.')
-
-  try {
-    await sendSignupOtp(userEmail, String(user.user_metadata.full_name || ''), code, env.OTP_TTL_SECONDS)
-  } catch (sendError) {
-    await admin.rpc('clear_email_otp_challenge', { p_user_id: user.id, p_code_hash: hash })
-    throw sendError
-  }
-  return { message: `A new verification code was sent to ${userEmail}.`, expiresAt: expiresAt.toISOString() }
-}
-
 export async function verifySignupOtp(email: string, code: string) {
   const { data, error } = await admin.rpc('consume_email_otp_challenge', {
     p_email: email,
@@ -173,8 +146,8 @@ export async function verifySignupOtp(email: string, code: string) {
   const result = Array.isArray(data) ? data[0] : null
   if (!result?.user_id) throw new ApiError(400, 'invalid_otp', 'That code is invalid. Check it and try again.')
   if (result.status === 'already_verified') throw new ApiError(409, 'already_verified', 'This signup is already verified. Sign in with your account.')
-  if (result.status === 'expired') throw new ApiError(410, 'otp_expired', 'That code has expired. Request a new one.')
-  if (result.status === 'locked') throw new ApiError(429, 'otp_locked', 'Too many incorrect codes. Request a new verification code.')
+  if (result.status === 'expired') throw new ApiError(410, 'otp_expired', 'That code has expired. Please start signup again.')
+  if (result.status === 'locked') throw new ApiError(429, 'otp_locked', 'Too many incorrect codes. Please start signup again.')
   if (result.status !== 'verified') throw new ApiError(400, 'invalid_otp', 'That code is invalid. Check it and try again.')
 
   const { data: userResult, error: userError } = await admin.auth.admin.getUserById(result.user_id)
