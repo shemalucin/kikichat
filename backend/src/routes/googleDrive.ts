@@ -16,7 +16,7 @@ const SCOPE = 'https://www.googleapis.com/auth/drive.file'
 const owner = (req: AuthedRequest) => req.user.id
 
 function encryptionKey() {
-  return createHmac('sha256', env.OTP_HMAC_SECRET).update('kikichat-google-drive-token-v1').digest()
+  return createHmac('sha256', env.GOOGLE_TOKEN_ENCRYPTION_KEY || env.OTP_HMAC_SECRET).update('kikichat-google-drive-token-v1').digest()
 }
 function encrypt(value: string) {
   const iv = randomBytes(12)
