@@ -48,6 +48,11 @@ services:
         value: "22"
       - key: VITE_API_URL
         value: https://kikichatbackend.onrender.com
+      # Must match the exact Supabase project configured on kikichatbackend.
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+        sync: false
     routes:
       - type: rewrite
         source: /*
