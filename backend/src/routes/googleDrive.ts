@@ -60,11 +60,11 @@ function readState(state: string) {
 function configured() {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.GOOGLE_REDIRECT_URI) throw new ApiError(503, 'google_drive_not_configured', 'Google Drive connection is not configured yet.')
 }
-async function tokenRequest(params: URLSearchParams) {
+async function tokenRequest(params: URLSearchParams): Promise<{ access_token: string; refresh_token?: string; expires_in?: number }> {
   const response = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params })
   const data = await response.json() as { access_token?: string; refresh_token?: string; expires_in?: number; error?: string }
   if (!response.ok || !data.access_token) throw new ApiError(502, 'google_oauth_failed', 'Google could not authorize KikiChat. Please reconnect and try again.')
-  return data
+  return { ...data, access_token: data.access_token }
 }
 async function getAccessToken(userId: string) {
   const { data, error } = await admin.from('google_drive_connections').select('refresh_token_encrypted').eq('user_id', userId).maybeSingle()
@@ -168,7 +168,8 @@ googleDriveRouter.post('/upload', requireAuth, (req, res, next) => upload(req, r
   const metadata = { name: file.originalname.replace(/[\\/\u0000-\u001f]/g, '_').slice(0, 180) || 'KikiChat media', parents: [folderId] }
   const form = new FormData()
   form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }))
-  form.append('file', new Blob([file.buffer], { type: file.mimetype }), metadata.name)
+  const fileBytes = file.buffer.buffer.slice(file.buffer.byteOffset, file.buffer.byteOffset + file.buffer.byteLength) as ArrayBuffer
+  form.append('file', new Blob([fileBytes], { type: file.mimetype }), metadata.name)
   const response = await fetch(DRIVE_UPLOAD + '/files?uploadType=multipart&fields=id,name,mimeType,size', {
     method: 'POST', headers: { Authorization: 'Bearer ' + accessToken }, body: form,
   })
