@@ -188,8 +188,66 @@
 .notices a.unread { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .notices img { width: 36px; height: 36px; flex: none; border-radius: 50%; object-fit: cover; }
 .notices small { display: block; color: var(--dim); }
-.platform .follow-button { flex: none; min-width: 82px; height: 32px; padding: 0 12px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 800; }
-.platform .follow-button.following { background: rgba(255, 255, 255, .09); color: #FFFFFF; }
+.platform .follow-button {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 82px;
+  width: auto;
+  height: 32px;
+  padding: 6px 20px;
+  border: 1px solid #f3f4f6;
+  border-radius: 9px;
+  background: #f3f4f6;
+  color: #000000;
+  -webkit-text-fill-color: #000000;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  opacity: 1;
+  text-shadow: none;
+}
+.platform .follow-button .follow-button-label {
+  display: block;
+  color: #000000;
+  -webkit-text-fill-color: #000000;
+  font: inherit;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 1;
+  visibility: visible;
+}
+.platform .follow-button:hover:not(.following) {
+  background: #e5e5e5;
+  border-color: #e5e5e5;
+  color: #000000;
+  -webkit-text-fill-color: #000000;
+}
+.platform .follow-button.following {
+  border: 1px solid #404040;
+  background: transparent;
+  color: #e6e6e6;
+  -webkit-text-fill-color: #e6e6e6;
+}
+.platform .follow-button.following .follow-button-label {
+  color: #e6e6e6;
+  -webkit-text-fill-color: #e6e6e6;
+}
+.platform .follow-button.following:hover {
+  border-color: #666666;
+  background: rgba(255, 255, 255, .07);
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+}
+.platform .follow-button:disabled {
+  cursor: wait;
+  opacity: 1;
+}
 
 /* Right rail */
 .rail-card { padding: 16px; }
