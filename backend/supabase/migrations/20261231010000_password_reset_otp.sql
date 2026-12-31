@@ -43,7 +43,7 @@ returns text
 language plpgsql
 security definer
 set search_path = ''
-as $function$$
+as $function$
 declare
   current_row public.password_reset_otp_challenges%rowtype;
   next_window timestamptz;
@@ -77,7 +77,7 @@ begin
   end if;
   return 'sent';
 end;
-$$;
+$function$;
 
 create or replace function public.verify_password_reset_otp(
   p_email text, p_code_hash text, p_reset_token_hash text
@@ -86,7 +86,7 @@ returns table(status text, user_id uuid)
 language plpgsql
 security definer
 set search_path = ''
-as $function$$
+as $function$
 declare challenge public.password_reset_otp_challenges%rowtype;
 begin
   select * into challenge from public.password_reset_otp_challenges c
@@ -114,14 +114,14 @@ begin
     where user_id = challenge.user_id;
   return query select 'verified'::text, challenge.user_id;
 end;
-$$;
+$function$;
 
 create or replace function public.consume_password_reset_token(p_email text, p_token_hash text)
 returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $function$$
+as $function$
 declare matched_user uuid;
 begin
   select user_id into matched_user from public.password_reset_otp_challenges
@@ -134,7 +134,7 @@ begin
   delete from public.password_reset_otp_challenges where user_id = matched_user;
   return matched_user;
 end;
-$$;
+$function$;
 
 revoke all on function public.find_password_reset_user(text) from public, anon, authenticated;
 revoke all on function public.store_password_reset_otp(uuid,text,text,timestamptz,integer) from public, anon, authenticated;
