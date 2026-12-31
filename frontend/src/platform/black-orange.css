@@ -1,0 +1,130 @@
+/* Pure Black & White UI Theme Override */
+:root,
+:root[data-theme],
+:root[data-accent],
+:root:not([data-theme="light"]),
+:root[data-theme="light"] {
+  --accent: #ffffff !important;
+  --accent-contrast: #000000 !important;
+  --purple: #ffffff !important;
+  --purple-dark: #d4d4d4 !important;
+  --ui-bg: #000000 !important;
+  --ui-surface: #0a0a0a !important;
+  --ui-surface-raised: #141414 !important;
+  --ui-border: #262626 !important;
+  --ui-text: #f5f5f5 !important;
+  --ui-muted: #a3a3a3 !important;
+  --ui-shadow: none !important;
+  --line: rgba(255, 255, 255, 0.14) !important;
+  --muted: #a3a3a3 !important;
+  color: #f5f5f5 !important;
+  background: #000000 !important;
+}
+
+body,
+#root,
+.platform,
+.platform :is(.page, .topbar, .sidebar, .post-card, .rail-card, .feed-composer, .card, .popover, .country-menu, .suggestions, [role="dialog"], [role="menu"]) {
+  background-color: #000000 !important;
+  background-image: none !important;
+  color: #f5f5f5 !important;
+}
+
+.platform :is(.topbar, .sidebar) {
+  border-color: #262626 !important;
+}
+
+.platform :is(.post-card, .rail-card, .feed-composer, .card) {
+  background: #0a0a0a !important;
+  border: 1px solid #262626 !important;
+  box-shadow: none !important;
+}
+
+.platform .feed-composer {
+  border-top: 2px solid #ffffff !important;
+}
+
+/* Active navigation item: crisp White background, Black text & icon */
+.platform .sidebar nav button.active,
+:root[data-theme] .platform .sidebar nav button.active {
+  background: #ffffff !important;
+  color: #000000 !important;
+  font-weight: 700 !important;
+}
+.platform .sidebar nav button.active svg,
+.platform .sidebar nav button.active :is(svg, path, circle, line, rect, polyline, polygon) {
+  color: #000000 !important;
+  stroke: #000000 !important;
+}
+
+/* Primary action buttons: White with Black text */
+.platform .primary-button,
+.platform .composer-text .primary-button:not(:disabled),
+.primary {
+  background: #ffffff !important;
+  color: #000000 !important;
+  border: 1px solid #ffffff !important;
+  box-shadow: none !important;
+  font-weight: 800 !important;
+}
+.platform .primary-button:hover,
+.platform .composer-text .primary-button:not(:disabled):hover,
+.primary:hover {
+  background: #e5e5e5 !important;
+}
+.platform .composer-text .primary-button:disabled {
+  background: #141414 !important;
+  color: #737373 !important;
+  border-color: #262626 !important;
+  opacity: 1 !important;
+}
+
+/* Icons and links */
+.platform .feed-composer-action-list button svg {
+  color: #f5f5f5 !important;
+}
+.platform .earn-card {
+  background: #0a0a0a !important;
+  border: 1px solid #ffffff !important;
+}
+.platform .earn-card svg {
+  color: #ffffff !important;
+}
+.platform .earn-card button {
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+.platform .earn-card button svg {
+  color: #000000 !important;
+}
+
+/* Inputs */
+input, textarea, select {
+  background-color: #0a0a0a !important;
+  color: #f5f5f5 !important;
+  border-color: #262626 !important;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: #ffffff !important;
+  outline: none !important;
+}
+
+/* Auth / Error / Loading screens */
+.auth-error {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f5f5f5 !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+}
+.loading-screen {
+  background: #000000 !important;
+  color: #f5f5f5 !important;
+}
+.loading-track {
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+.loading-track i {
+  background: #ffffff !important;
+}
+.brand > span:last-child span {
+  color: #ffffff !important;
+}
