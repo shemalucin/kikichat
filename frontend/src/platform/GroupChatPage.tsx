@@ -7,6 +7,7 @@ import { ArrowLeft, Crown, Gift, ImagePlus, Info, MessageCircle, Plus, Search, S
 import { supabase } from '../lib/supabase'
 import { API_URL } from '../config'
 import { uploadDriveMedia } from './driveMedia'
+import { uploadDriveMedia } from './driveMedia'
 import { nameOf, searchPeople, type Profile } from './data'
 import { useToast } from '../components/toast-context'
 import './group-chat.css'
