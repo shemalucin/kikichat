@@ -8,7 +8,7 @@ export type Values = {
   otp: string
 }
 export type Errors = Partial<Record<keyof Values | 'avatar', string>>
-export type Mode = 'signin' | 'signup' | 'forgot' | 'verify' | 'resend'
+export type Mode = 'signin' | 'signup' | 'forgot' | 'verify'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const USERNAME = /^(?!\.)(?!.*\.\.)(?!.*\.$)[a-z0-9_.]{3,30}$/i
@@ -36,7 +36,7 @@ export function validate(mode: Mode, values: Values): Errors {
     return errors
   }
   if (!EMAIL.test(values.email.trim())) errors.email = 'Enter a valid email address.'
-  if (mode === 'forgot' || mode === 'resend') return errors
+  if (mode === 'forgot') return errors
 
   if (values.fullName.trim().length < 2) errors.fullName = 'Enter your full name.'
   if (!USERNAME.test(values.username.trim())) errors.username = 'Use 3–30 letters, numbers, dots or underscores.'
