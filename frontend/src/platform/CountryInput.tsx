@@ -8,6 +8,13 @@ export const COUNTRIES = CODES.split(/\s+/).map((code) => ({
   flag: String.fromCodePoint(...[...code].map((letter) => 127397 + letter.charCodeAt(0))),
 })).sort((a, b) => a.name.localeCompare(b.name))
 
+function CountryFlag({ country }: { country: (typeof COUNTRIES)[number] }) {
+  return <span className="country-flag" aria-hidden="true">
+    <span>{country.flag}</span>
+    <img src={'https://flagcdn.com/w40/' + country.code.toLowerCase() + '.png'} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true }} />
+  </span>
+}
+
 export function CountryInput({ value, onChange, placeholder = 'Choose your country of birth' }: {
   value: string; onChange: (value: string) => void; placeholder?: string
 }) {
@@ -39,7 +46,7 @@ export function CountryInput({ value, onChange, placeholder = 'Choose your count
 
   return <div className="country-picker">
     <button type="button" className="country-trigger" aria-haspopup="dialog" aria-expanded={open} onClick={() => { setQuery(''); setOpen(true) }}>
-      {selected ? <><span className="country-flag-emoji" aria-hidden="true">{selected.flag}</span><span className="country-selected-name">{selected.name}</span></> :
+      {selected ? <><CountryFlag country={selected} /><span className="country-selected-name">{selected.name}</span></> :
         <><Globe2 size={19} aria-hidden="true"/><span className="country-selected-name">{placeholder}</span></>}
       <ChevronDown size={18} className="country-chevron" aria-hidden="true"/>
     </button>
@@ -58,7 +65,7 @@ export function CountryInput({ value, onChange, placeholder = 'Choose your count
         <div className="country-picker-list" role="listbox" aria-label="Countries">
           {filtered.length ? filtered.map((country) => <button type="button" role="option" aria-selected={value === country.code} key={country.code}
             className={value === country.code ? 'is-selected' : ''} onClick={() => choose(country.code)}>
-            <span className="country-flag-emoji" aria-hidden="true">{country.flag}</span><span>{country.name}</span>
+            <CountryFlag country={country} /><span>{country.name}</span>
             <span className="country-radio">{value === country.code && <Check size={13}/>}</span>
           </button>) : <p className="country-picker-empty">No country found. Try another search.</p>}
         </div>
