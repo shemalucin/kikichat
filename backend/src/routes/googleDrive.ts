@@ -31,6 +31,16 @@ function decrypt(value: string) {
   decipher.setAuthTag(Buffer.from(tag, 'base64url'))
   return Buffer.concat([decipher.update(Buffer.from(body, 'base64url')), decipher.final()]).toString('utf8')
 }
+function mediaSignature(id: string, expires: number) {
+  return createHmac('sha256', env.OTP_HMAC_SECRET).update('drive-media:' + id + ':' + expires).digest('base64url')
+}
+function validMediaSignature(id: string, expiresText: string, signature: string) {
+  const expires = Number(expiresText)
+  if (!Number.isSafeInteger(expires) || expires < Date.now() || expires > Date.now() + 11 * 365 * 24 * 60 * 60 * 1000) return false
+  const expected = Buffer.from(mediaSignature(id, expires))
+  const actual = Buffer.from(signature)
+  return expected.length === actual.length && timingSafeEqual(expected, actual)
+}
 function signState(userId: string) {
   const payload = Buffer.from(JSON.stringify({ userId, issuedAt: Date.now(), nonce: randomBytes(16).toString('hex') })).toString('base64url')
   const signature = createHmac('sha256', env.OTP_HMAC_SECRET).update(payload).digest('base64url')
@@ -109,10 +119,11 @@ googleDriveRouter.get('/callback', async (req, res) => {
       redirect_uri: env.GOOGLE_REDIRECT_URI!, grant_type: 'authorization_code',
     }))
     if (!token.refresh_token) throw new Error('Google did not return a refresh token.')
-    const profile = await driveJson<{ emailAddress?: string }>(token.access_token, DRIVE_API + '/about?fields=user(emailAddress)')
+    const profileResponse = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: 'Bearer ' + token.access_token } })
+    const profile = profileResponse.ok ? await profileResponse.json() as { email?: string } : {}
     const { error } = await admin.from('google_drive_connections').upsert({
       user_id: userId, refresh_token_encrypted: encrypt(token.refresh_token),
-      drive_email: profile.emailAddress ?? null, root_folder_id: null, updated_at: new Date().toISOString(),
+      drive_email: profile.email ?? null, root_folder_id: null, updated_at: new Date().toISOString(),
     }, { onConflict: 'user_id' })
     if (error) throw error
     return res.redirect(env.APP_URL + '/?drive=connected')
@@ -172,7 +183,8 @@ googleDriveRouter.post('/upload', requireAuth, (req, res, next) => upload(req, r
     await fetch(DRIVE_API + '/files/' + encodeURIComponent(created.id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + accessToken } })
     throw new ApiError(500, 'database_error', 'The uploaded media could not be registered. Please retry.')
   }
-  const url = '/api/drive/google/media/' + data.id
+  const expires = Date.now() + 10 * 365 * 24 * 60 * 60 * 1000
+  const url = '/api/drive/google/media/' + data.id + '?expires=' + expires + '&signature=' + encodeURIComponent(mediaSignature(data.id, expires))
   res.status(201).json({ id: data.id, url, mimeType: created.mimeType || file.mimetype, size: Number(created.size || file.size) })
 })
 
@@ -192,9 +204,12 @@ googleDriveRouter.delete('/media/:id', requireAuth, async (req, res) => {
   res.status(204).end()
 })
 
-googleDriveRouter.get('/media/:id', requireAuth, async (req, res: Response, next) => {
+googleDriveRouter.get('/media/:id', async (req, res: Response) => {
   const parsed = z.string().uuid().safeParse(req.params.id)
   if (!parsed.success) throw new ApiError(404, 'not_found', 'Media not found.')
+  const expires = z.string().safeParse(req.query.expires)
+  const signature = z.string().safeParse(req.query.signature)
+  if (!expires.success || !signature.success || !validMediaSignature(parsed.data, expires.data, signature.data)) throw new ApiError(403, 'media_link_expired', 'This media link is invalid or has expired.')
   const { data, error } = await admin.from('drive_media_assets').select('user_id,drive_file_id,mime_type').eq('id', parsed.data).maybeSingle()
   if (error || !data) throw new ApiError(404, 'not_found', 'Media not found.')
   const accessToken = await getAccessToken(data.user_id)
