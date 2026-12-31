@@ -34,7 +34,7 @@ type NewAccount = { fullName: string; username: string; email: string; password:
 
 async function provisionOwnerAdmin(userId: string, email: string) {
   if (email.toLowerCase() !== env.ADMIN_EMAIL.toLowerCase()) return
-  const role = await admin.from('admin_users').upsert({ user_id: userId, role: 'admin' }, { onConflict: 'user_id' })
+  const role = await admin.from('admin_users').upsert({ user_id: userId, role: 'super_admin' }, { onConflict: 'user_id' })
   const badge = await admin.from('verified_badges').upsert({ user_id: userId, kind: 'premium' }, { onConflict: 'user_id,kind' })
   if (role.error || badge.error) {
     console.error('Admin bootstrap failed:', role.error?.message, badge.error?.message)
