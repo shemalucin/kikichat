@@ -176,6 +176,22 @@ googleDriveRouter.post('/upload', requireAuth, (req, res, next) => upload(req, r
   res.status(201).json({ id: data.id, url, mimeType: created.mimeType || file.mimetype, size: Number(created.size || file.size) })
 })
 
+
+googleDriveRouter.delete('/media/:id', requireAuth, async (req, res) => {
+  const parsed = z.string().uuid().safeParse(req.params.id)
+  if (!parsed.success) throw new ApiError(404, 'not_found', 'Media not found.')
+  const userId = owner(req as AuthedRequest)
+  const { data, error } = await admin.from('drive_media_assets').select('drive_file_id').eq('id', parsed.data).eq('user_id', userId).maybeSingle()
+  if (error) throw new ApiError(500, 'database_error', 'Could not remove this upload.')
+  if (!data) return void res.status(204).end()
+  const accessToken = await getAccessToken(userId)
+  const response = await fetch(DRIVE_API + '/files/' + encodeURIComponent(data.drive_file_id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + accessToken } })
+  if (!response.ok && response.status !== 404) throw new ApiError(502, 'google_drive_error', 'Google Drive could not remove this upload.')
+  const removed = await admin.from('drive_media_assets').delete().eq('id', parsed.data).eq('user_id', userId)
+  if (removed.error) throw new ApiError(500, 'database_error', 'Could not remove this upload record.')
+  res.status(204).end()
+})
+
 googleDriveRouter.get('/media/:id', requireAuth, async (req, res: Response, next) => {
   const parsed = z.string().uuid().safeParse(req.params.id)
   if (!parsed.success) throw new ApiError(404, 'not_found', 'Media not found.')
