@@ -19,9 +19,7 @@ export async function uploadDriveMedia(file: Blob, filename: string, visibility:
     if (response.status === 409) throw new Error('Connect your Google Drive in Settings before uploading media.')
     throw new Error(result?.error?.message || result?.message || 'Google Drive upload failed. Please try again.')
   }
-  const signedUrl = new URL(result.url, apiBase()).toString()
-  resolved.set(url, { url: signedUrl, until: Date.now() + 8 * 60 * 1000 })
-  return signedUrl
+  return new URL(result.url, apiBase()).toString()
 }
 
 /** Resolve a private Drive attachment only after the backend checks conversation membership. */
@@ -40,7 +38,9 @@ export async function resolveDriveMediaUrl(url: string): Promise<string> {
   })
   const result = await response.json().catch(() => null)
   if (!response.ok || !result?.url) throw new Error(result?.error?.message || 'You do not have access to this attachment.')
-  return new URL(result.url, apiBase()).toString()
+  const signedUrl = new URL(result.url, apiBase()).toString()
+  resolved.set(url, { url: signedUrl, until: Date.now() + 8 * 60 * 1000 })
+  return signedUrl
 }
 
 export async function deleteDriveMedia(url: string) {
