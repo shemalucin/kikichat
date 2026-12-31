@@ -172,7 +172,7 @@ googleDriveRouter.post('/upload', requireAuth, (req, res, next) => upload(req, r
     await fetch(DRIVE_API + '/files/' + encodeURIComponent(created.id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + accessToken } })
     throw new ApiError(500, 'database_error', 'The uploaded media could not be registered. Please retry.')
   }
-  const url = env.APP_URL.replace(/\/+$/, '') + '/api/drive/google/media/' + data.id
+  const url = '/api/drive/google/media/' + data.id
   res.status(201).json({ id: data.id, url, mimeType: created.mimeType || file.mimetype, size: Number(created.size || file.size) })
 })
 
