@@ -35,5 +35,3 @@ export const verifyOtpSchema = z.object({
   email,
   code: z.string().regex(/^\d{6}$/, 'Enter the six-digit verification code.'),
 })
-
-export const resendOtpSchema = z.object({ email })
