@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { api } from '../lib/api'
+import { API_URL } from '../config'
 import { supabase } from '../lib/supabase'
 import { AccountSections } from './AccountSections'
 import { avatarOf, safeUrl, type Profile } from './data'
@@ -43,6 +44,9 @@ const GROUPS: { title: string; items: SettingItem[] }[] = [
     { name: 'Creator tools', label: 'Creator Tools', icon: BarChart3, about: 'Insights, drafts and scheduled publishing' },
     { name: 'Ads and payments', label: 'Ads and Payments', icon: CreditCard, about: 'Advertising on KikiChat and how to reach us' },
   ] },
+  { title: 'Storage', items: [
+    { name: 'Google Drive', label: 'Google Drive', icon: Database, about: 'Store your KikiChat photos and videos in your own Drive' },
+  ] },
   { title: 'Content & preferences', items: [
     { name: 'Interactions', label: 'Interactions', icon: MessageCircle, about: 'Comments, tags, mentions and hidden words' },
     { name: 'Playback', label: 'Playback', icon: PlayCircle, about: 'Autoplay and data usage' },
@@ -73,6 +77,9 @@ function TwoFactorSettings() {
   const [challenge, setChallenge] = useState('')
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
+  const [driveConnected, setDriveConnected] = useState(false)
+  const [driveEmail, setDriveEmail] = useState('')
+  const [driveBusy, setDriveBusy] = useState(false)
   useEffect(() => { void supabase.auth.mfa.listFactors().then(({ data }) => { const item = data?.totp?.find((x) => x.status === 'verified'); if (item) setFactor(item.id) }) }, [])
   const start = async () => {
     setBusy(true)
@@ -233,6 +240,70 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
   })
 
   const sendReset = run(async () => (await api.forgotPassword(email)).message)
+
+  const loadDriveStatus = async () => {
+    const { data } = await supabase.auth.getSession()
+    if (!data.session) return
+    const response = await fetch(API_URL + '/api/drive/google/status', {
+      headers: { Authorization: 'Bearer ' + data.session.access_token },
+    })
+    const result = await response.json().catch(() => null)
+    if (response.ok) {
+      setDriveConnected(!!result?.connected)
+      setDriveEmail(result?.email || '')
+    }
+  }
+  useEffect(() => {
+    if (section === 'Google Drive') void loadDriveStatus()
+  }, [section])
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const result = params.get('drive')
+    if (result === 'connected') {
+      setSection('Google Drive')
+      toast('success', 'Google Drive connected successfully.')
+      params.delete('drive')
+      const next = window.location.pathname + (params.size ? '?' + params.toString() : '') + window.location.hash
+      window.history.replaceState({}, '', next)
+    } else if (result === 'error') {
+      setSection('Google Drive')
+      toast('error', 'Google Drive could not be connected. Please try again.')
+      params.delete('drive')
+      const next = window.location.pathname + (params.size ? '?' + params.toString() : '') + window.location.hash
+      window.history.replaceState({}, '', next)
+    }
+  }, [])
+  const connectDrive = async () => {
+    setDriveBusy(true)
+    try {
+      const { data } = await supabase.auth.getSession()
+      if (!data.session) throw new Error('Please sign in again.')
+      const response = await fetch(API_URL + '/api/drive/google/connect', {
+        headers: { Authorization: 'Bearer ' + data.session.access_token },
+      })
+      const result = await response.json().catch(() => null)
+      if (!response.ok || !result?.url) throw new Error(result?.error?.message || 'Could not start Google Drive connection.')
+      window.location.assign(result.url)
+    } catch (error) {
+      toast('error', (error as Error).message)
+      setDriveBusy(false)
+    }
+  }
+  const disconnectDrive = async () => {
+    setDriveBusy(true)
+    try {
+      const { data } = await supabase.auth.getSession()
+      if (!data.session) throw new Error('Please sign in again.')
+      const response = await fetch(API_URL + '/api/drive/google/disconnect', {
+        method: 'DELETE', headers: { Authorization: 'Bearer ' + data.session.access_token },
+      })
+      if (!response.ok) throw new Error('Could not disconnect Google Drive.')
+      setDriveConnected(false); setDriveEmail('')
+      toast('success', 'Google Drive disconnected.')
+    } catch (error) {
+      toast('error', (error as Error).message)
+    } finally { setDriveBusy(false) }
+  }
 
   const logoutAll = run(async () => {
     const { error } = await supabase.auth.signOut({ scope: 'global' })
@@ -452,6 +523,19 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
             <label className="setting-row">{t('Reduce motion')}<input type="checkbox" role="switch" className="switch" checked={!prefs.motion} onChange={(e) => save({ motion: !e.target.checked })} /></label>
             <label className="setting-row">{t('Larger text')}<input type="checkbox" role="switch" className="switch" checked={prefs.text === 'large'} onChange={(e) => save({ text: e.target.checked ? 'large' : 'normal' })} /></label>
             <p className="muted">Accessibility preferences are saved to this account and applied on this device.</p>
+          </div>}
+
+          {section === 'Google Drive' && <div className="setting-list">
+            <div className="st-banner">
+              <span className="st-banner-icon" aria-hidden="true"><Database size={20} /></span>
+              <div><strong>Use your own Google Drive</strong><p>New photos, videos and audio uploaded to KikiChat will be stored in a private KikiChat Media folder in your Google Drive. KikiChat keeps only media references and file details in its database.</p></div>
+            </div>
+            <div className="setting-row"><span>Connection status<small>{driveConnected ? 'Your Drive is ready for new uploads.' : 'Connect Drive to upload new media.'}</small></span><strong className={driveConnected ? 'st-on' : ''}>{driveConnected ? 'Connected' : 'Not connected'}</strong></div>
+            {driveConnected && driveEmail && <div className="setting-row"><span>Google account</span><strong>{driveEmail}</strong></div>}
+            {driveConnected
+              ? <button type="button" className="st-btn st-btn--ghost" disabled={driveBusy} onClick={() => void disconnectDrive()}>{driveBusy ? 'Disconnecting…' : 'Disconnect Google Drive'}</button>
+              : <button type="button" className="st-btn st-btn--primary" disabled={driveBusy} onClick={() => void connectDrive()}>{driveBusy ? 'Connecting…' : 'Connect Google Drive'}</button>}
+            <p className="muted">Existing media is not moved or deleted. New uploads use your connected Drive. Google Drive storage and bandwidth limits still apply.</p>
           </div>}
 
           {section === 'Legal & about' && <div className="setting-list">
