@@ -22,17 +22,18 @@ revoke all on table public.password_reset_otp_challenges from public, anon, auth
 grant select, insert, update, delete on table public.password_reset_otp_challenges to service_role;
 
 create or replace function public.find_password_reset_user(p_email text)
-returns uuid
+returns table(user_id uuid, email text, full_name text)
 language sql
 stable
 security definer
 set search_path = ''
-as $$
-  select id from auth.users
-  where lower(email) = lower(trim(p_email))
-    and email_confirmed_at is not null
+as $
+  select u.id, lower(u.email), coalesce(u.raw_user_meta_data->>'full_name', '')
+  from auth.users u
+  where lower(u.email) = lower(trim(p_email))
+    and u.email_confirmed_at is not null
   limit 1;
-$$;
+$;
 
 create or replace function public.store_password_reset_otp(
   p_user_id uuid, p_email text, p_code_hash text, p_expires_at timestamptz,
