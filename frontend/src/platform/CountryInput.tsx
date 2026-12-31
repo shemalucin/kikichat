@@ -23,9 +23,13 @@ export function CountryInput({ value, onChange, placeholder = 'Choose your count
   const searchRef = useRef<HTMLInputElement>(null)
   const selected = COUNTRIES.find((country) => country.code === value)
   const filtered = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase()
+    const normalize = (text: string) => text.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase().trim()
+    const term = normalize(query)
     if (!term) return COUNTRIES
-    return COUNTRIES.filter((country) => country.name.toLocaleLowerCase().includes(term) || country.code.toLowerCase() === term)
+    return COUNTRIES.filter((country) =>
+      normalize(country.name).includes(term) ||
+      country.code.toLowerCase().startsWith(term)
+    )
   }, [query])
 
   useEffect(() => {
@@ -58,8 +62,8 @@ export function CountryInput({ value, onChange, placeholder = 'Choose your count
           <div><h3 id="country-picker-title">Country of birth</h3><p>Select the country where you were born</p></div>
           <button type="button" className="country-picker-close" aria-label="Close country selector" onClick={() => setOpen(false)}><X size={20}/></button>
         </header>
-        <label className="country-picker-search"><Search size={18} aria-hidden="true"/>
-          <input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search country..." aria-label="Search country"/>
+        <label className="country-picker-search"><Search size={19} aria-hidden="true"/>
+          <input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by country name or code" aria-label="Search by country name or code" autoComplete="off" spellCheck={false}/>
           {query && <button type="button" aria-label="Clear search" onClick={() => setQuery('')}><X size={15}/></button>}
         </label>
         <div className="country-picker-list" role="listbox" aria-label="Countries">
@@ -69,7 +73,7 @@ export function CountryInput({ value, onChange, placeholder = 'Choose your count
             <span className="country-radio">{value === country.code && <Check size={13}/>}</span>
           </button>) : <p className="country-picker-empty">No country found. Try another search.</p>}
         </div>
-        <footer className="country-picker-footer">{filtered.length} countries and territories</footer>
+        <footer className="country-picker-footer"><span>{query.trim() ? `${filtered.length} matching results` : `${COUNTRIES.length} countries and territories`}</span><span>Type to filter the list</span></footer>
       </section>
     </div>}
   </div>
