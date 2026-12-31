@@ -11,7 +11,6 @@ import { operationsRouter } from './admin/operations.js'
 import { securityRouter } from './admin/security.js'
 import { systemRouter } from './admin/system.js'
 import { appealsAdminRouter } from './admin/appeals.js'
-import { aiAdminRouter } from './admin/ai.js'
 
 /**
  * Dedicated Admin Panel API (`/api/admin/panel`). Every route requires a signed-in user whose
@@ -30,4 +29,3 @@ adminPanelRouter.use('/', operationsRouter)
 adminPanelRouter.use('/', securityRouter)
 adminPanelRouter.use('/', systemRouter)
 adminPanelRouter.use('/', appealsAdminRouter)
-adminPanelRouter.use('/ai', aiAdminRouter)
