@@ -97,7 +97,7 @@ export function HelpCenterPage() {
     <main className="hc hcx">
       <header className="hcx-top">
         <div className="hcx-top-inner">
-          <a className="hcx-brand" href="#/">
+          <a className="hcx-brand" href="/">
             <span className="hcx-mark" aria-hidden="true">
               k
             </span>
