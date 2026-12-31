@@ -77,9 +77,6 @@ function TwoFactorSettings() {
   const [challenge, setChallenge] = useState('')
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
-  const [driveConnected, setDriveConnected] = useState(false)
-  const [driveEmail, setDriveEmail] = useState('')
-  const [driveBusy, setDriveBusy] = useState(false)
   useEffect(() => { void supabase.auth.mfa.listFactors().then(({ data }) => { const item = data?.totp?.find((x) => x.status === 'verified'); if (item) setFactor(item.id) }) }, [])
   const start = async () => {
     setBusy(true)
@@ -152,6 +149,9 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
   }
   const [form, setForm] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
+  const [driveConnected, setDriveConnected] = useState(false)
+  const [driveEmail, setDriveEmail] = useState('')
+  const [driveBusy, setDriveBusy] = useState(false)
 
   useEffect(() => {
     let live = true
