@@ -45,8 +45,6 @@ export const api = {
       '/register', { method: 'POST', body: data }),
   verifyOtp: (email: string, code: string) =>
     request<{ session: Tokens }>('/verify-otp', json({ email, code })),
-  resendOtp: (email: string) =>
-    request<{ message: string; expiresAt?: string }>('/resend-otp', json({ email })),
   forgotPassword: (email: string) => request<{ message: string }>('/forgot-password', json({ email })),
   usernameAvailable: (username: string, signal: AbortSignal) =>
     request<{ available: boolean }>(`/username-available?username=${encodeURIComponent(username)}`, { signal }),
