@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Crown, Gift, ImagePlus, Info, MessageCircle, Plus, Search, Send, Sparkles, Users, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { API_URL } from '../config'
-import { uploadDriveMedia } from './driveMedia'
+import { uploadDriveMedia, deleteDriveMedia } from './driveMedia'
 import { nameOf, searchPeople, type Profile } from './data'
 import { useToast } from '../components/toast-context'
 import './group-chat.css'
@@ -148,7 +148,7 @@ export function GroupChatPage({me}:{me:string}) {
   try { path=await uploadDriveMedia(file,crypto.randomUUID()+'-'+file.name.replace(/[^\w.-]/g,'_')) }
   catch(error){setBusy(false);return toast('error',error instanceof Error?error.message:'Upload failed.')}
   const {error}=await supabase.from('chat_group_messages').insert({group_id:selected,sender_id:me,content:file.name,message_type:kind,media_path:path})
-  setBusy(false);if(error)toast('error','File uploaded but message could not be sent.')
+  setBusy(false);if(error){void deleteDriveMedia(path);toast('error','File uploaded but message could not be sent.')}
  }
  const addMembers=async()=>{
   if(!selected||!invited.length)return
