@@ -16,7 +16,6 @@ const HEADINGS: Record<Mode, [string, string]> = {
   signup: ['Create your account', 'It takes about a minute.'],
   forgot: ['Reset your password', 'We’ll email you a link to choose a new one.'],
   verify: ['Check your inbox', 'Enter the six-digit code to verify your email and finish signing up.'],
-  resend: ['Get a verification code', 'Enter your signup email and we’ll resend the code if verification is pending.'],
 }
 
 /** Animates fields in and out. Hidden fields cannot be focused or read by screen readers. */
@@ -40,22 +39,10 @@ export function AuthScreen() {
   const [showPassword, setShowPassword] = useState(false)
   const [focused, setFocused] = useState('')
   const [checked, setChecked] = useState<{ username: string; available: boolean } | null>(null)
-  const [resendAt, setResendAt] = useState(0)
-  const [resendSeconds, setResendSeconds] = useState(0)
   const [otpExpiresAt, setOtpExpiresAt] = useState('')
 
   const signup = mode === 'signup'
   const username = values.username.trim().toLowerCase()
-
-  useEffect(() => {
-    if (!resendAt) return
-    const timer = window.setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((resendAt - Date.now()) / 1000))
-      setResendSeconds(remaining)
-      if (!remaining) window.clearInterval(timer)
-    }, 1000)
-    return () => window.clearInterval(timer)
-  }, [resendAt])
 
   // Tell people early if a username is taken. The server checks again on submit.
   useEffect(() => {
@@ -129,15 +116,6 @@ export function AuthScreen() {
         const { message } = await api.forgotPassword(values.email.trim())
         setNotice({ kind: 'success', text: message })
         toast('success', message)
-      } else if (mode === 'resend') {
-        const result = await api.resendOtp(values.email.trim())
-        setValues((current) => ({ ...current, otp: '' }))
-        if (result.expiresAt) setOtpExpiresAt(result.expiresAt)
-        setResendAt(Date.now() + 60_000)
-        setResendSeconds(60)
-        setMode('verify')
-        setNotice({ kind: 'success', text: result.message })
-        toast('success', 'If verification is pending, a new code is on its way.')
       } else {
         const data = new FormData()
         for (const key of ['fullName', 'username', 'email', 'password', 'confirmPassword'] as const) data.set(key, values[key])
@@ -146,8 +124,6 @@ export function AuthScreen() {
         setValues((current) => ({ ...current, password: '', confirmPassword: '', otp: '' }))
         setShowPassword(false)
         setOtpExpiresAt(result.expiresAt)
-        setResendAt(Date.now() + result.resendAfterSeconds * 1000)
-        setResendSeconds(result.resendAfterSeconds)
         setMode('verify')
         const ttlMinutes = Math.max(1, Math.ceil((Date.parse(result.expiresAt) - Date.now()) / 60_000))
         setNotice({ kind: 'success', text: `We sent a verification code to ${result.email}. It expires in ${ttlMinutes} minutes.` })
@@ -171,31 +147,13 @@ export function AuthScreen() {
     return () => window.removeEventListener('pageshow', unlock)
   }, [])
 
-  const resendOtp = async () => {
-    if (busy || resendSeconds > 0) return
-    setBusy(true)
-    setNotice(null)
-    try {
-      const result = await api.resendOtp(values.email.trim())
-      setNotice({ kind: 'success', text: result.message })
-      if (result.expiresAt) setOtpExpiresAt(result.expiresAt)
-      setResendAt(Date.now() + 60_000)
-      setResendSeconds(60)
-    } catch (caught) {
-      const error = caught instanceof ApiError ? caught : new ApiError('Could not resend the code. Try again later.')
-      setNotice({ kind: 'error', text: error.message })
-    } finally {
-      setBusy(false)
-    }
-  }
-
   const mood: BunnyMood = focused === 'password' || focused === 'confirmPassword'
     ? showPassword ? 'peeking' : 'hiding'
     : showPassword && values.password ? 'peeking' : focused ? 'watching' : 'idle'
 
   const [title, subtitle] = HEADINGS[mode]
-  const action = mode === 'signin' ? 'Sign in' : signup ? 'Create account' : mode === 'verify' ? 'Verify email' : mode === 'resend' ? 'Send verification code' : 'Send reset link'
-  const working = mode === 'signin' ? 'Signing in…' : signup ? 'Creating account…' : mode === 'verify' ? 'Verifying code…' : mode === 'resend' ? 'Sending code…' : 'Sending link…'
+  const action = mode === 'signin' ? 'Sign in' : signup ? 'Create account' : mode === 'verify' ? 'Verify email' : 'Send reset link'
+  const working = mode === 'signin' ? 'Signing in…' : signup ? 'Creating account…' : mode === 'verify' ? 'Verifying code…' : 'Sending link…'
 
 
   return (
@@ -235,9 +193,6 @@ export function AuthScreen() {
           />
           <div className="au-otp-meta">
             <span>{otpExpiresAt ? `Expires at ${new Date(otpExpiresAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Code expires in 10 minutes.'}</span>
-            <button type="button" className="au-link" disabled={busy || resendSeconds > 0} onClick={resendOtp}>
-              {resendSeconds > 0 ? `Resend in ${resendSeconds}s` : 'Resend code'}
-            </button>
           </div>
         </Collapse>
 
@@ -264,7 +219,7 @@ export function AuthScreen() {
         <Collapse open={mode === 'signin'}>
           <div className="au-options">
             <label><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />Remember me</label>
-            <button type="button" className="au-link" onClick={() => switchMode('forgot')}>Forgot password?</button> <a className="au-link" href="/recover">Lost access to your email?</a>
+            <button type="button" className="au-link" onClick={() => switchMode('forgot')}>Forgot password?</button>
           </div>
         </Collapse>
 
@@ -279,13 +234,10 @@ export function AuthScreen() {
       <p className="au-footnote">
         {mode === 'signin' && <>
           New to KikiChat? <button type="button" className="au-link" onClick={() => switchMode('signup')}>Create an account</button>
-          <span className="au-footnote-separator"> · </span>
-          <button type="button" className="au-link" onClick={() => switchMode('resend')}>Resend verification code</button>
         </>}
         {signup && <>Already have an account? <button type="button" className="au-link" onClick={() => switchMode('signin')}>Sign in</button></>}
         {mode === 'forgot' && <button type="button" className="au-link" onClick={() => switchMode('signin')}>Back to sign in</button>}
         {mode === 'verify' && <button type="button" className="au-link" onClick={() => switchMode('signin')}>Back to sign in</button>}
-        {mode === 'resend' && <button type="button" className="au-link" onClick={() => switchMode('signin')}>Back to sign in</button>}
       </p>
       <div className="au-about-line"><span>Curious about KikiChat?</span><nav className="au-footer-links" aria-label="Information links"><a href="/about">About KikiChat <span aria-hidden="true">↗</span></a><span className="au-footer-sep" aria-hidden="true">·</span><a href="/help">Help Center <span aria-hidden="true">↗</span></a></nav></div>
     </AuthLayout>
