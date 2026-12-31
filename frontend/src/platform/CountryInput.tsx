@@ -23,7 +23,7 @@ export function CountryInput({ value, onChange, placeholder = 'Choose your count
   const searchRef = useRef<HTMLInputElement>(null)
   const selected = COUNTRIES.find((country) => country.code === value)
   const filtered = useMemo(() => {
-    const normalize = (text: string) => text.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase().trim()
+    const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().trim()
     const term = normalize(query)
     if (!term) return COUNTRIES
     return COUNTRIES.filter((country) =>
