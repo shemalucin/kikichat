@@ -40,6 +40,7 @@ const productionOrigins = [
   'https://kikichat.site.je',
   'https://www.kikichat.site.je',
   'https://kikichat-admin.onrender.com',
+  'https://kikichat-admin-fixed.onrender.com',
   'http://localhost:5174',
 ]
 
@@ -47,5 +48,5 @@ export const env = {
   ...parsed.data,
   // The public frontend is hosted on InfinityFree; Render hosts only the API.
   clientOrigins: [...new Set([...parsed.data.CLIENT_ORIGINS.split(','), ...productionOrigins]
-    .map((origin) => origin.trim().replace(/\/+$/, '')).filter(Boolean))],
+    .map((origin) => origin.trim().replace(/\\/+$/, '')).filter(Boolean))],
 }
