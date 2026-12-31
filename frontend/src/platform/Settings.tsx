@@ -291,6 +291,7 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
     }
   }
   const disconnectDrive = async () => {
+    if (!window.confirm('Disconnect Google Drive? Media stored in this Drive may stop loading in KikiChat until you reconnect the same Google account.')) return
     setDriveBusy(true)
     try {
       const { data } = await supabase.auth.getSession()
