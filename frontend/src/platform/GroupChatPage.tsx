@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Crown, Gift, ImagePlus, Info, MessageCircle, Plus, Search, Send, Sparkles, Users, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { API_URL } from '../config'
-import { uploadDriveMedia, deleteDriveMedia } from './driveMedia'
+import { uploadDriveMedia, deleteDriveMedia, resolveDriveMediaUrl } from './driveMedia'
 import { nameOf, searchPeople, type Profile } from './data'
 import { useToast } from '../components/toast-context'
 import './group-chat.css'
@@ -84,7 +84,7 @@ export function GroupChatPage({me}:{me:string}) {
   setReactions((rs.data??[]) as Reaction[])
   const paths=withProfiles.filter(x=>x.media_path).map(x=>x.media_path!)
   if(paths.length){
-   const urls=await Promise.all(paths.map(async path=>({path,url:/^https?:\/\//i.test(path)?path:(await supabase.storage.from('group-chat-media').createSignedUrl(path,3600)).data?.signedUrl??''})))
+   const urls=await Promise.all(paths.map(async path=>({path,url:/^https?:\/\//i.test(path)?(path.includes('/api/drive/google/media/')&&!path.includes('signature=')?await resolveDriveMediaUrl(path):path):(await supabase.storage.from('group-chat-media').createSignedUrl(path,3600)).data?.signedUrl??''})))
    setSigned(Object.fromEntries(urls.filter(x=>x.url).map(x=>[x.path,x.url])))
   }else setSigned({})
  },[toast])
