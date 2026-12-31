@@ -163,6 +163,7 @@ googleDriveRouter.post('/upload', requireAuth, (req, res, next) => upload(req, r
     throw new ApiError(415, 'unsupported_media', 'This image, video or audio format is not supported.')
   }
   const userId = owner(req as AuthedRequest)
+  const isPrivate = req.body?.visibility === 'private'
   const accessToken = await getAccessToken(userId)
   const folderId = await ensureFolder(accessToken, userId)
   const metadata = { name: file.originalname.replace(/[\\/\u0000-\u001f]/g, '_').slice(0, 180) || 'KikiChat media', parents: [folderId] }
@@ -178,14 +179,15 @@ googleDriveRouter.post('/upload', requireAuth, (req, res, next) => upload(req, r
   const mediaType = file.mimetype.startsWith('image/') ? 'image' : file.mimetype.startsWith('video/') ? 'video' : file.mimetype.startsWith('audio/') ? 'audio' : 'other'
   const { data, error } = await admin.from('drive_media_assets').insert({
     user_id: userId, drive_file_id: created.id, file_name: created.name || metadata.name,
-    mime_type: created.mimeType || file.mimetype, media_type: mediaType, size_bytes: Number(created.size || file.size),
+    mime_type: created.mimeType || file.mimetype, media_type: mediaType, size_bytes: Number(created.size || file.size), is_private: isPrivate,
   }).select('id').single()
   if (error) {
     await fetch(DRIVE_API + '/files/' + encodeURIComponent(created.id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + accessToken } })
     throw new ApiError(500, 'database_error', 'The uploaded media could not be registered. Please retry.')
   }
+  const baseUrl = '/api/drive/google/media/' + data.id
   const expires = Date.now() + 10 * 365 * 24 * 60 * 60 * 1000
-  const url = '/api/drive/google/media/' + data.id + '?expires=' + expires + '&signature=' + encodeURIComponent(mediaSignature(data.id, expires))
+  const url = isPrivate ? baseUrl : baseUrl + '?expires=' + expires + '&signature=' + encodeURIComponent(mediaSignature(data.id, expires))
   res.status(201).json({ id: data.id, url, mimeType: created.mimeType || file.mimetype, size: Number(created.size || file.size) })
 })
 
@@ -203,6 +205,36 @@ googleDriveRouter.delete('/media/:id', requireAuth, async (req, res) => {
   const removed = await admin.from('drive_media_assets').delete().eq('id', parsed.data).eq('user_id', userId)
   if (removed.error) throw new ApiError(500, 'database_error', 'Could not remove this upload record.')
   res.status(204).end()
+})
+
+
+googleDriveRouter.get('/media/:id/access', requireAuth, async (req, res) => {
+  const parsed = z.string().uuid().safeParse(req.params.id)
+  if (!parsed.success) throw new ApiError(404, 'not_found', 'Media not found.')
+  const userId = owner(req as AuthedRequest)
+  const { data, error } = await admin.from('drive_media_assets').select('user_id,is_private').eq('id', parsed.data).maybeSingle()
+  if (error || !data) throw new ApiError(404, 'not_found', 'Media not found.')
+  if (data.is_private && data.user_id !== userId) {
+    const pattern = '%/api/drive/google/media/' + parsed.data + '%'
+    let allowed = false
+    const direct = await admin.from('messages').select('conversation_id').like('media_url', pattern).eq('is_deleted', false).limit(1)
+    if (direct.data?.[0]?.conversation_id) {
+      const conversation = await admin.from('conversations').select('id').eq('id', direct.data[0].conversation_id)
+        .or('user1_id.eq.' + userId + ',user2_id.eq.' + userId).maybeSingle()
+      allowed = !!conversation.data
+    }
+    if (!allowed) {
+      const groupMessage = await admin.from('chat_group_messages').select('group_id').like('media_path', pattern).limit(1)
+      if (groupMessage.data?.[0]?.group_id) {
+        const membership = await admin.from('chat_group_members').select('group_id').eq('group_id', groupMessage.data[0].group_id).eq('user_id', userId).maybeSingle()
+        allowed = !!membership.data
+      }
+    }
+    if (!allowed) throw new ApiError(403, 'media_forbidden', 'You do not have permission to view this attachment.')
+  }
+  const expires = Date.now() + 10 * 60 * 1000
+  const url = '/api/drive/google/media/' + parsed.data + '?expires=' + expires + '&signature=' + encodeURIComponent(mediaSignature(parsed.data, expires))
+  res.json({ url })
 })
 
 googleDriveRouter.get('/media/:id', async (req, res: Response) => {
