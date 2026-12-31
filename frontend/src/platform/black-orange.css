@@ -320,3 +320,130 @@ input:focus, textarea:focus, select:focus {
     font-size:14px !important;
   }
 }
+
+
+/* Country drawer search: keep icon, text and clear action in one centered control. */
+.platform .country-picker-search {
+  position:relative !important;
+  display:flex !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  box-sizing:border-box !important;
+  width:calc(100% - 48px) !important;
+  height:42px !important;
+  min-height:42px !important;
+  max-height:42px !important;
+  margin:12px 24px 14px !important;
+  padding:0 12px !important;
+  gap:0 !important;
+  overflow:hidden !important;
+  border:1px solid #353535 !important;
+  border-radius:9px !important;
+  background:#111 !important;
+  color:#a3a3a3 !important;
+}
+.platform .country-picker-search:focus-within {
+  border-color:#777 !important;
+  background:#141414 !important;
+  box-shadow:0 0 0 2px rgba(255,255,255,.07) !important;
+}
+.platform .country-picker-search > .country-picker-search-icon {
+  position:static !important;
+  display:block !important;
+  flex:0 0 18px !important;
+  width:18px !important;
+  height:18px !important;
+  margin:0 10px 0 0 !important;
+  align-self:center !important;
+  color:#737373 !important;
+  transform:none !important;
+}
+.platform .country-picker-search > .country-picker-search-input {
+  position:static !important;
+  display:block !important;
+  flex:1 1 0% !important;
+  box-sizing:border-box !important;
+  width:0 !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  height:100% !important;
+  min-height:0 !important;
+  max-height:100% !important;
+  align-self:stretch !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  outline:0 !important;
+  background:transparent !important;
+  color:#f5f5f5 !important;
+  font-family:inherit !important;
+  font-size:14px !important;
+  font-weight:500 !important;
+  line-height:normal !important;
+  text-indent:0 !important;
+  box-shadow:none !important;
+  transform:none !important;
+  appearance:none !important;
+}
+.platform .country-picker-search > .country-picker-search-input::placeholder {
+  color:#737373 !important;
+  opacity:1 !important;
+}
+.platform .country-picker-search > .country-picker-search-input:focus {
+  outline:0 !important;
+  border:0 !important;
+  box-shadow:none !important;
+}
+.platform .country-picker-search > .country-picker-search-clear {
+  position:static !important;
+  inset:auto !important;
+  display:grid !important;
+  flex:0 0 26px !important;
+  width:26px !important;
+  min-width:26px !important;
+  height:26px !important;
+  margin:0 0 0 8px !important;
+  padding:0 !important;
+  align-self:center !important;
+  place-items:center !important;
+  border:0 !important;
+  border-radius:7px !important;
+  background:transparent !important;
+  color:#a3a3a3 !important;
+  box-shadow:none !important;
+  transform:none !important;
+}
+.platform .country-picker-search > .country-picker-search-clear:hover {
+  background:#292929 !important;
+  color:#fff !important;
+}
+.platform .country-picker-empty {
+  position:static !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  box-sizing:border-box !important;
+  width:calc(100% - 16px) !important;
+  min-height:92px !important;
+  margin:14px 8px !important;
+  padding:24px 16px !important;
+  border:1px dashed #333 !important;
+  border-radius:12px !important;
+  background:#0b0b0b !important;
+  color:#a3a3a3 !important;
+  text-align:center !important;
+  line-height:1.5 !important;
+}
+@media(max-width:767px) {
+  .platform .country-picker-search {
+    width:calc(100% - 28px) !important;
+    height:44px !important;
+    min-height:44px !important;
+    max-height:44px !important;
+    margin:12px 14px 12px !important;
+    padding:0 14px !important;
+    border-radius:9px !important;
+  }
+  .platform .country-picker-search > .country-picker-search-input { font-size:14px !important; }
+}
