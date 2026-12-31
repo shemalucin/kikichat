@@ -1727,3 +1727,130 @@ textarea.field { min-height: 90px; resize: vertical; }
   cursor: pointer;
 }
 .likes-people-empty button:hover { background: #000; }
+
+
+/* Full-background onboarding: no floating card, spacious editorial layout */
+.onboard {
+  padding: clamp(22px, 5vw, 64px);
+  background:
+    radial-gradient(ellipse at 12% 18%, color-mix(in srgb, var(--accent) 19%, transparent), transparent 42%),
+    radial-gradient(ellipse at 88% 82%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 38%),
+    #050505;
+}
+.onboard-card {
+  width: min(920px, 100%);
+  padding: clamp(8px, 2.2vw, 24px) 0;
+  gap: clamp(18px, 2.8vw, 30px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.onboard-card.onboard-details {
+  width: min(980px, 100%);
+}
+.onboard-details .onboard-topline {
+  width: min(620px, 100%);
+}
+.onboard-details .onboard-heading {
+  max-width: 720px;
+  gap: 12px;
+  margin: clamp(12px, 3vh, 30px) 0 4px;
+}
+.onboard-details .onboard-heading h2 {
+  font-size: clamp(34px, 5.2vw, 58px);
+  line-height: 1.02;
+  letter-spacing: -.055em;
+  max-width: 720px;
+}
+.onboard-details .onboard-heading p {
+  max-width: 560px;
+  font-size: clamp(14px, 1.5vw, 16px);
+  line-height: 1.7;
+}
+.onboard-details .onboard-kicker {
+  font-size: 11px;
+  letter-spacing: .17em;
+}
+.onboard-details .onboard-field {
+  width: min(620px, 100%);
+  gap: 10px;
+  font-size: 13px;
+}
+.onboard-details .onboard-field .field,
+.onboard-details .country-trigger {
+  min-height: 58px;
+  padding-inline: 17px;
+  border: 1px solid #ffffff27;
+  border-radius: 13px;
+  background: #ffffff08;
+  font-size: 15px;
+  transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+.onboard-details .onboard-field .field:focus,
+.onboard-details .country-trigger:focus-visible,
+.onboard-details .country-trigger.is-open {
+  border-color: var(--accent);
+  background: #ffffff0d;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent);
+  outline: 0;
+}
+.onboard-details .onboard-field small {
+  font-size: 11px;
+  line-height: 1.5;
+}
+.onboard-details .onboard-primary {
+  width: min(620px, 100%);
+  min-height: 56px;
+  margin-top: 4px;
+  border-radius: 13px;
+  font-size: 14px;
+  font-weight: 850;
+}
+.onboard-details .onboard-private {
+  width: min(620px, 100%);
+  margin: 0;
+  color: #85858e;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.onboard-details .onboard-error {
+  width: min(620px, 100%);
+}
+.onboard-details .country-menu {
+  background: #101010;
+  border-color: #ffffff24;
+}
+.onboard-details .country-options {
+  max-height: min(300px, 36vh);
+}
+.onboard-details .country-search input {
+  background: transparent;
+}
+@media (min-width: 760px) {
+  .onboard-card.onboard-details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 420px);
+    grid-template-areas:
+      "top top"
+      "heading heading"
+      "dob region"
+      "error error"
+      "action action"
+      "privacy privacy";
+    align-items: end;
+    column-gap: clamp(24px, 5vw, 72px);
+  }
+  .onboard-details .onboard-topline { grid-area: top; }
+  .onboard-details .onboard-heading { grid-area: heading; }
+  .onboard-details .onboard-field:nth-of-type(1) { grid-area: dob; }
+  .onboard-details .onboard-field:nth-of-type(2) { grid-area: region; }
+  .onboard-details .onboard-error { grid-area: error; }
+  .onboard-details .onboard-primary { grid-area: action; }
+  .onboard-details .onboard-private { grid-area: privacy; }
+}
+@media (max-width: 759px) {
+  .onboard { padding: 22px 18px; align-items: start; }
+  .onboard-card { padding: 10px 0 26px; }
+  .onboard-details .onboard-heading h2 { font-size: clamp(32px, 10vw, 44px); }
+}
