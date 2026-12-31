@@ -184,3 +184,17 @@ input:focus, textarea:focus, select:focus {
 @media (max-width: 759px) {
   .platform .onboard { padding: 26px 20px 34px !important; }
 }
+
+/* Final account setup layout: pure black canvas, stacked fields and visible flags. */
+.platform .onboard { position:fixed !important; inset:0 !important; z-index:1400 !important; display:flex !important; align-items:center !important; justify-content:center !important; width:100% !important; min-height:100dvh !important; overflow-y:auto !important; background:#000 !important; background-color:#000 !important; background-image:none !important; }
+.platform .onboard-card.onboard-details { display:flex !important; flex-direction:column !important; align-items:stretch !important; width:min(620px,100%) !important; max-width:620px !important; gap:22px !important; margin:auto !important; }
+.platform .onboard-details .onboard-topline, .platform .onboard-details .onboard-heading, .platform .onboard-details .onboard-field, .platform .onboard-details .onboard-error, .platform .onboard-details .onboard-primary, .platform .onboard-details .onboard-private { width:100% !important; max-width:100% !important; margin-left:0 !important; margin-right:0 !important; }
+.platform .onboard-details .onboard-heading { margin-top:26px !important; margin-bottom:8px !important; }
+.platform .onboard-details .onboard-field { display:flex !important; flex-direction:column !important; gap:9px !important; }
+.platform .onboard-date-input, .platform .onboard-date-input .field, .platform .onboard-details .country-trigger { width:100% !important; }
+.platform .country-flag { position:relative; display:inline-grid; width:26px; height:19px; flex:none; place-items:center; overflow:hidden; border-radius:3px; background:#171717; font-size:19px; line-height:1; }
+.platform .country-flag > span { position:absolute; inset:0; display:grid; place-items:center; }
+.platform .country-flag > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:3px; }
+.platform .country-picker-list .country-flag { margin-right:1px; }
+@media (min-width:760px) { .platform .onboard-card.onboard-details { display:flex !important; grid-template-columns:none !important; grid-template-areas:none !important; } }
+@media (max-width:759px) { .platform .onboard { align-items:flex-start !important; padding:24px 18px !important; } .platform .onboard-card.onboard-details { padding:8px 0 24px !important; } }
