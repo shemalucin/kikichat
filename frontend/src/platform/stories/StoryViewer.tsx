@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import { Heart, Lock, MessageCircle, MoreHorizontal, SendHorizontal, Volume2, VolumeX, X } from 'lucide-react'
 import { useToast } from '../../components/toast-context'
 import { supabase } from '../../lib/supabase'
+import { uploadDriveMedia, deleteDriveMedia } from '../driveMedia'
 import { submitContentReport } from '../../lib/api'
 import { freshAudioUrl } from '../../music/catalog'
 import { avatarOf, nameOf, timeAgo, type Profile } from '../data'
@@ -130,9 +131,8 @@ function One({ me, story, count, index, muted, setMuted, next, prev, close }: { 
       if (story.media_url && (story.media_type === 'image' || story.media_type === 'video')) {
         // Copy the story into the chat, so the thumbnail outlives the 24 hours.
         const blob = await (await fetch(mediaUrl(story.media_url))).blob()
-        const path = `${data.id}/${me}/${crypto.randomUUID()}.${blob.type.split('/')[1]}`
-        const up = await supabase.storage.from('chat-attachments').upload(path, blob, { contentType: blob.type })
-        if (!up.error) Object.assign(row, { media_url: path, message_type: story.media_type, mime_type: blob.type })
+        const url = await uploadDriveMedia(blob, `${crypto.randomUUID()}.${blob.type.split('/')[1] || 'bin'}`)
+        Object.assign(row, { media_url: url, storage_url: url, message_type: story.media_type, mime_type: blob.type })
       }
       const { error } = await supabase.from('messages').insert(row)
       if (error) throw error
@@ -142,7 +142,7 @@ function One({ me, story, count, index, muted, setMuted, next, prev, close }: { 
   const remove = async () => {
     const { error } = await supabase.from('stories').delete().eq('id', story.id)
     if (error) return toast('error', 'Could not delete the story.')
-    if (story.media_url) await supabase.storage.from('stories-media').remove([story.media_url])
+    if (story.media_url) { if (/^https?:\/\//i.test(story.media_url)) await deleteDriveMedia(story.media_url); else await supabase.storage.from('stories-media').remove([story.media_url]) }
     close()
   }
   const report = async () => {
