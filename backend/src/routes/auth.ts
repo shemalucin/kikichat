@@ -1,9 +1,9 @@
 import { Router } from 'express'
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js'
-import { emailLimiter, loginLimiter, lookupLimiter, otpResendLimiter, otpVerifyLimiter, registerLimiter } from '../middleware/rateLimit.js'
+import { emailLimiter, loginLimiter, lookupLimiter, otpVerifyLimiter, registerLimiter } from '../middleware/rateLimit.js'
 import { avatarUpload } from '../middleware/upload.js'
 import * as auth from '../services/auth.service.js'
-import { availabilitySchema, forgotSchema, loginSchema, registerSchema, resendOtpSchema, verifyOtpSchema } from '../validation/auth.js'
+import { availabilitySchema, forgotSchema, loginSchema, registerSchema, verifyOtpSchema } from '../validation/auth.js'
 
 export const authRouter = Router()
 
@@ -20,11 +20,6 @@ authRouter.post('/register', registerLimiter, avatarUpload, async (req, res) => 
 authRouter.post('/verify-otp', otpVerifyLimiter, async (req, res) => {
   const { email, code } = verifyOtpSchema.parse(req.body ?? {})
   res.json(await auth.verifySignupOtp(email, code))
-})
-
-authRouter.post('/resend-otp', otpResendLimiter, async (req, res) => {
-  const { email } = resendOtpSchema.parse(req.body ?? {})
-  res.json(await auth.resendSignupOtp(email))
 })
 
 authRouter.post('/login', loginLimiter, async (req, res) => {
