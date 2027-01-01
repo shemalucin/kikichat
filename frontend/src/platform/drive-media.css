@@ -1,0 +1,151 @@
+.drive-gate-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30000;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 24px;
+  background: rgba(0,0,0,.78);
+  backdrop-filter: blur(9px);
+}
+.drive-gate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(520px, 100%);
+  padding: 34px 30px 26px;
+  border: 1px solid #303039;
+  border-radius: 22px;
+  background: #09090c;
+  color: #f8fafc;
+  box-shadow: 0 28px 90px rgba(0,0,0,.6);
+  text-align: center;
+  animation: drive-gate-in .2s ease both;
+}
+@keyframes drive-gate-in {
+  from { opacity: 0; transform: translateY(12px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.drive-gate-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #303039;
+  border-radius: 11px;
+  background: #15151a;
+  color: #e4e4e7;
+  cursor: pointer;
+}
+.drive-gate-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 16px;
+  border: 1px solid #42424c;
+  border-radius: 19px;
+  background: #17171e;
+  color: #fff;
+}
+.drive-gate-kicker {
+  color: #a1a1aa;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .15em;
+}
+.drive-gate h2 {
+  margin: 9px 0 8px;
+  color: #fff;
+  font-size: clamp(21px, 4vw, 27px);
+  font-weight: 900;
+  letter-spacing: -.035em;
+}
+.drive-gate-copy {
+  max-width: 410px;
+  margin: 0;
+  color: #a1a1aa;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.drive-gate-account {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  margin-top: 20px;
+  padding: 13px 15px;
+  border: 1px solid #34343d;
+  border-radius: 13px;
+  background: #121218;
+  text-align: left;
+}
+.drive-gate-account span { color: #a1a1aa; font-size: 11px; font-weight: 700; }
+.drive-gate-account strong { overflow-wrap: anywhere; color: #fff; font-size: 14px; font-weight: 800; }
+.drive-gate-notice,.drive-gate-error {
+  width: 100%;
+  margin: 14px 0 0;
+  padding: 11px 13px;
+  border-radius: 11px;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+}
+.drive-gate-notice { border: 1px solid #475569; background: #172033; color: #dbeafe; }
+.drive-gate-error { border: 1px solid #7f1d1d; background: #2a1115; color: #fecaca; }
+.drive-gate-security {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  margin-top: 15px;
+  padding: 12px 13px;
+  border: 1px solid #27272f;
+  border-radius: 12px;
+  background: #111116;
+  color: #a1a1aa;
+  font-size: 11px;
+  line-height: 1.55;
+  text-align: left;
+}
+.drive-gate-security svg { flex: none; margin-top: 1px; color: #fff; }
+.drive-gate-security strong { color: #fff; overflow-wrap: anywhere; }
+.drive-gate-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  width: 100%;
+  margin-top: 21px;
+}
+.drive-gate-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.drive-gate-secondary { border: 1px solid #383842; background: transparent; color: #e4e4e7; }
+.drive-gate-primary { border: 1px solid #fff; background: #fff; color: #09090b; }
+.drive-gate-primary:disabled { opacity: .5; cursor: wait; }
+.drive-gate-footnote { margin: 18px 0 0; color: #71717a; font-size: 10px; line-height: 1.55; }
+.drive-gate-footnote strong { color: #d4d4d8; }
+.drive-gate-spin { animation: drive-gate-rotate 1s linear infinite; }
+@keyframes drive-gate-rotate { to { transform: rotate(360deg); } }
+@media(max-width:520px) {
+  .drive-gate-backdrop { align-items: end; padding: 12px; }
+  .drive-gate { padding: 28px 20px 22px; border-radius: 20px; }
+  .drive-gate-actions { flex-direction: column-reverse; }
+  .drive-gate-actions button { width: 100%; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .drive-gate,.drive-gate-spin { animation: none !important; }
+}
