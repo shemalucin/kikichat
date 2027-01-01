@@ -128,7 +128,10 @@ export function Onboarding({ me }: { me: string }) {
       setDetailError(t('We could not save your details. Please try again.'))
       return
     }
-    setStep(3)
+    // A returning user may already have connected Drive before completing profile details.
+    let connected = false
+    try { connected = await getDriveStatus() } catch { connected = false }
+    setStep(connected ? 4 : 3)
   }
 
   const connectDrive = async () => {
