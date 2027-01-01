@@ -49,5 +49,5 @@ export const env = {
   ...parsed.data,
   // Render hosts the public frontend and API as separate services.
   clientOrigins: [...new Set([...parsed.data.CLIENT_ORIGINS.split(','), ...productionOrigins]
-    .map((origin) => origin.trim().replace(/\\/+$/, '')).filter(Boolean))],
+    .map((origin) => origin.trim().replace(/\/+$/, '')).filter(Boolean))],
 }
