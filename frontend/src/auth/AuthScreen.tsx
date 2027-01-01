@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { AtSign, LoaderCircle, Lock, Mail, User } from 'lucide-react'
+import { AtSign, CalendarDays, Globe2, LoaderCircle, Lock, Mail, MapPin, User } from 'lucide-react'
 import { api, ApiError, type Tokens } from '../lib/api'
 import { setRememberMe, supabase } from '../lib/supabase'
 import { useToast } from '../components/toast-context'
@@ -9,7 +9,18 @@ import { Field, RevealButton } from './Field'
 import { PasswordStrength } from './PasswordStrength'
 import { USERNAME, validate, type Errors, type Mode, type Values } from './validation'
 
-const EMPTY: Values = { identifier: '', fullName: '', username: '', email: '', password: '', confirmPassword: '', otp: '' }
+const EMPTY: Values = { identifier: '', fullName: '', username: '', email: '', dateOfBirth: '', countryOfBirth: '', region: '', password: '', confirmPassword: '', otp: '' }
+
+const COUNTRY_CODES = [
+  'RW','BI','CD','UG','KE','TZ','AF','AL','DZ','AO','AR','AU','AT','BE','BR','CA','CN','CO','DK','EG','ET','FI','FR','DE','GH','GR','IN','ID','IR','IQ','IE','IL','IT','JP','JO','KR','LB','LY','MG','MW','MY','MX','MA','MZ','NA','NP','NL','NZ','NG','NO','PK','PH','PL','PT','QA','RO','RU','SA','SN','RS','SL','SO','ZA','SS','ES','SD','SE','CH','SY','TH','TR','UA','AE','GB','US','YE','ZM','ZW',
+  'AD','AG','AI','AM','AZ','BA','BB','BD','BF','BG','BH','BJ','BN','BO','BS','BT','BW','BY','BZ','CF','CG','CH','CI','CL','CM','CR','CU','CV','CY','CZ','DJ','DM','DO','EC','EE','ER','FJ','GA','GD','GE','GM','GN','GQ','GT','GW','GY','HN','HR','HT','HU','IS','JM','KH','KI','KM','KN','KW','KZ','LA','LC','LI','LK','LR','LS','LT','LU','LV','MC','MD','ME','MH','MK','ML','MM','MN','MR','MT','MU','MV','NE','NI','NR','OM','PA','PE','PG','PR','PW','PY','RE','SC','SG','SI','SK','SM','ST','SV','SZ','TD','TG','TJ','TM','TN','TO','TT','TV','TW','UY','UZ','VA','VC','VE','VN','VU','WS'
+] as const
+const countryNames = new Intl.DisplayNames(['en'], { type: 'region' })
+const latestBirthDate = (() => {
+  const date = new Date()
+  date.setUTCFullYear(date.getUTCFullYear() - 13)
+  return date.toISOString().slice(0, 10)
+})()
 
 const HEADINGS: Record<Mode, [string, string]> = {
   signin: ['Welcome back', 'Sign in to see what’s new.'],
@@ -144,7 +155,7 @@ export function AuthScreen() {
         setMode('signin')
       } else {
         const data = new FormData()
-        for (const key of ['fullName', 'username', 'email', 'password', 'confirmPassword'] as const) data.set(key, values[key])
+        for (const key of ['fullName', 'username', 'email', 'dateOfBirth', 'countryOfBirth', 'region', 'password', 'confirmPassword'] as const) data.set(key, values[key])
         const result = await api.register(data)
         if (result.warning) toast('error', result.warning)
         setValues((current) => ({ ...current, password: '', confirmPassword: '', otp: '' }))
@@ -206,6 +217,37 @@ export function AuthScreen() {
               hint={availability ? <span className="ok">Username is available.</span> : undefined}
             />
           </div>
+          <div className="au-row">
+            <Field
+              label="Date of birth" icon={CalendarDays} type="date" min="1900-01-01" max={latestBirthDate}
+              autoComplete="bday" {...bind('dateOfBirth')}
+            />
+            <div className={`au-field ${errors.countryOfBirth ? 'invalid' : ''}`}>
+              <label htmlFor="signup-country-of-birth">Country of birth</label>
+              <div className="au-control">
+                <Globe2 size={17} aria-hidden="true" />
+                <select
+                  id="signup-country-of-birth"
+                  name="countryOfBirth"
+                  value={values.countryOfBirth}
+                  aria-invalid={Boolean(errors.countryOfBirth)}
+                  aria-describedby={errors.countryOfBirth ? 'signup-country-note' : undefined}
+                  onChange={(event) => {
+                    setValues((current) => ({ ...current, countryOfBirth: event.target.value }))
+                    setErrors((current) => ({ ...current, countryOfBirth: undefined }))
+                  }}
+                >
+                  <option value="">Select country</option>
+                  {COUNTRY_CODES.map((code) => <option key={code} value={code}>{countryNames.of(code) || code}</option>)}
+                </select>
+              </div>
+              {errors.countryOfBirth && <div className="au-note" id="signup-country-note">{errors.countryOfBirth}</div>}
+            </div>
+          </div>
+          <Field
+            label="Region / Province" icon={MapPin} autoComplete="address-level1" maxLength={80}
+            placeholder="e.g. Kigali City" {...bind('region')}
+          />
         </Collapse>
 
         <Collapse open={mode === 'verify' || mode === 'resetOtp'}>
