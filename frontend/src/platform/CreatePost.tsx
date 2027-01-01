@@ -271,7 +271,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
 
   return (
     <div className="page narrow">
-      <GoogleDriveGate enabled={tab !== 'link'} onCancel={() => go('home')} />
+      <GoogleDriveGate enabled={tab !== 'link' && picked.length > 0} onCancel={() => go('home')} />
       {videoOpen && picked[0] && <VideoStudio source={source(picked[0]).file} saved={videoProject} onClose={() => setVideoOpen(false)}
         onDone={(file, project) => { setPicked([edited(picked[0], file)]); setVideoProject(project); setVideoOpen(false); setError('') }} />}
       {editorOpen && picked.length > 0 && <PhotoStudio photos={picked.map(item => ({ id: item.id, ...source(item) }))} edits={photoEdits} onBack={() => setEditorOpen(false)} onDone={acceptEditedPhotos} />}
