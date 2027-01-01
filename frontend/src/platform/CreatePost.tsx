@@ -3,7 +3,7 @@ import { prepareUpload } from '../lib/media'
 import { API_URL } from '../config'
 import { EmojiField } from '../emoji/EmojiField'
 import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Image as ImageIcon, Link2, Plus, Upload, Video, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Cloud, Image as ImageIcon, Link2, Plus, Upload, Video, X } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { notifyChange, safeUrl, videoThumbnail } from './data'
@@ -43,8 +43,53 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
   const [publishing, setPublishing] = useState(false)
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
+  const [driveConnected, setDriveConnected] = useState<boolean | null>(null)
+  const [drivePromptOpen, setDrivePromptOpen] = useState(false)
+  const [driveBusy, setDriveBusy] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const toast = useToast()
+
+  useEffect(() => {
+    let live = true
+    void (async () => {
+      const { data } = await supabase.auth.getSession()
+      if (!data.session) throw new Error('Please sign in again.')
+      const response = await fetch(API_URL + '/api/drive/google/status', {
+        headers: { Authorization: 'Bearer ' + data.session.access_token },
+      })
+      const result = await response.json().catch(() => null)
+      const connected = response.ok && Boolean(result?.connected)
+      if (!live) return
+      setDriveConnected(connected)
+      setDrivePromptOpen(!connected)
+    })().catch(() => {
+      if (live) { setDriveConnected(false); setDrivePromptOpen(true) }
+    })
+    return () => { live = false }
+  }, [me])
+
+  const connectGoogleDrive = async () => {
+    setDriveBusy(true)
+    try {
+      const { data } = await supabase.auth.getSession()
+      if (!data.session) throw new Error('Please sign in again.')
+      const response = await fetch(API_URL + '/api/drive/google/connect', {
+        headers: { Authorization: 'Bearer ' + data.session.access_token },
+      })
+      const result = await response.json().catch(() => null)
+      if (!response.ok || !result?.url) throw new Error(result?.error?.message || 'Could not start Google Drive connection.')
+      window.location.assign(result.url)
+    } catch (caught) {
+      setDriveBusy(false)
+      setError((caught as Error).message || 'Could not connect Google Drive.')
+    }
+  }
+
+  const requireDriveForMedia = () => {
+    if (driveConnected === true) return true
+    setDrivePromptOpen(true)
+    return false
+  }
 
   // Free the preview addresses when leaving the page.
   const latest = useRef(picked)
@@ -62,6 +107,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
 
   const selectFiles = (selected: File[]) => {
     if (publishing || !selected.length) return
+    if (!requireDriveForMedia()) return
     if (tab === 'video') {
       const video = selected[0]
       const extensionSupported = /\.(mp4|m4v|mov|webm|3gp|avi|mpeg|mpg|ogv|mkv)$/i.test(video.name)
@@ -146,6 +192,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
 
   const saveDraft = async () => {
     setError('')
+    if (picked.length && !requireDriveForMedia()) return
     setPublishing(true);setProgress('Preparing your draft…')
     const uploaded:string[]=[]
     try{
@@ -176,6 +223,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
 
   const publish = async (audio?: AudioSelection | null) => {
     setError('')
+    if (picked.length && !requireDriveForMedia()) return
     if (tab !== 'link' && !picked.length) return setError(`Choose ${tab === 'video' ? 'a video' : 'an image'} to publish.`)
     const link = tab === 'link' ? safeUrl(externalUrl) : null
     if (tab === 'link' && !link) return setError('Paste a full web address that starts with https://')
@@ -335,6 +383,21 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
           <div className="create-post-actions"><button type="button" className="secondary-button" onClick={() => void saveDraft()} disabled={publishing}>{publishing ? progress || 'Saving…' : 'Save to Drafts'}</button><button className="primary-button" onClick={() => publish()} disabled={publishing}>{publishing ? progress || 'Publishing…' : 'Publish post'}</button></div>
         </>}
       </section>
+      )}
+
+      {drivePromptOpen && driveConnected !== true && (
+        <div className="kc-drive-prompt-backdrop" role="presentation" onClick={() => setDrivePromptOpen(false)}>
+          <section className="kc-drive-prompt" role="dialog" aria-modal="true" aria-labelledby="kc-drive-prompt-title" onClick={(event) => event.stopPropagation()}>
+            <button type="button" className="kc-drive-prompt-close" aria-label="Close" onClick={() => setDrivePromptOpen(false)}><X size={18} /></button>
+            <span className="kc-drive-prompt-icon"><Cloud size={28} /></span>
+            <p className="kc-drive-prompt-kicker">STORAGE SETUP</p>
+            <h2 id="kc-drive-prompt-title">Connect Google Drive</h2>
+            <p className="kc-drive-prompt-copy">Connect your Google Drive once to upload photos and videos to your private KikiChat Media folder. KikiChat remembers the connection for your next posts.</p>
+            <button type="button" className="primary-button kc-drive-prompt-connect" disabled={driveBusy} onClick={() => void connectGoogleDrive()}>{driveBusy ? 'Connecting…' : 'Connect Google Drive'}</button>
+            <button type="button" className="kc-drive-prompt-skip" disabled={driveBusy} onClick={() => setDrivePromptOpen(false)}>Skip for now</button>
+            <small>When you skip, we will ask again the next time you create a post or choose a photo or video.</small>
+          </section>
+        </div>
       )}
     </div>
   )
