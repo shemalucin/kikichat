@@ -66,22 +66,35 @@ export async function uploadDriveMedia(
   file: Blob,
   filename: string,
   visibility: 'public' | 'private' = 'public',
+  onProgress?: (uploadedBytes: number, totalBytes: number) => void,
 ): Promise<string> {
   const token = await sessionToken()
   const form = new FormData()
   form.append('file', file, filename || 'kikichat-media')
   form.append('visibility', visibility)
-  const response = await fetch(apiBase() + '/api/drive/google/upload', {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + token },
-    body: form,
+
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest()
+    request.open('POST', apiBase() + '/api/drive/google/upload')
+    request.setRequestHeader('Authorization', 'Bearer ' + token)
+    request.responseType = 'json'
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(event.loaded, event.total)
+    }
+    request.onerror = () => reject(new Error('Network error while uploading to Google Drive.'))
+    request.onabort = () => reject(new Error('Google Drive upload was cancelled.'))
+    request.onload = () => {
+      const result = request.response || (() => {
+        try { return JSON.parse(request.responseText) } catch { return null }
+      })()
+      if (request.status < 200 || request.status >= 300 || !result?.url) {
+        if (request.status === 409) return reject(new Error('Connect your Google Drive before uploading photos or videos.'))
+        return reject(new Error(result?.error?.message || result?.message || 'Google Drive upload failed. Please try again.'))
+      }
+      resolve(new URL(result.url, apiBase()).toString())
+    }
+    request.send(form)
   })
-  const result = await response.json().catch(() => null)
-  if (!response.ok || !result?.url) {
-    if (response.status === 409) throw new Error('Connect your Google Drive before uploading photos or videos.')
-    throw new Error(result?.error?.message || result?.message || 'Google Drive upload failed. Please try again.')
-  }
-  return new URL(result.url, apiBase()).toString()
 }
 
 /** Resolves a private Drive attachment only after the backend checks conversation membership. */
