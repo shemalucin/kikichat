@@ -6,6 +6,8 @@ import { z } from 'zod'
 import { rateLimit } from 'express-rate-limit'
 import { admin } from '../lib/supabase.js'
 import { ApiError } from '../lib/errors.js'
+import { getAdminRole, requireAdminPermission } from '../lib/admin-access.js'
+import { hasAdminPermission } from '../lib/admin-permissions.js'
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js'
 
 export const helpRouter = Router()
@@ -16,10 +18,6 @@ const check = <T extends { data: unknown; error: { message: string } | null }>(r
   return result
 }
 const me = (req: AuthedRequest) => req.user.id
-const isAdmin = async (id: string) => Boolean((await admin.from('admin_users').select('user_id').eq('user_id', id).maybeSingle()).data)
-const requireAdmin = async (req: AuthedRequest) => {
-  if (!await isAdmin(me(req))) throw new ApiError(403, 'forbidden', 'Only authorized KikiChat administrators can access support tickets.')
-}
 const ticketInput = z.object({
   subject: z.string().trim().min(5).max(140),
   category: z.enum(['account','security','posts','chat','groups','reels','notifications','privacy','payments','technical','other']),
@@ -104,8 +102,9 @@ helpRouter.get('/tickets/:id/messages', requireAuth, async (req,res) => {
   if (!id.success) throw new ApiError(400,'bad_request','Invalid ticket.')
   const ticket = check(await admin.from('help_support_tickets').select('id,user_id').eq('id',id.data).maybeSingle()).data
   if (!ticket) throw new ApiError(404,'not_found','Ticket not found.')
-  const adminUser = await isAdmin(me(req as unknown as AuthedRequest))
-  if (ticket.user_id !== me(req as unknown as AuthedRequest) && !adminUser) throw new ApiError(403,'forbidden','You cannot access this ticket.')
+  const adminRole = await getAdminRole(me(req as unknown as AuthedRequest))
+  const supportAdmin = Boolean(adminRole && hasAdminPermission(adminRole, 'support.manage'))
+  if (ticket.user_id !== me(req as unknown as AuthedRequest) && !supportAdmin) throw new ApiError(403,'forbidden','You cannot access this ticket.')
   const messages = check(await admin.from('help_support_messages').select('id,sender_id,sender_role,body,created_at').eq('ticket_id',id.data).order('created_at')).data
   res.json({messages:messages ?? []})
 })
@@ -120,16 +119,14 @@ helpRouter.post('/tickets/:id/messages', requireAuth, async (req,res) => {
   await admin.from('help_support_tickets').update({status:'open',updated_at:new Date().toISOString(),last_reply_at:new Date().toISOString()}).eq('id',id.data)
   res.status(201).json({message:result.data})
 })
-helpRouter.get('/admin/tickets', requireAuth, async (req,res) => {
-  await requireAdmin(req as unknown as AuthedRequest)
+helpRouter.get('/admin/tickets', requireAuth, requireAdminPermission('support.manage'), async (req,res) => {
   const status = typeof req.query.status==='string' ? req.query.status : 'all'
   let query = admin.from('help_support_tickets').select('id,user_id,subject,category,priority,status,description,created_at,updated_at,last_reply_at').order('updated_at',{ascending:false}).limit(200)
   if (status !== 'all') query = query.eq('status',status)
   const result = check(await query)
   res.json({tickets:result.data ?? []})
 })
-helpRouter.patch('/admin/tickets/:id', requireAuth, async (req,res) => {
-  await requireAdmin(req as unknown as AuthedRequest)
+helpRouter.patch('/admin/tickets/:id', requireAuth, requireAdminPermission('support.manage'), async (req,res) => {
   const id = z.string().uuid().safeParse(req.params.id)
   const status = z.enum(['open','in_progress','waiting_user','resolved','closed']).safeParse(req.body?.status)
   const priority = req.body?.priority===undefined ? undefined : z.enum(['low','normal','high','urgent']).safeParse(req.body.priority)
@@ -139,8 +136,7 @@ helpRouter.patch('/admin/tickets/:id', requireAuth, async (req,res) => {
   const result=check(await admin.from('help_support_tickets').update(update).eq('id',id.data).select('id,status,priority,updated_at').single())
   res.json({ticket:result.data})
 })
-helpRouter.post('/admin/tickets/:id/reply', requireAuth, async (req,res) => {
-  await requireAdmin(req as unknown as AuthedRequest)
+helpRouter.post('/admin/tickets/:id/reply', requireAuth, requireAdminPermission('support.manage'), async (req,res) => {
   const id=z.string().uuid().safeParse(req.params.id)
   const parsed=messageInput.safeParse(req.body)
   if(!id.success||!parsed.success) throw new ApiError(400,'bad_request','Enter a valid reply.')

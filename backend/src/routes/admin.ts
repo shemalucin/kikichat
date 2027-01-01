@@ -1,13 +1,15 @@
-import { Router, type RequestHandler } from 'express'
+import { Router } from 'express'
+import { z } from 'zod'
 import { ApiError } from '../lib/errors.js'
 import { admin } from '../lib/supabase.js'
+import { assertAdminPermission, getAdminRole, requireAdminPermission } from '../lib/admin-access.js'
+import type { AdminPermission } from '../lib/admin-permissions.js'
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js'
 
 export const adminRouter = Router()
 
-const isAdmin = async (id: string) => Boolean((await admin.from('admin_users').select('user_id').eq('user_id', id).maybeSingle()).data)
-const requireAdmin: RequestHandler = async (req, _res, next) =>
-  (await isAdmin((req as AuthedRequest).user.id)) ? next() : next(new ApiError(403, 'forbidden', 'Admins only.'))
+const isAdmin = async (id: string) => Boolean(await getAdminRole(id))
+const roleSchema = z.enum(['super_admin', 'moderator', 'support_agent'])
 const check = <T extends { error: { message: string } | null }>(result: T) => {
   if (result.error) throw new Error(result.error.message)
   return result
@@ -31,8 +33,11 @@ async function act(adminId: string, userId: string, action: string) {
 }
 
 adminRouter.use(requireAuth)
-adminRouter.get('/me', async (req, res) => { res.json({ admin: await isAdmin((req as AuthedRequest).user.id) }) })
-adminRouter.use(requireAdmin)
+adminRouter.get('/me', async (req, res) => {
+  const user = (req as AuthedRequest).user
+  const role = await getAdminRole(user.id)
+  res.json({ admin: Boolean(role), role, userId: user.id, email: user.email ?? null })
+})
 
 const count = async (table: string, since?: string) => {
   let query = admin.from(table).select('*', { count: 'exact', head: true })
@@ -41,12 +46,12 @@ const count = async (table: string, since?: string) => {
 }
 const allUsers = async () => check(await admin.auth.admin.listUsers({ page: 1, perPage: 1000 })).data.users
 
-adminRouter.get('/overview', async (_req, res) => {
+adminRouter.get('/overview', requireAdminPermission('overview.view'), async (_req, res) => {
   const day = new Date(Date.now() - 864e5).toISOString()
   const users = await allUsers()
   res.json({
-    'Users': users.length,
-    'Active (7 days)': users.filter((u) => Date.parse(u.last_sign_in_at ?? '') > Date.now() - 6048e5).length,
+    'Users (profiles)': await count('profiles'),
+    'Recent sign-ins (first 1,000 accounts)': users.filter((u) => Date.parse(u.last_sign_in_at ?? '') > Date.now() - 6048e5).length,
     'Posts': await count('posts'),
     'Uploaded media': (await count('post_media')) + (await count('stories')),
     'Messages (24h)': await count('messages', day),
@@ -55,19 +60,97 @@ adminRouter.get('/overview', async (_req, res) => {
     'AI requests': check(await admin.from('ai_action_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending')).count ?? 0,
   })
 })
-adminRouter.get('/users', async (_req, res) => {
-  const users = await allUsers()
-  const profiles = check(await admin.from('profiles').select('id, username, full_name').in('id', users.map((u) => u.id))).data ?? []
-  res.json(users.map((u) => ({ ...profiles.find((p) => p.id === u.id), id: u.id, email: u.email, banned: Date.parse(u.banned_until ?? '') > Date.now() })))
+type AuthUserList = Awaited<ReturnType<typeof allUsers>>
+
+async function enrichUsers(users: AuthUserList) {
+  if (!users.length) return []
+  const ids = users.map((user) => user.id)
+  const profiles = check(await admin.from('profiles').select('id, username, full_name').in('id', ids)).data ?? []
+  const adminRows = check(await admin.from('admin_users').select('user_id, role').in('user_id', ids)).data ?? []
+  return users.map((user) => ({
+    ...profiles.find((profile) => profile.id === user.id),
+    id: user.id,
+    email: user.email,
+    banned: Date.parse(user.banned_until ?? '') > Date.now(),
+    adminRole: adminRows.find((member) => member.user_id === user.id)?.role ?? null,
+  }))
+}
+
+adminRouter.get('/users', requireAdminPermission('users.view'), async (_req, res) => {
+  res.json(await enrichUsers(await allUsers()))
+})
+adminRouter.get('/users/page', requireAdminPermission('users.view'), async (req, res) => {
+  const query = z.object({
+    page: z.coerce.number().int().min(1).max(10000).default(1),
+    perPage: z.coerce.number().int().min(20).max(100).default(50),
+  }).safeParse(req.query)
+  if (!query.success) throw new ApiError(400, 'bad_request', 'Invalid user page.')
+  const { page, perPage } = query.data
+  const result = check(await admin.auth.admin.listUsers({ page, perPage }))
+  res.json({ users: await enrichUsers(result.data.users), page, perPage, hasMore: result.data.users.length === perPage })
 })
 adminRouter.post('/users/:id/:action', async (req, res) => {
-  await act((req as unknown as AuthedRequest).user.id, uuid(req.params.id), String(req.params.action))
+  const actorId = (req as unknown as AuthedRequest).user.id
+  const action = String(req.params.action)
+  const actionPermissions: Record<string, AdminPermission> = {
+    verify: 'users.verify', suspend: 'users.suspend', restore: 'users.suspend', ban: 'users.ban',
+  }
+  const permission = actionPermissions[action]
+  if (!permission) throw new ApiError(400, 'bad_request', 'Unknown user action.')
+  await assertAdminPermission(actorId, permission)
+  await act(actorId, uuid(req.params.id), action)
   res.json({ ok: true })
 })
-adminRouter.get('/posts', async (_req, res) => {
+
+adminRouter.get('/members', requireAdminPermission('admins.manage'), async (_req, res) => {
+  const members = check(await admin.from('admin_users').select('user_id,role,created_at').order('created_at')).data ?? []
+  if (!members.length) return void res.json([])
+  const ids = members.map((member) => member.user_id)
+  const profiles = check(await admin.from('profiles').select('id,username,full_name').in('id', ids)).data ?? []
+  const authResults = await Promise.all(members.map((member) => admin.auth.admin.getUserById(member.user_id)))
+  if (authResults.some((result) => result.error)) throw new ApiError(503, 'auth_unavailable', 'Administrator account details could not be loaded.')
+  res.json(members.map((member, index) => ({
+    ...member,
+    email: authResults[index].data.user?.email ?? null,
+    ...profiles.find((profile) => profile.id === member.user_id),
+  })))
+})
+adminRouter.patch('/members/:id/role', requireAdminPermission('admins.manage'), async (req, res) => {
+  const userId = uuid(req.params.id)
+  const role = roleSchema.safeParse(req.body?.role)
+  if (!role.success) throw new ApiError(400, 'bad_request', 'Choose a valid administrator role.')
+  const actorId = (req as unknown as AuthedRequest).user.id
+  if (userId === actorId) throw new ApiError(400, 'self_role_change', 'You cannot change your own administrator role.')
+  const account = await admin.auth.admin.getUserById(userId)
+  if (account.error || !account.data.user) throw new ApiError(404, 'not_found', 'That account could not be found.')
+  const previous = check(await admin.from('admin_users').select('role').eq('user_id', userId).maybeSingle()).data
+  if (previous?.role === 'super_admin' && role.data !== 'super_admin') await ensureSuperAdminCanBeRemoved()
+  const result = check(await admin.from('admin_users').upsert({ user_id: userId, role: role.data }, { onConflict: 'user_id' }).select('user_id,role,created_at').single())
+  await log(actorId, 'set_admin_role', `${userId}:${role.data}`)
+  res.json({ member: { ...result.data, email: account.data.user.email } })
+})
+adminRouter.delete('/members/:id', requireAdminPermission('admins.manage'), async (req, res) => {
+  const userId = uuid(req.params.id)
+  const actorId = (req as unknown as AuthedRequest).user.id
+  if (userId === actorId) throw new ApiError(400, 'self_role_change', 'You cannot remove your own administrator access.')
+  const member = check(await admin.from('admin_users').select('user_id,role').eq('user_id', userId).maybeSingle()).data
+  if (!member) throw new ApiError(404, 'not_found', 'Administrator account not found.')
+  if (member.role === 'super_admin') await ensureSuperAdminCanBeRemoved()
+  check(await admin.from('admin_users').delete().eq('user_id', userId))
+  await log(actorId, 'remove_admin_access', userId)
+  res.json({ ok: true })
+})
+
+const ensureSuperAdminCanBeRemoved = async () => {
+  const result = await admin.from('admin_users').select('user_id', { count: 'exact', head: true }).eq('role', 'super_admin')
+  if (result.error) throw new ApiError(503, 'admin_access_unavailable', 'Administrator roles could not be verified.')
+  if ((result.count ?? 0) <= 1) throw new ApiError(409, 'last_super_admin', 'The final Super Administrator cannot be demoted or removed.')
+}
+
+adminRouter.get('/posts', requireAdminPermission('content.view'), async (_req, res) => {
   res.json(check(await admin.from('posts').select('id, user_id, caption, media_type, media_url, created_at').order('created_at', { ascending: false }).limit(200)).data)
 })
-adminRouter.patch('/posts/:id/moderation', async (req, res) => {
+adminRouter.patch('/posts/:id/moderation', requireAdminPermission('content.moderate'), async (req, res) => {
   const id = uuid(req.params.id)
   const status = req.body?.status
   if (!['approved', 'removed', 'review'].includes(status)) throw new ApiError(400, 'bad_request', 'Invalid moderation status.')
@@ -75,16 +158,16 @@ adminRouter.patch('/posts/:id/moderation', async (req, res) => {
   await log((req as unknown as AuthedRequest).user.id, 'moderate_post_' + status, id)
   res.json({ ok: true })
 })
-adminRouter.delete('/posts/:id', async (req, res) => {
+adminRouter.delete('/posts/:id', requireAdminPermission('content.remove'), async (req, res) => {
   const id = uuid(req.params.id)
   check(await admin.from('posts').delete().eq('id', id))
   await log((req as unknown as AuthedRequest).user.id, 'delete_post', id)
   res.json({ ok: true })
 })
-adminRouter.get('/requests', async (_req, res) => {
+adminRouter.get('/requests', requireAdminPermission('ai_requests.review'), async (_req, res) => {
   res.json(check(await admin.from('ai_action_requests').select('*').eq('status', 'pending').order('priority').order('created_at')).data)
 })
-adminRouter.post('/requests/:id/:decision', async (req, res) => {
+adminRouter.post('/requests/:id/:decision', requireAdminPermission('ai_requests.review'), async (req, res) => {
   const me = (req as unknown as AuthedRequest).user.id
   const status = req.params.decision === 'approve' ? 'approved' : req.params.decision === 'reject' ? 'rejected' : null
   if (!status) throw new ApiError(400, 'bad_request', 'Unknown decision.')
@@ -100,10 +183,10 @@ adminRouter.post('/requests/:id/:decision', async (req, res) => {
   }
   res.json({ ok: true })
 })
-adminRouter.get('/announcements', async (_req, res) => {
+adminRouter.get('/announcements', requireAdminPermission('announcements.manage'), async (_req, res) => {
   res.json(check(await admin.from('system_announcements').select('*').order('created_at', { ascending: false }).limit(100)).data)
 })
-adminRouter.post('/announcements', async (req, res) => {
+adminRouter.post('/announcements', requireAdminPermission('announcements.manage'), async (req, res) => {
   const title = typeof req.body?.title === 'string' ? req.body.title.trim() : ''
   const body = typeof req.body?.body === 'string' ? req.body.body.trim() : ''
   const severity = req.body?.severity
@@ -112,10 +195,10 @@ adminRouter.post('/announcements', async (req, res) => {
   await log((req as unknown as AuthedRequest).user.id, 'publish_announcement', String(result.data.id))
   res.status(201).json(result)
 })
-adminRouter.get('/settings', async (_req, res) => {
+adminRouter.get('/settings', requireAdminPermission('settings.manage'), async (_req, res) => {
   res.json(check(await admin.from('platform_settings').select('key,value,description,updated_at').order('key')).data)
 })
-adminRouter.put('/settings/:key', async (req, res) => {
+adminRouter.put('/settings/:key', requireAdminPermission('settings.manage'), async (req, res) => {
   const key = String(req.params.key)
   if (!['maintenance_mode','registration_enabled','content_moderation_enabled'].includes(key) || typeof req.body?.value !== 'boolean') throw new ApiError(400, 'bad_request', 'Invalid platform setting.')
   const result = check(await admin.from('platform_settings').upsert({ key, value: req.body.value, updated_by: (req as unknown as AuthedRequest).user.id, updated_at: new Date().toISOString() }, { onConflict: 'key' }).select().single())
@@ -123,10 +206,10 @@ adminRouter.put('/settings/:key', async (req, res) => {
   res.json(result)
 })
 
-adminRouter.get('/reports', async (_req, res) => {
+adminRouter.get('/reports', requireAdminPermission('reports.review'), async (_req, res) => {
   res.json(check(await admin.from('content_reports').select('*').order('created_at', { ascending: false }).limit(200)).data)
 })
-adminRouter.patch('/reports/:id', async (req, res) => {
+adminRouter.patch('/reports/:id', requireAdminPermission('reports.review'), async (req, res) => {
   const id = uuid(req.params.id)
   const status = req.body?.status
   if (!['reviewed', 'actioned', 'dismissed'].includes(status)) throw new ApiError(400, 'bad_request', 'Invalid report status.')
@@ -165,6 +248,6 @@ adminRouter.patch('/reports/:id', async (req, res) => {
   res.json({ ok: true })
 })
 
-adminRouter.get('/logs', async (_req, res) => {
+adminRouter.get('/logs', requireAdminPermission('audit.view'), async (_req, res) => {
   res.json(check(await admin.from('admin_audit_log').select('*').order('created_at', { ascending: false }).limit(100)).data)
 })

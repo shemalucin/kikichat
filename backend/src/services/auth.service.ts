@@ -226,3 +226,13 @@ export async function logout(token: string) {
 
 const toSession = (session: { access_token: string; refresh_token: string; expires_at?: number } | null) =>
   session && { access_token: session.access_token, refresh_token: session.refresh_token, expires_at: session.expires_at }
+
+export async function refresh(refreshToken: string) {
+  const { data, error } = await publicClient().auth.refreshSession({ refresh_token: refreshToken })
+  if (error || !data.session) {
+    const status = Number((error as { status?: number } | null)?.status)
+    if (status === 402 || status >= 500) throw new ApiError(503, 'auth_unavailable', 'Authentication is temporarily unavailable. Please try again shortly.')
+    throw new ApiError(401, 'session_expired', 'Your session has ended. Sign in again.')
+  }
+  return { session: toSession(data.session) }
+}

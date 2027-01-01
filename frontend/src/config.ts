@@ -1,5 +1,5 @@
 declare global {
-  interface Window { KIKICHAT_API_URL?: string; KIKICHAT_SUPABASE_URL?:string; KIKICHAT_SUPABASE_PUBLISHABLE_KEY?:string }
+  interface Window { KIKICHAT_API_URL?: string; KIKICHAT_ADMIN_URL?: string; KIKICHAT_SUPABASE_URL?:string; KIKICHAT_SUPABASE_PUBLISHABLE_KEY?:string }
 }
 
 /** Backend address: public/config.js wins, then .env.production. Empty means "same origin". */

@@ -2,33 +2,32 @@
 
 For this upgrade, start with **UPGRADE_NOTES.md** (new migration, always-on scheduling, public connection setup, verification limits and ZIP deployment instructions).
 
-## Admin Panel (dedicated app in `admin/`)
+## Admin Control Center (`admin/`)
 
-The platform now has a dedicated Admin Panel: a standalone React + Vite app in `admin/` that talks to the
-KikiChat Express API (`/api/admin/auth/*` and `/api/admin/panel/*`). It ships 15 modules — Dashboard &
-Analytics, User Management, Verification, Suspensions & Bans (suspend/ban/shadowban), Roles & Permissions
-(Super Admin/Moderator/Support Agent), Content Moderation, Reports & Flags, Trending & Algorithm, Security &
-Spam, Support Tickets & Recovery, Announcements & Broadcasts, Ads & Monetization, Platform Settings, Activity
-Logs, and Backup & Health — plus the admin's own Account & Password page.
+`admin/` is a standalone React + Vite application that uses the existing KikiChat Express API. It provides live
+aggregate metrics, paginated user management, verification and suspension actions, post moderation, reports,
+human-reviewed AI action requests, support tickets, account recovery (Super Admin only), administrator role
+management, announcements, platform settings, audit logs, account password reset, and backend health. API
+capabilities that do not exist in the current backend (for example AI usage telemetry, historical analytics,
+backup/restore, and storage-capacity controls) are clearly marked unavailable rather than filled with mock data.
 
-- **Apply `backend/supabase/migrations/20270140000000_admin_panel.sql`** in the Supabase SQL Editor before
-  deploying the new backend. It adds admin roles, shadowban/suspension fields, verification requests, security
-  tables, ads and wallet ledger, pin columns, audit details, default branding/policy settings, comment
-  moderation, content guards (shadowbanned authors and banned keywords are held for review), pin-aware
-  `trending_posts`, `admin_growth_series` and `admin_database_health`.
-- **Deploy:** `render.yaml` now includes `kikichat-admin` (static site from `admin/`). Redeploy `backend/`
-  with the updated code, then deploy the blueprint; set the backend URL in `admin/public/config.js` if it is
-  not `https://kikichatbackend.onrender.com`. Full details are in `admin/README.md`.
-- **Admin sign-in:** use a KikiChat account whose email matches the backend's `ADMIN_EMAIL` (it becomes Super
-  Admin on first admin sign-in), or add any existing account under Roles & Permissions. Passwords are checked
-  by Supabase Auth, never stored by the panel, and can be changed from Account & Password.
-- **Frontend:** verified badges now display across the site (blue "Verified" and orange "Premium"); Settings >
-  Account status lets members request verification; branding settings (name, accent color, logo favicon) are
-  applied by `/api/settings/public`; and an optional "Open Admin Panel" link appears in the account menu when
-  `window.KIKICHAT_ADMIN_URL` is set in `frontend/public/config.js`.
-- **Not done from this workspace:** deploying to the Render account and pushing to a separate GitHub
-  repository need Render/GitHub access that this v0 workspace does not have; the code is committed in the
-  connected repository under `admin/` and the Render blueprint is ready. No admin password was supplied, so no
+- **No database scripts or migrations were applied for this build.** The app uses the existing `admin_users`,
+  `admin_audit_log`, support, report, settings, announcement, and recovery tables and API routes.
+- **No new environment variables are required.** The public API URL defaults in `admin/src/api.ts` to
+  `https://kikichatbackend.onrender.com`; update that code only if the existing backend hostname changes.
+- **Render:** `render.yaml` already defines `kikichat-admin` as a static site rooted at `admin/`. Its build
+  command runs `npm ci --include=dev && npm run build` and publishes `dist/` with an SPA rewrite.
+- **Website link:** authenticated account menus open the standalone panel using the public
+  `window.KIKICHAT_ADMIN_URL` value in `frontend/public/config.js`; this is a URL, not a secret or environment variable.
+- **Sign-in:** the console calls the existing `/api/auth/login`, then checks `/api/admin/me` before showing any
+  data. Only accounts already granted an `admin_users` role (or provisioned by the backend's existing
+  `ADMIN_EMAIL` setting) can enter. The console never creates a first administrator or stores passwords; the
+  access token is kept only in the current browser tab's `sessionStorage` and revoked on sign-out.
+- **Server-side roles:** `super_admin`, `moderator`, and `support_agent` are enforced by backend middleware,
+  not just hidden UI. The final Super Admin cannot be demoted or removed, and self-role changes are blocked.
+- **Current constraints:** the existing schema has only those three roles and the current backend does not
+  expose AI telemetry, time-series analytics, backup/restore, or database SQL operations. Those features need
+  reviewed backend/schema work before they can be offered as real controls. No administrator password or
   credential was created or hardcoded.
 
 ## Creator dashboard, views and creation — latest changes
@@ -51,10 +50,7 @@ posts, chat, stories and uploads. The backend uses Supabase with the secret key.
 
 ## 1. Database (Supabase Dashboard)
 
-Back up first. Open **SQL Editor**.
-- New, empty project: run `backend/supabase/setup.sql` once.
-- Existing project: run only the files in `backend/supabase/migrations/` you have not run yet, in name order.
-  The Admin Panel needs `20270140000000_admin_panel.sql`; the unified views dashboard needs `20270139000000_unified_content_views.sql`.
+The Admin Control Center changes in this branch add no database tables and do not require a migration. It uses the existing `admin_users`, `admin_audit_log`, platform settings, content reports, support tickets and account-recovery APIs. No SQL script was applied as part of this work.
 
 Under **Authentication > URL Configuration**:
 - Site URL: `https://kikichat.onrender.com`

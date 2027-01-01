@@ -119,6 +119,10 @@ export function Platform({ session }: { session: Session }) {
     if (error) toast('error', 'Could not sign out. Try again.')
     else toast('success', 'Signed out.')
   }
+  const openAdminCenter = () => {
+    if (window.KIKICHAT_ADMIN_URL) window.open(window.KIKICHAT_ADMIN_URL, '_blank', 'noopener,noreferrer')
+    else go('admin')
+  }
 
   return (
     <div className="platform">
@@ -147,7 +151,7 @@ export function Platform({ session }: { session: Session }) {
               ))}
             </section>
           ))}
-          {adminAccess && <div className="nav-admin"><button className={base.page === 'admin' ? 'active' : ''} onClick={() => go('admin')}><ShieldCheck size={23}/><span>Admin Panel</span></button></div>}
+          {adminAccess && <div className="nav-admin"><button className={base.page === 'admin' ? 'active' : ''} onClick={openAdminCenter}><ShieldCheck size={23}/><span>Admin Center</span></button></div>}
         </nav>
         <div className="sidebar-bottom">
           <SidebarMoreMenu onLogout={logout} />
@@ -181,7 +185,7 @@ export function Platform({ session }: { session: Session }) {
         </Suspense>
       </main>
       {route.page === 'p' && <PostModal key={route.arg} id={route.arg.split('~')[0]} focus={route.arg.split('~')[1]} me={me} />}
-      {showAdminChoice && <div className="admin-choice-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-choice-title"><section className="admin-choice-card"><span className="admin-choice-mark"><ShieldCheck size={26}/></span><h2 id="admin-choice-title">Welcome, KikiChat Admin</h2><p>Choose where you want to continue.</p><button onClick={() => { sessionStorage.setItem('kikichat.admin-choice.' + me, 'seen'); setShowAdminChoice(false); go('home') }}>Go to Website</button><button className="primary" onClick={() => { sessionStorage.setItem('kikichat.admin-choice.' + me, 'seen'); setShowAdminChoice(false); go('admin') }}>Go to Admin Panel</button></section></div>}
+      {showAdminChoice && <div className="admin-choice-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-choice-title"><section className="admin-choice-card"><span className="admin-choice-mark"><ShieldCheck size={26}/></span><h2 id="admin-choice-title">Welcome, KikiChat Admin</h2><p>Choose where you want to continue.</p><button onClick={() => { sessionStorage.setItem('kikichat.admin-choice.' + me, 'seen'); setShowAdminChoice(false); go('home') }}>Go to Website</button><button className="primary" onClick={() => { sessionStorage.setItem('kikichat.admin-choice.' + me, 'seen'); setShowAdminChoice(false); openAdminCenter() }}>Open Admin Center</button></section></div>}
     </div>
   )
 }
