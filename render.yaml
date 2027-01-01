@@ -54,6 +54,17 @@ services:
       - key: VITE_SUPABASE_PUBLISHABLE_KEY
         sync: false
     routes:
+      # These public pages must serve the SPA entry point on direct navigation, not only from in-app links.
+      - type: rewrite
+        source: /help
+        destination: /index.html
+      - type: rewrite
+        source: /help-center
+        destination: /index.html
+      - type: rewrite
+        source: /about
+        destination: /index.html
+      # Keep the fallback for hash-router routes and future client-side pages.
       - type: rewrite
         source: /*
         destination: /index.html
