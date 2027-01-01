@@ -5,6 +5,18 @@ const email = z.string().trim().toLowerCase().max(254).pipe(z.email('Enter a val
 const username = z.string().trim().toLowerCase()
   .regex(/^(?!\.)(?!.*\.\.)(?!.*\.$)[a-z0-9_.]{3,30}$/, 'Use 3–30 letters, numbers, dots or underscores.')
 
+const dateOfBirth = z.string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter your date of birth.')
+  .refine((value) => {
+    const parsed = new Date(`${value}T00:00:00.000Z`)
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value && value >= '1900-01-01'
+  }, 'Enter a valid date of birth.')
+  .refine((value) => {
+    const cutoff = new Date()
+    cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 13)
+    return value <= cutoff.toISOString().slice(0, 10)
+  }, 'You must be at least 13 years old to create an account.')
+
 const newPassword = z.string()
   .min(8, 'Use at least 8 characters.')
   .refine((value) => Buffer.byteLength(value) <= 72, 'Use a shorter password (72 characters at most).')
@@ -13,7 +25,13 @@ const newPassword = z.string()
 
 export const registerSchema = z.object({
   fullName: z.string().trim().min(2, 'Enter your full name.').max(80, 'Keep your name under 80 characters.'),
-  username, email, password: newPassword, confirmPassword: z.string(),
+  username,
+  email,
+  dateOfBirth,
+  countryOfBirth: z.string().regex(/^[A-Z]{2}$/, 'Select your country of birth.'),
+  region: z.string().trim().min(2, 'Enter your region or province.').max(80, 'Keep your region under 80 characters.'),
+  password: newPassword,
+  confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
   path: ['confirmPassword'], message: 'Passwords do not match.',
 })
