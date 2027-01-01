@@ -10,7 +10,7 @@ import { useToast } from '../components/toast-context'
 import { api } from '../lib/api'
 import { supabase } from '../lib/supabase'
 import { AccountSections } from './AccountSections'
-import { connectGoogleDrive, disconnectGoogleDrive, getGoogleDriveStatus, type GoogleDriveStatus } from './driveMedia'
+import { disconnectGoogleDrive, getGoogleDriveConnectUrl, getGoogleDriveStatus, type GoogleDriveStatus } from './driveMedia'
 import { avatarOf, safeUrl, type Profile } from './data'
 import { DEFAULTS, normalizeLanguage, setPrefs, usePrefs, type Prefs } from './prefs'
 import { LanguagePicker } from './LanguagePicker'
@@ -201,7 +201,7 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
     setDriveBusy(true)
     setDriveError('')
     try {
-      const url = await connectGoogleDrive(window.location.hash || '#/settings')
+      const url = await getGoogleDriveConnectUrl(window.location.hash || '#/settings')
       window.location.assign(url)
     } catch (error) {
       setDriveError((error as Error).message || 'Could not connect Google Drive.')
