@@ -3,6 +3,9 @@ export type Values = {
   fullName: string
   username: string
   email: string
+  dateOfBirth: string
+  countryOfBirth: string
+  region: string
   password: string
   confirmPassword: string
   otp: string
@@ -22,6 +25,12 @@ export const passwordRules = [
 export function passwordError(value: string) {
   if (!passwordRules.every((rule) => rule.test(value))) return 'Use at least 8 characters with a letter and a number.'
   if (new TextEncoder().encode(value).length > 72) return 'Use a shorter password (72 characters at most).'
+}
+
+function latestAllowedBirthDate() {
+  const cutoff = new Date()
+  cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 13)
+  return cutoff.toISOString().slice(0, 10)
 }
 
 export function validate(mode: Mode, values: Values): Errors {
@@ -50,6 +59,18 @@ export function validate(mode: Mode, values: Values): Errors {
   }
   if (values.fullName.trim().length < 2) errors.fullName = 'Enter your full name.'
   if (!USERNAME.test(values.username.trim())) errors.username = 'Use 3–30 letters, numbers, dots or underscores.'
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(values.dateOfBirth)) {
+    errors.dateOfBirth = 'Choose your date of birth.'
+  } else {
+    const parsed = new Date(`${values.dateOfBirth}T00:00:00.000Z`)
+    if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== values.dateOfBirth || values.dateOfBirth < '1900-01-01') {
+      errors.dateOfBirth = 'Enter a valid date of birth.'
+    } else if (values.dateOfBirth > latestAllowedBirthDate()) {
+      errors.dateOfBirth = 'You must be at least 13 years old to create an account.'
+    }
+  }
+  if (!/^[A-Z]{2}$/.test(values.countryOfBirth)) errors.countryOfBirth = 'Select your country of birth.'
+  if (values.region.trim().length < 2 || values.region.trim().length > 80) errors.region = 'Enter your region or province.'
   const password = passwordError(values.password)
   if (password) errors.password = password
   if (!values.confirmPassword) errors.confirmPassword = 'Type your password again.'
