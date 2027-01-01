@@ -21,6 +21,7 @@ import './platform.css'
 import './refined-ui.css'
 import './platform-completion.css'
 import './black-orange.css'
+import './theme-overrides.css'
 
 const LegalPage = lazy(() => import('./LegalPage').then((m) => ({ default: m.LegalPage })))
 const HomeFeed = lazy(() => import('./HomeFeed').then((m) => ({ default: m.HomeFeed })))
