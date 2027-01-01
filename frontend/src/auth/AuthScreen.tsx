@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { AtSign, CalendarDays, Globe2, LoaderCircle, Lock, Mail, MapPin, User } from 'lucide-react'
+import { AtSign, CalendarDays, Check, ChevronDown, Globe2, LoaderCircle, Lock, Mail, MapPin, Search, User, X } from 'lucide-react'
 import { api, ApiError, type Tokens } from '../lib/api'
 import { setRememberMe, supabase } from '../lib/supabase'
 import { useToast } from '../components/toast-context'
@@ -16,6 +16,16 @@ const COUNTRY_CODES = [
   'AD','AE','AF','AG','AI','AL','AM','AO','AQ','AR','AS','AT','AU','AW','AX','AZ','BA','BB','BD','BE','BF','BG','BH','BJ','BL','BM','BN','BO','BQ','BR','BS','BT','BV','BW','BY','BZ','CA','CC','CF','CG','CH','CI','CK','CL','CM','CN','CO','CR','CU','CV','CW','CX','CY','CZ','DE','DJ','DK','DM','DO','DZ','EC','EE','EG','EH','ER','ES','ET','FI','FJ','FK','FM','FO','FR','GA','GB','GD','GE','GF','GG','GH','GI','GL','GM','GN','GP','GQ','GR','GS','GT','GU','GW','GY','HK','HM','HN','HR','HT','HU','ID','IE','IL','IM','IN','IO','IQ','IR','IS','IT','JE','JM','JO','JP','KG','KH','KI','KM','KN','KP','KR','KW','KY','KZ','LA','LB','LC','LI','LK','LR','LS','LT','LU','LV','LY','MA','MC','MD','ME','MF','MG','MH','MK','ML','MM','MN','MO','MP','MQ','MR','MS','MT','MU','MV','MW','MX','MY','MZ','NA','NC','NE','NF','NG','NI','NL','NO','NP','NR','NU','NZ','OM','PA','PE','PF','PG','PH','PK','PL','PM','PN','PR','PS','PT','PW','PY','QA','RE','RO','RS','RU','SA','SB','SC','SD','SE','SG','SH','SI','SJ','SK','SL','SM','SN','SO','SR','SS','ST','SV','SX','SY','SZ','TC','TD','TF','TG','TH','TJ','TK','TL','TM','TN','TO','TR','TT','TV','TW','UA','UM','US','UY','UZ','VA','VC','VE','VG','VI','VN','VU','WF','WS','YE','YT','ZA','ZM','ZW'
 ] as const
 const countryNames = new Intl.DisplayNames(['en'], { type: 'region' })
+const REGIONS_BY_COUNTRY: Record<string, string[]> = {
+  RW: ['Kigali City', 'Eastern Province', 'Northern Province', 'Southern Province', 'Western Province'],
+  BI: ['Bujumbura Mairie', 'Bujumbura Rural', 'Bururi', 'Cankuzo', 'Cibitoke', 'Gitega', 'Karuzi', 'Kayanza', 'Kirundo', 'Makamba', 'Muramvya', 'Muyinga', 'Mwaro', 'Ngozi', 'Rumonge', 'Rutana', 'Ruyigi'],
+  CD: ['Kinshasa', 'Kongo Central', 'Kwango', 'Kwilu', 'Mai-Ndombe', 'Kasai', 'Kasai-Central', 'Kasai-Oriental', 'Lomami', 'Sankuru', 'Maniema', 'South Kivu', 'North Kivu', 'Ituri', 'Haut-Uele', 'Tshopo', 'Bas-Uele', 'Nord-Ubangi', 'Sud-Ubangi', 'Mongala', 'Tshuapa', 'Equateur', 'Tanganyika', 'Haut-Lomami', 'Lualaba', 'Haut-Katanga'],
+  UG: ['Central Region', 'Eastern Region', 'Northern Region', 'Western Region'],
+  KE: ['Nairobi', 'Central', 'Coast', 'Eastern', 'North Eastern', 'Nyanza', 'Rift Valley', 'Western'],
+  TZ: ['Arusha', 'Dar es Salaam', 'Dodoma', 'Geita', 'Iringa', 'Kagera', 'Kigoma', 'Kilimanjaro', 'Lindi', 'Manyara', 'Mara', 'Mbeya', 'Morogoro', 'Mtwara', 'Mwanza', 'Njombe', 'Pemba North', 'Pemba South', 'Pwani', 'Rukwa', 'Ruvuma', 'Shinyanga', 'Simiyu', 'Singida', 'Songwe', 'Tabora', 'Tanga', 'Zanzibar North', 'Zanzibar South', 'Zanzibar West'],
+  US: ['Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut', 'Delaware', 'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois', 'Indiana', 'Iowa', 'Kansas', 'Kentucky', 'Louisiana', 'Maine', 'Maryland', 'Massachusetts', 'Michigan', 'Minnesota', 'Mississippi', 'Missouri', 'Montana', 'Nebraska', 'Nevada', 'New Hampshire', 'New Jersey', 'New Mexico', 'New York', 'North Carolina', 'North Dakota', 'Ohio', 'Oklahoma', 'Oregon', 'Pennsylvania', 'Rhode Island', 'South Carolina', 'South Dakota', 'Tennessee', 'Texas', 'Utah', 'Vermont', 'Virginia', 'Washington', 'West Virginia', 'Wisconsin', 'Wyoming'],
+  GB: ['England', 'Scotland', 'Wales', 'Northern Ireland'],
+}
 const latestBirthDate = (() => {
   const date = new Date()
   date.setUTCFullYear(date.getUTCFullYear() - 13)
@@ -54,9 +64,15 @@ export function AuthScreen() {
   const [checked, setChecked] = useState<{ username: string; available: boolean } | null>(null)
   const [otpExpiresAt, setOtpExpiresAt] = useState('')
   const [resetToken, setResetToken] = useState('')
+  const [signupStep, setSignupStep] = useState<1 | 2>(1)
+  const [regionPickerOpen, setRegionPickerOpen] = useState(false)
+  const [regionSearch, setRegionSearch] = useState('')
 
   const signup = mode === 'signup'
   const username = values.username.trim().toLowerCase()
+  const regionOptions = REGIONS_BY_COUNTRY[values.countryOfBirth] ?? []
+  const filteredRegions = regionOptions.filter((region) => region.toLowerCase().includes(regionSearch.trim().toLowerCase()))
+  const regionSearchValue = regionSearch.trim()
 
   // Tell people early if a username is taken. The server checks again on submit.
   useEffect(() => {
@@ -97,6 +113,9 @@ export function AuthScreen() {
     setNotice(null)
     setShowPassword(false)
     setResetToken('')
+    setSignupStep(1)
+    setRegionPickerOpen(false)
+    setRegionSearch('')
     setMode(next)
   }
 
@@ -113,11 +132,16 @@ export function AuthScreen() {
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (busy) return
-    const found = validate(mode, values)
+    const found = validate(mode, values, signup && signupStep === 1 ? 1 : undefined)
     if (signup && availability === false) found.username = 'This username is taken.'
     setErrors(found)
     setNotice(null)
     if (Object.keys(found).length) return focusFirstError()
+    if (signup && signupStep === 1) {
+      setNotice(null)
+      setSignupStep(2)
+      return
+    }
 
     setBusy(true)
     try {
@@ -189,7 +213,8 @@ export function AuthScreen() {
     : showPassword && values.password ? 'peeking' : focused ? 'watching' : 'idle'
 
   const [title, subtitle] = HEADINGS[mode]
-  const action = mode === 'signin' ? 'Sign in' : signup ? 'Create account' : mode === 'verify' ? 'Verify email' : mode === 'forgot' ? 'Send reset code' : mode === 'resetOtp' ? 'Verify code' : 'Save new password'
+  const visibleSubtitle = signup ? (signupStep === 1 ? 'Step 1 of 2 · Set up your account details.' : 'Step 2 of 2 · Add your date of birth and region.') : subtitle
+  const action = mode === 'signin' ? 'Sign in' : signup ? (signupStep === 1 ? 'Continue' : 'Create account') : mode === 'verify' ? 'Verify email' : mode === 'forgot' ? 'Send reset code' : mode === 'resetOtp' ? 'Verify code' : 'Save new password'
   const working = mode === 'signin' ? 'Signing in…' : signup ? 'Creating account…' : mode === 'verify' || mode === 'resetOtp' ? 'Verifying code…' : mode === 'forgot' ? 'Sending code…' : 'Saving password…'
 
 
@@ -203,11 +228,18 @@ export function AuthScreen() {
       )}
       <header key={mode} className="au-heading">
         <h1>{title}</h1>
-        <p>{subtitle}</p>
+        <p>{visibleSubtitle}</p>
       </header>
 
       <form ref={formRef} onSubmit={submit} noValidate>
-        <Collapse open={signup}>
+        {signup && (
+          <div className="au-stepper" aria-label={`Step ${signupStep} of 2`}>
+            <div className="au-stepper-top"><span>ACCOUNT SETUP</span><strong>{signupStep}/2</strong></div>
+            <div className="au-stepper-track"><span style={{ width: signupStep === 1 ? '50%' : '100%' }} /></div>
+          </div>
+        )}
+
+        <Collapse open={signup && signupStep === 1}>
           <div className="au-row">
             <Field label="Full name" icon={User} autoComplete="name" maxLength={80} {...bind('fullName')} />
             <Field
@@ -217,6 +249,17 @@ export function AuthScreen() {
               hint={availability ? <span className="ok">Username is available.</span> : undefined}
             />
           </div>
+          <Field label="Email address" icon={Mail} type="email" autoComplete="email" {...bind('email')} />
+          <Field
+            label="Password" icon={Lock} type={showPassword ? 'text' : 'password'} autoComplete="new-password"
+            {...bind('password')}
+            trailing={<RevealButton shown={showPassword} onToggle={() => setShowPassword((shown) => !shown)} />}
+          />
+          <PasswordStrength value={values.password} />
+          <Field label="Confirm password" icon={Lock} type={showPassword ? 'text' : 'password'} autoComplete="new-password" {...bind('confirmPassword')} />
+        </Collapse>
+
+        <Collapse open={signup && signupStep === 2}>
           <div className="au-row">
             <Field
               label="Date of birth" icon={CalendarDays} type="date" min="1900-01-01" max={latestBirthDate}
@@ -233,8 +276,8 @@ export function AuthScreen() {
                   aria-invalid={Boolean(errors.countryOfBirth)}
                   aria-describedby={errors.countryOfBirth ? 'signup-country-note' : undefined}
                   onChange={(event) => {
-                    setValues((current) => ({ ...current, countryOfBirth: event.target.value }))
-                    setErrors((current) => ({ ...current, countryOfBirth: undefined }))
+                    setValues((current) => ({ ...current, countryOfBirth: event.target.value, region: '' }))
+                    setErrors((current) => ({ ...current, countryOfBirth: undefined, region: undefined }))
                   }}
                 >
                   <option value="">Select country</option>
@@ -244,10 +287,24 @@ export function AuthScreen() {
               {errors.countryOfBirth && <div className="au-note" id="signup-country-note">{errors.countryOfBirth}</div>}
             </div>
           </div>
-          <Field
-            label="Region / Province" icon={MapPin} autoComplete="address-level1" maxLength={80}
-            placeholder="e.g. Kigali City" {...bind('region')}
-          />
+          <div className={`au-field au-region-field ${errors.region ? 'invalid' : ''}`}>
+            <label htmlFor="signup-region-trigger">Region / Province</label>
+            <button
+              id="signup-region-trigger"
+              type="button"
+              className="au-control au-region-trigger"
+              aria-haspopup="dialog"
+              aria-expanded={regionPickerOpen}
+              aria-invalid={Boolean(errors.region)}
+              onClick={() => { setRegionSearch(''); setRegionPickerOpen(true) }}
+            >
+              <MapPin size={17} aria-hidden="true" />
+              <span className={values.region ? 'selected' : 'placeholder'}>{values.region || 'Choose your region or province'}</span>
+              <ChevronDown size={17} aria-hidden="true" />
+            </button>
+            {errors.region && <div className="au-note">{errors.region}</div>}
+          </div>
+          <p className="au-privacy-note">Your date of birth and location are private and are not shown on your public profile.</p>
         </Collapse>
 
         <Collapse open={mode === 'verify' || mode === 'resetOtp'}>
@@ -268,21 +325,19 @@ export function AuthScreen() {
           ? <Field key="identifier" label="Email or username" icon={User} autoComplete="username" autoCapitalize="none" spellCheck={false} {...bind('identifier')} />
           : mode === 'verify' || mode === 'resetOtp' || mode === 'resetPassword'
             ? <div className="au-otp-email"><Mail size={17} /><span>{mode === 'verify' ? 'Verification code sent to' : 'Password reset for'} <strong>{values.email}</strong></span></div>
-            : <Field key="email" label="Email address" icon={Mail} type="email" autoComplete="email" {...bind('email')} />}
+            : null}
 
-        <Collapse open={mode === 'signin' || signup || mode === 'resetPassword'}>
+        <Collapse open={mode === 'signin' || mode === 'resetPassword'}>
           <Field
             label={mode === 'resetPassword' ? 'New password' : 'Password'} icon={Lock} type={showPassword ? 'text' : 'password'}
-            autoComplete={signup || mode === 'resetPassword' ? 'new-password' : 'current-password'}
+            autoComplete={mode === 'resetPassword' ? 'new-password' : 'current-password'}
             {...bind('password')}
             trailing={<RevealButton shown={showPassword} onToggle={() => setShowPassword((shown) => !shown)} />}
           />
         </Collapse>
-
-        <Collapse open={signup || mode === 'resetPassword'}>
-          {mode === 'resetPassword' && <PasswordStrength value={values.password} />}
-          {signup && <PasswordStrength value={values.password} />}
-          <Field label={mode === 'resetPassword' ? 'Confirm new password' : 'Confirm password'} icon={Lock} type={showPassword ? 'text' : 'password'} autoComplete="new-password" {...bind('confirmPassword')} />
+        <Collapse open={mode === 'resetPassword'}>
+          <PasswordStrength value={values.password} />
+          <Field label="Confirm new password" icon={Lock} type={showPassword ? 'text' : 'password'} autoComplete="new-password" {...bind('confirmPassword')} />
         </Collapse>
 
         <Collapse open={mode === 'signin'}>
@@ -293,6 +348,8 @@ export function AuthScreen() {
         </Collapse>
 
         {notice && <div className={`au-notice ${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.text}</div>}
+
+        {signup && signupStep === 2 && <button type="button" className="au-step-back" onClick={() => { setNotice(null); setErrors({}); setSignupStep(1) }}>Back to step 1</button>}
 
         <button className={`au-submit ${busy ? 'filling' : ''}`} disabled={busy}>
           {busy && <LoaderCircle size={18} className="au-spin" />}
@@ -309,6 +366,51 @@ export function AuthScreen() {
         {(mode === 'verify' || mode === 'resetOtp' || mode === 'resetPassword') && <button type="button" className="au-link" onClick={() => switchMode('signin')}>Back to sign in</button>}
       </p>
       <div className="au-about-line"><span>Curious about KikiChat?</span><nav className="au-footer-links" aria-label="Information links"><a href="/about">About KikiChat <span aria-hidden="true">↗</span></a><span className="au-footer-sep" aria-hidden="true">·</span><a href="/help">Help Center <span aria-hidden="true">↗</span></a></nav></div>
+
+      {signup && regionPickerOpen && (
+        <div className="au-region-backdrop" role="presentation" onClick={() => setRegionPickerOpen(false)}>
+          <section className="au-region-sheet" role="dialog" aria-modal="true" aria-labelledby="au-region-title" onClick={(event) => event.stopPropagation()}>
+            <header className="au-region-header">
+              <div>
+                <span>LOCATION</span>
+                <h2 id="au-region-title">Select your region</h2>
+                <p>{values.countryOfBirth ? countryNames.of(values.countryOfBirth) : 'Choose your country of birth first'}</p>
+              </div>
+              <button type="button" className="au-region-close" aria-label="Close region selector" onClick={() => setRegionPickerOpen(false)}><X size={19} /></button>
+            </header>
+            <label className="au-region-search">
+              <Search size={17} aria-hidden="true" />
+              <input type="search" value={regionSearch} onChange={(event) => setRegionSearch(event.target.value)} placeholder="Search region or province..." autoComplete="off" />
+            </label>
+            <div className="au-region-list">
+              {!values.countryOfBirth ? (
+                <p className="au-region-empty">Select your country of birth on Step 2, then choose a region.</p>
+              ) : filteredRegions.length ? filteredRegions.map((region) => (
+                <button type="button" className="au-region-option" key={region} onClick={() => {
+                  setValues((current) => ({ ...current, region }))
+                  setErrors((current) => ({ ...current, region: undefined }))
+                  setRegionPickerOpen(false)
+                }}>
+                  <span>{region}</span>
+                  {values.region === region ? <Check size={18} /> : <span className="au-region-radio" />}
+                </button>
+              )) : (
+                <p className="au-region-empty">{regionOptions.length ? 'No matching regions. You can use the text you searched for below.' : 'There is no preset list for this country. Enter your region below.'}</p>
+              )}
+            </div>
+            {values.countryOfBirth && regionSearchValue.length >= 2 && (
+              <button type="button" className="au-region-custom" onClick={() => {
+                setValues((current) => ({ ...current, region: regionSearchValue }))
+                setErrors((current) => ({ ...current, region: undefined }))
+                setRegionPickerOpen(false)
+              }}>
+                Use “{regionSearchValue}”
+              </button>
+            )}
+            <p className="au-region-footnote">Choose a suggestion or search for your own region or province.</p>
+          </section>
+        </div>
+      )}
     </AuthLayout>
   )
 }
