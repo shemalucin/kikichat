@@ -8,24 +8,10 @@ import type { BunnyMood } from './Bunny'
 import { Field, RevealButton } from './Field'
 import { PasswordStrength } from './PasswordStrength'
 import { USERNAME, validate, type Errors, type Mode, type Values } from './validation'
+import { SIGNUP_COUNTRIES } from './location-data'
 
 const EMPTY: Values = { identifier: '', fullName: '', username: '', email: '', dateOfBirth: '', countryOfBirth: '', region: '', password: '', confirmPassword: '', otp: '' }
 
-const COUNTRY_CODES = [
-  'RW','BI','CD','UG','KE','TZ',
-  'AD','AE','AF','AG','AI','AL','AM','AO','AQ','AR','AS','AT','AU','AW','AX','AZ','BA','BB','BD','BE','BF','BG','BH','BJ','BL','BM','BN','BO','BQ','BR','BS','BT','BV','BW','BY','BZ','CA','CC','CF','CG','CH','CI','CK','CL','CM','CN','CO','CR','CU','CV','CW','CX','CY','CZ','DE','DJ','DK','DM','DO','DZ','EC','EE','EG','EH','ER','ES','ET','FI','FJ','FK','FM','FO','FR','GA','GB','GD','GE','GF','GG','GH','GI','GL','GM','GN','GP','GQ','GR','GS','GT','GU','GW','GY','HK','HM','HN','HR','HT','HU','ID','IE','IL','IM','IN','IO','IQ','IR','IS','IT','JE','JM','JO','JP','KG','KH','KI','KM','KN','KP','KR','KW','KY','KZ','LA','LB','LC','LI','LK','LR','LS','LT','LU','LV','LY','MA','MC','MD','ME','MF','MG','MH','MK','ML','MM','MN','MO','MP','MQ','MR','MS','MT','MU','MV','MW','MX','MY','MZ','NA','NC','NE','NF','NG','NI','NL','NO','NP','NR','NU','NZ','OM','PA','PE','PF','PG','PH','PK','PL','PM','PN','PR','PS','PT','PW','PY','QA','RE','RO','RS','RU','SA','SB','SC','SD','SE','SG','SH','SI','SJ','SK','SL','SM','SN','SO','SR','SS','ST','SV','SX','SY','SZ','TC','TD','TF','TG','TH','TJ','TK','TL','TM','TN','TO','TR','TT','TV','TW','UA','UM','US','UY','UZ','VA','VC','VE','VG','VI','VN','VU','WF','WS','YE','YT','ZA','ZM','ZW'
-] as const
-const countryNames = new Intl.DisplayNames(['en'], { type: 'region' })
-const REGIONS_BY_COUNTRY: Record<string, string[]> = {
-  RW: ['Kigali City', 'Eastern Province', 'Northern Province', 'Southern Province', 'Western Province'],
-  BI: ['Bujumbura Mairie', 'Bujumbura Rural', 'Bururi', 'Cankuzo', 'Cibitoke', 'Gitega', 'Karuzi', 'Kayanza', 'Kirundo', 'Makamba', 'Muramvya', 'Muyinga', 'Mwaro', 'Ngozi', 'Rumonge', 'Rutana', 'Ruyigi'],
-  CD: ['Kinshasa', 'Kongo Central', 'Kwango', 'Kwilu', 'Mai-Ndombe', 'Kasai', 'Kasai-Central', 'Kasai-Oriental', 'Lomami', 'Sankuru', 'Maniema', 'South Kivu', 'North Kivu', 'Ituri', 'Haut-Uele', 'Tshopo', 'Bas-Uele', 'Nord-Ubangi', 'Sud-Ubangi', 'Mongala', 'Tshuapa', 'Equateur', 'Tanganyika', 'Haut-Lomami', 'Lualaba', 'Haut-Katanga'],
-  UG: ['Central Region', 'Eastern Region', 'Northern Region', 'Western Region'],
-  KE: ['Nairobi', 'Central', 'Coast', 'Eastern', 'North Eastern', 'Nyanza', 'Rift Valley', 'Western'],
-  TZ: ['Arusha', 'Dar es Salaam', 'Dodoma', 'Geita', 'Iringa', 'Kagera', 'Kigoma', 'Kilimanjaro', 'Lindi', 'Manyara', 'Mara', 'Mbeya', 'Morogoro', 'Mtwara', 'Mwanza', 'Njombe', 'Pemba North', 'Pemba South', 'Pwani', 'Rukwa', 'Ruvuma', 'Shinyanga', 'Simiyu', 'Singida', 'Songwe', 'Tabora', 'Tanga', 'Zanzibar North', 'Zanzibar South', 'Zanzibar West'],
-  US: ['Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut', 'Delaware', 'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois', 'Indiana', 'Iowa', 'Kansas', 'Kentucky', 'Louisiana', 'Maine', 'Maryland', 'Massachusetts', 'Michigan', 'Minnesota', 'Mississippi', 'Missouri', 'Montana', 'Nebraska', 'Nevada', 'New Hampshire', 'New Jersey', 'New Mexico', 'New York', 'North Carolina', 'North Dakota', 'Ohio', 'Oklahoma', 'Oregon', 'Pennsylvania', 'Rhode Island', 'South Carolina', 'South Dakota', 'Tennessee', 'Texas', 'Utah', 'Vermont', 'Virginia', 'Washington', 'West Virginia', 'Wisconsin', 'Wyoming'],
-  GB: ['England', 'Scotland', 'Wales', 'Northern Ireland'],
-}
 const latestBirthDate = (() => {
   const date = new Date()
   date.setUTCFullYear(date.getUTCFullYear() - 13)
@@ -65,14 +51,38 @@ export function AuthScreen() {
   const [otpExpiresAt, setOtpExpiresAt] = useState('')
   const [resetToken, setResetToken] = useState('')
   const [signupStep, setSignupStep] = useState<1 | 2>(1)
+  const [countryPickerOpen, setCountryPickerOpen] = useState(false)
+  const [countrySearch, setCountrySearch] = useState('')
   const [regionPickerOpen, setRegionPickerOpen] = useState(false)
   const [regionSearch, setRegionSearch] = useState('')
 
   const signup = mode === 'signup'
   const username = values.username.trim().toLowerCase()
-  const regionOptions = REGIONS_BY_COUNTRY[values.countryOfBirth] ?? []
-  const filteredRegions = regionOptions.filter((region) => region.toLowerCase().includes(regionSearch.trim().toLowerCase()))
+  const selectedCountry = SIGNUP_COUNTRIES.find((country) => country.code === values.countryOfBirth)
+  const regionOptions = selectedCountry?.regions ?? []
+  const normalizeLocationSearch = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim()
+  const countryTerm = normalizeLocationSearch(countrySearch)
+  const filteredCountries = SIGNUP_COUNTRIES.filter((country) => normalizeLocationSearch(country.name).includes(countryTerm) || country.code.toLowerCase().startsWith(countryTerm))
+  const regionTerm = normalizeLocationSearch(regionSearch)
+  const filteredRegions = regionOptions.filter((region) => normalizeLocationSearch(region).includes(regionTerm))
   const regionSearchValue = regionSearch.trim()
+
+  useEffect(() => {
+    if (!countryPickerOpen && !regionPickerOpen) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setCountryPickerOpen(false)
+        setRegionPickerOpen(false)
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [countryPickerOpen, regionPickerOpen])
 
   // Tell people early if a username is taken. The server checks again on submit.
   useEffect(() => {
@@ -114,6 +124,8 @@ export function AuthScreen() {
     setShowPassword(false)
     setResetToken('')
     setSignupStep(1)
+    setCountryPickerOpen(false)
+    setCountrySearch('')
     setRegionPickerOpen(false)
     setRegionSearch('')
     setMode(next)
@@ -265,30 +277,28 @@ export function AuthScreen() {
               label="Date of birth" icon={CalendarDays} type="date" min="1900-01-01" max={latestBirthDate}
               autoComplete="bday" {...bind('dateOfBirth')}
             />
-            <div className={`au-field ${errors.countryOfBirth ? 'invalid' : ''}`}>
+            <div className={`au-field au-country-field ${errors.countryOfBirth ? 'invalid' : ''}`}>
               <label htmlFor="signup-country-of-birth">Country of birth</label>
-              <div className="au-control">
-                <Globe2 size={17} aria-hidden="true" />
-                <select
-                  id="signup-country-of-birth"
-                  name="countryOfBirth"
-                  value={values.countryOfBirth}
-                  aria-invalid={Boolean(errors.countryOfBirth)}
-                  aria-describedby={errors.countryOfBirth ? 'signup-country-note' : undefined}
-                  onChange={(event) => {
-                    setValues((current) => ({ ...current, countryOfBirth: event.target.value, region: '' }))
-                    setErrors((current) => ({ ...current, countryOfBirth: undefined, region: undefined }))
-                  }}
-                >
-                  <option value="">Select country</option>
-                  {COUNTRY_CODES.map((code) => <option key={code} value={code}>{countryNames.of(code) || code}</option>)}
-                </select>
-              </div>
+              <button
+                id="signup-country-of-birth"
+                type="button"
+                className="au-control au-country-trigger"
+                aria-haspopup="dialog"
+                aria-expanded={countryPickerOpen}
+                aria-invalid={Boolean(errors.countryOfBirth)}
+                aria-describedby={errors.countryOfBirth ? 'signup-country-note' : undefined}
+                onClick={() => { setCountrySearch(''); setCountryPickerOpen(true) }}
+              >
+                {selectedCountry
+                  ? <><span className="au-country-flag" aria-hidden="true">{selectedCountry.flag}</span><span className="au-country-selected">{selectedCountry.name}</span></>
+                  : <><Globe2 size={17} aria-hidden="true" /><span className="au-country-placeholder">Choose a country</span></>}
+                <ChevronDown size={17} aria-hidden="true" />
+              </button>
               {errors.countryOfBirth && <div className="au-note" id="signup-country-note">{errors.countryOfBirth}</div>}
             </div>
           </div>
           <div className={`au-field au-region-field ${errors.region ? 'invalid' : ''}`}>
-            <label htmlFor="signup-region-trigger">Region / Province</label>
+            <label htmlFor="signup-region-trigger">Province / State / Region</label>
             <button
               id="signup-region-trigger"
               type="button"
@@ -296,10 +306,11 @@ export function AuthScreen() {
               aria-haspopup="dialog"
               aria-expanded={regionPickerOpen}
               aria-invalid={Boolean(errors.region)}
-              onClick={() => { setRegionSearch(''); setRegionPickerOpen(true) }}
+              disabled={!selectedCountry}
+              onClick={() => { if (!selectedCountry) return; setRegionSearch(''); setRegionPickerOpen(true) }}
             >
               <MapPin size={17} aria-hidden="true" />
-              <span className={values.region ? 'selected' : 'placeholder'}>{values.region || 'Choose your region or province'}</span>
+              <span className={values.region ? 'selected' : 'placeholder'}>{values.region || (selectedCountry ? 'Choose a province, state or region' : 'Choose a country first')}</span>
               <ChevronDown size={17} aria-hidden="true" />
             </button>
             {errors.region && <div className="au-note">{errors.region}</div>}
@@ -367,14 +378,59 @@ export function AuthScreen() {
       </p>
       <div className="au-about-line"><span>Curious about KikiChat?</span><nav className="au-footer-links" aria-label="Information links"><a href="/about">About KikiChat <span aria-hidden="true">↗</span></a><span className="au-footer-sep" aria-hidden="true">·</span><a href="/help">Help Center <span aria-hidden="true">↗</span></a></nav></div>
 
+      {signup && countryPickerOpen && (
+        <div className="au-country-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setCountryPickerOpen(false)
+        }}>
+          <section className="au-country-sheet" role="dialog" aria-modal="true" aria-labelledby="au-country-title" onMouseDown={(event) => event.stopPropagation()}>
+            <header className="au-region-header">
+              <div>
+                <span>LOCATION</span>
+                <h2 id="au-country-title">Choose your country</h2>
+                <p>Search and select your country of birth.</p>
+              </div>
+              <button type="button" className="au-region-close" aria-label="Close country selector" onClick={() => setCountryPickerOpen(false)}><X size={19} /></button>
+            </header>
+            <label className="au-region-search">
+              <Search size={17} aria-hidden="true" />
+              <input type="search" value={countrySearch} onChange={(event) => setCountrySearch(event.target.value)} placeholder="Search country or code..." autoComplete="off" />
+            </label>
+            <div className="au-country-list" role="listbox" aria-label="Countries">
+              {filteredCountries.length ? filteredCountries.map((country) => (
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={values.countryOfBirth === country.code}
+                  className="au-country-option"
+                  key={country.code}
+                  onClick={() => {
+                    setValues((current) => ({ ...current, countryOfBirth: country.code, region: '' }))
+                    setErrors((current) => ({ ...current, countryOfBirth: undefined, region: undefined }))
+                    setCountryPickerOpen(false)
+                    setCountrySearch('')
+                  }}
+                >
+                  <span className="au-country-flag" aria-hidden="true">{country.flag}</span>
+                  <span className="au-country-option-name">{country.name}</span>
+                  <span className={values.countryOfBirth === country.code ? 'au-country-radio selected' : 'au-country-radio'}>
+                    {values.countryOfBirth === country.code && <Check size={13} />}
+                  </span>
+                </button>
+              )) : <p className="au-region-empty">No country found. Try another name or ISO code.</p>}
+            </div>
+            <footer className="au-country-footnote">250 countries and territories · searchable by name or ISO code</footer>
+          </section>
+        </div>
+      )}
+
       {signup && regionPickerOpen && (
         <div className="au-region-backdrop" role="presentation" onClick={() => setRegionPickerOpen(false)}>
           <section className="au-region-sheet" role="dialog" aria-modal="true" aria-labelledby="au-region-title" onClick={(event) => event.stopPropagation()}>
             <header className="au-region-header">
               <div>
                 <span>LOCATION</span>
-                <h2 id="au-region-title">Select your region</h2>
-                <p>{values.countryOfBirth ? countryNames.of(values.countryOfBirth) : 'Choose your country of birth first'}</p>
+                <h2 id="au-region-title">Choose a province or region</h2>
+                <p>{selectedCountry ? <><span className="au-country-flag" aria-hidden="true">{selectedCountry.flag}</span> {selectedCountry.name}</> : 'Choose your country of birth first'}</p>
               </div>
               <button type="button" className="au-region-close" aria-label="Close region selector" onClick={() => setRegionPickerOpen(false)}><X size={19} /></button>
             </header>
@@ -383,7 +439,7 @@ export function AuthScreen() {
               <input type="search" value={regionSearch} onChange={(event) => setRegionSearch(event.target.value)} placeholder="Search region or province..." autoComplete="off" />
             </label>
             <div className="au-region-list">
-              {!values.countryOfBirth ? (
+              {!selectedCountry ? (
                 <p className="au-region-empty">Select your country of birth on Step 2, then choose a region.</p>
               ) : filteredRegions.length ? filteredRegions.map((region) => (
                 <button type="button" className="au-region-option" key={region} onClick={() => {
@@ -395,10 +451,10 @@ export function AuthScreen() {
                   {values.region === region ? <Check size={18} /> : <span className="au-region-radio" />}
                 </button>
               )) : (
-                <p className="au-region-empty">{regionOptions.length ? 'No matching regions. You can use the text you searched for below.' : 'There is no preset list for this country. Enter your region below.'}</p>
+                <p className="au-region-empty">{regionOptions.length ? 'No matching regions. You can use the text you searched for below.' : 'No first-level regions are listed for this country in the current reference data. Enter your official local province, state or region name below.'}</p>
               )}
             </div>
-            {values.countryOfBirth && regionSearchValue.length >= 2 && (
+            {selectedCountry && regionSearchValue.length >= 2 && (
               <button type="button" className="au-region-custom" onClick={() => {
                 setValues((current) => ({ ...current, region: regionSearchValue }))
                 setErrors((current) => ({ ...current, region: undefined }))
@@ -407,7 +463,7 @@ export function AuthScreen() {
                 Use “{regionSearchValue}”
               </button>
             )}
-            <p className="au-region-footnote">Choose a suggestion or search for your own region or province.</p>
+            <p className="au-region-footnote">Choose a listed subdivision, or type its official local name if it is missing. KikiChat does not invent region names.</p>
           </section>
         </div>
       )}
