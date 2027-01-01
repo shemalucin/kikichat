@@ -288,3 +288,75 @@
 :root[data-theme="light"] .platform :is(i,[class^="icon-"],[class*=" icon-"]) {
   font-weight: 900 !important;
 }
+
+/* Stronger button and icon treatment in WHITE MODE across the whole platform. */
+:root[data-theme="light"] .platform button {
+  font-weight: 800 !important;
+  letter-spacing: -.015em;
+  border-width: 1.5px !important;
+  text-shadow: none !important;
+}
+:root[data-theme="light"] .platform button:not(:disabled):not(.primary):not(.primary-button):not(.au-submit):not(.gc-send):not(.gc-create-submit):not(.onboard-primary) {
+  color: #17191f !important;
+}
+:root[data-theme="light"] .platform button:not(:disabled):not(.primary):not(.primary-button):not(.au-submit):not(.gc-send):not(.gc-create-submit):not(.onboard-primary):hover {
+  background-color: #e2e5ea !important;
+  border-color: #aeb5c0 !important;
+}
+:root[data-theme="light"] .platform :is(
+  .icon-button,.header-actions button,.sidebar button,.feed-composer-action-list button,
+  .gc-composer-tools button,.gc-message-actions button,.post-actions button,
+  .profile-actions button,.settings button[role="switch"],.settings button[aria-pressed]
+) {
+  border: 1.5px solid #c3c9d2 !important;
+  background: #f0f2f5 !important;
+  color: #17191f !important;
+  box-shadow: 0 1px 2px rgba(15,23,42,.10) !important;
+}
+:root[data-theme="light"] .platform :is(
+  .icon-button,.header-actions button,.feed-composer-action-list button,
+  .gc-composer-tools button,.gc-message-actions button,.post-actions button
+) svg {
+  width: 21px !important;
+  height: 21px !important;
+  stroke: currentColor !important;
+  stroke-width: 2.8 !important;
+  fill: none !important;
+}
+:root[data-theme="light"] .platform button svg {
+  stroke-width: 2.8 !important;
+}
+:root[data-theme="light"] .platform button svg :is(path,circle,line,rect,polyline,polygon,ellipse) {
+  stroke-width: 2.8 !important;
+}
+:root[data-theme="light"] .platform button:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 2px rgba(15,23,42,.16) !important;
+}
+:root[data-theme="light"] .platform button:disabled {
+  border-color: #d7dbe1 !important;
+}
+:root[data-theme="light"] .platform .sidebar :is(nav,.sidebar-notice) button {
+  font-weight: 800 !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+}
+:root[data-theme="light"] .platform .sidebar :is(nav,.sidebar-notice) button:not(.active) svg {
+  stroke-width: 2.8 !important;
+  color: #303744 !important;
+}
+:root[data-theme="light"] .platform .sidebar :is(nav,.sidebar-notice) button.active {
+  border: 1.5px solid #17191f !important;
+  box-shadow: 0 2px 5px rgba(15,23,42,.18) !important;
+}
+:root[data-theme="light"] .platform :is(.primary,.primary-button,.au-submit,.gc-create-submit,.gc-empty-list button,.gc-no-thread button,.gc-send,.gc-create,.onboard-primary) {
+  min-height: 40px;
+  border: 1.5px solid #17191f !important;
+  border-radius: 10px !important;
+  box-shadow: 0 2px 5px rgba(15,23,42,.16) !important;
+  font-weight: 900 !important;
+}
+:root[data-theme="light"] .platform :is(.primary,.primary-button,.au-submit,.gc-create-submit,.gc-empty-list button,.gc-no-thread button,.gc-send,.gc-create,.onboard-primary) svg {
+  stroke: #ffffff !important;
+  stroke-width: 2.8 !important;
+}
