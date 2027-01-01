@@ -33,7 +33,7 @@ function latestAllowedBirthDate() {
   return cutoff.toISOString().slice(0, 10)
 }
 
-export function validate(mode: Mode, values: Values): Errors {
+export function validate(mode: Mode, values: Values, signupStep?: 1): Errors {
   const errors: Errors = {}
   if (mode === 'signin') {
     if (!values.identifier.trim()) errors.identifier = 'Enter your email or username.'
@@ -57,20 +57,24 @@ export function validate(mode: Mode, values: Values): Errors {
     else if (values.confirmPassword !== values.password) errors.confirmPassword = 'Passwords do not match.'
     return errors
   }
+
   if (values.fullName.trim().length < 2) errors.fullName = 'Enter your full name.'
   if (!USERNAME.test(values.username.trim())) errors.username = 'Use 3–30 letters, numbers, dots or underscores.'
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(values.dateOfBirth)) {
-    errors.dateOfBirth = 'Choose your date of birth.'
-  } else {
-    const parsed = new Date(`${values.dateOfBirth}T00:00:00.000Z`)
-    if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== values.dateOfBirth || values.dateOfBirth < '1900-01-01') {
-      errors.dateOfBirth = 'Enter a valid date of birth.'
-    } else if (values.dateOfBirth > latestAllowedBirthDate()) {
-      errors.dateOfBirth = 'You must be at least 13 years old to create an account.'
+  // First screen validates account credentials only; step two validates everything.
+  if (signupStep !== 1) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(values.dateOfBirth)) {
+      errors.dateOfBirth = 'Choose your date of birth.'
+    } else {
+      const parsed = new Date(`${values.dateOfBirth}T00:00:00.000Z`)
+      if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== values.dateOfBirth || values.dateOfBirth < '1900-01-01') {
+        errors.dateOfBirth = 'Enter a valid date of birth.'
+      } else if (values.dateOfBirth > latestAllowedBirthDate()) {
+        errors.dateOfBirth = 'You must be at least 13 years old to create an account.'
+      }
     }
+    if (!/^[A-Z]{2}$/.test(values.countryOfBirth)) errors.countryOfBirth = 'Select your country of birth.'
+    if (values.region.trim().length < 2 || values.region.trim().length > 80) errors.region = 'Enter your region or province.'
   }
-  if (!/^[A-Z]{2}$/.test(values.countryOfBirth)) errors.countryOfBirth = 'Select your country of birth.'
-  if (values.region.trim().length < 2 || values.region.trim().length > 80) errors.region = 'Enter your region or province.'
   const password = passwordError(values.password)
   if (password) errors.password = password
   if (!values.confirmPassword) errors.confirmPassword = 'Type your password again.'
