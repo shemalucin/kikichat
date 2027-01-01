@@ -1,7 +1,7 @@
 import { API_URL } from '../config'
 import { supabase } from '../lib/supabase'
 
-const apiBase = () => (API_URL || window.location.origin).replace(/\\/+$/, '')
+const apiBase = () => (API_URL || window.location.origin).replace(/\/+$/, '')
 const resolved = new Map<string, { url: string; until: number }>()
 
 export type GoogleDriveStatus = {
