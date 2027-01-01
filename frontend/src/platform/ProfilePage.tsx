@@ -4,7 +4,6 @@ import { Image as ImageIcon } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { PremiumBadge } from './PremiumBadge'
 import { supabase } from '../lib/supabase'
-import { uploadDriveMedia } from './driveMedia'
 import { go } from './route'
 import { asPosts, safeUrl, avatarOf, isVideo, nameOf, onChange, POST_FIELDS, type Post, type Profile } from './data'
 import { Empty, FollowButton, PostGrid } from './ui'
@@ -53,9 +52,13 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
   const mine = profile.id === me
 
   const uploadAvatar = async (file: File) => {
-    let publicUrl: string
-    try { publicUrl = await uploadDriveMedia(file, `${me}-avatar-${Date.now()}.${file.name.split('.').pop() || 'jpg'}`) }
-    catch(error) { return toast('error', error instanceof Error ? error.message : 'Upload failed. Use a JPG, PNG or WebP image under 5 MB.') }
+    const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1] || 'jpg'
+    const path = `${me}/avatar-${Date.now()}-${crypto.randomUUID()}.${extension}`
+    const upload = await supabase.storage.from('avatars').upload(path, file, {
+      cacheControl: '3600', contentType: file.type, upsert: false,
+    })
+    if (upload.error) return toast('error', upload.error.message || 'Could not upload your profile photo.')
+    const publicUrl = supabase.storage.from('avatars').getPublicUrl(upload.data.path).data.publicUrl + `?v=${Date.now()}`
     const { error: updateError } = await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('id', me)
     if (updateError) return toast('error', 'Could not save your photo.')
     await Promise.all([load(), onChanged()])
