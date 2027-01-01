@@ -41,21 +41,47 @@ function validMediaSignature(id: string, expiresText: string, signature: string)
   const actual = Buffer.from(signature)
   return expected.length === actual.length && timingSafeEqual(expected, actual)
 }
-function signState(userId: string) {
-  const payload = Buffer.from(JSON.stringify({ userId, issuedAt: Date.now(), nonce: randomBytes(16).toString('hex') })).toString('base64url')
+type GoogleDriveState = { userId: string; accountEmail: string; returnTo: string; issuedAt: number }
+
+function safeReturnTo(value: unknown) {
+  if (typeof value !== 'string') return '#/settings'
+  if (!value.startsWith('#/') || value.length > 240 || value.includes('..') || value.includes('\\') || /[\\r\\n]/.test(value)) return '#/settings'
+  return value
+}
+
+function signState(userId: string, accountEmail: string, returnTo: string) {
+  const payload = Buffer.from(JSON.stringify({
+    userId,
+    accountEmail: accountEmail.trim().toLowerCase(),
+    returnTo: safeReturnTo(returnTo),
+    issuedAt: Date.now(),
+    nonce: randomBytes(16).toString('hex'),
+  })).toString('base64url')
   const signature = createHmac('sha256', env.OTP_HMAC_SECRET).update(payload).digest('base64url')
   return payload + '.' + signature
 }
-function readState(state: string) {
+
+function readState(state: string): GoogleDriveState {
   const [payload, signature] = state.split('.')
   if (!payload || !signature) throw new ApiError(400, 'oauth_state_invalid', 'Google connection expired. Please try again.')
   const expected = createHmac('sha256', env.OTP_HMAC_SECRET).update(payload).digest()
   let actual: Buffer
   try { actual = Buffer.from(signature, 'base64url') } catch { throw new ApiError(400, 'oauth_state_invalid', 'Google connection expired. Please try again.') }
   if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) throw new ApiError(400, 'oauth_state_invalid', 'Google connection expired. Please try again.')
-  const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as { userId: string; issuedAt: number }
-  if (!data.userId || Date.now() - data.issuedAt > 10 * 60 * 1000 || data.issuedAt > Date.now() + 60_000) throw new ApiError(400, 'oauth_state_expired', 'Google connection expired. Please try again.')
-  return data.userId
+  let data: GoogleDriveState
+  try { data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as GoogleDriveState }
+  catch { throw new ApiError(400, 'oauth_state_invalid', 'Google connection expired. Please try again.') }
+  if (!data.userId || !data.accountEmail || !data.returnTo || Date.now() - data.issuedAt > 10 * 60 * 1000 || data.issuedAt > Date.now() + 60_000) {
+    throw new ApiError(400, 'oauth_state_expired', 'Google connection expired. Please try again.')
+  }
+  return { ...data, returnTo: safeReturnTo(data.returnTo) }
+}
+
+function redirectDriveResult(res: Response, returnTo: string, result: 'connected' | 'account_mismatch' | 'cancelled' | 'error') {
+  const target = new URL(env.APP_URL)
+  target.searchParams.set('drive', result)
+  target.hash = safeReturnTo(returnTo).slice(1)
+  return res.redirect(target.toString())
 }
 function configured() {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.GOOGLE_REDIRECT_URI) throw new ApiError(503, 'google_drive_not_configured', 'Google Drive connection is not configured yet.')
@@ -99,45 +125,102 @@ async function ensureFolder(accessToken: string, userId: string) {
 
 googleDriveRouter.get('/connect', requireAuth, (req, res) => {
   configured()
-  const state = signState(owner(req as AuthedRequest))
+  const account = req as AuthedRequest
+  const accountEmail = account.user.email?.trim().toLowerCase()
+  if (!accountEmail) throw new ApiError(400, 'account_email_required', 'Add and verify an email address on your KikiChat account before connecting Google Drive.')
+  const state = signState(owner(account), accountEmail, String(req.query.return_to || '#/settings'))
   const url = new URL('https://accounts.google.com/o/oauth2/v2/auth')
   url.search = new URLSearchParams({
-    client_id: env.GOOGLE_CLIENT_ID!, redirect_uri: env.GOOGLE_REDIRECT_URI!, response_type: 'code',
-    scope: 'openid email ' + SCOPE, access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true', state,
+    client_id: env.GOOGLE_CLIENT_ID!,
+    redirect_uri: env.GOOGLE_REDIRECT_URI!,
+    response_type: 'code',
+    scope: 'openid email ' + SCOPE,
+    access_type: 'offline',
+    prompt: 'select_account consent',
+    login_hint: accountEmail,
+    include_granted_scopes: 'true',
+    state,
   }).toString()
   res.json({ url: url.toString() })
 })
 
 googleDriveRouter.get('/callback', async (req, res) => {
   configured()
-  const state = z.string().safeParse(req.query.state)
+  const stateParam = z.string().safeParse(req.query.state)
+  if (!stateParam.success) return redirectDriveResult(res, '#/settings', 'error')
+  let state: GoogleDriveState
+  try { state = readState(stateParam.data) }
+  catch { return redirectDriveResult(res, '#/settings', 'error') }
+
+  if (req.query.error) {
+    return redirectDriveResult(res, state.returnTo, req.query.error === 'access_denied' ? 'cancelled' : 'error')
+  }
   const code = z.string().safeParse(req.query.code)
-  if (!state.success || !code.success) return res.redirect(env.APP_URL.replace(/\/+$/, '') + '/?drive=error#/settings')
+  if (!code.success) return redirectDriveResult(res, state.returnTo, 'error')
+
   try {
-    const userId = readState(state.data)
     const token = await tokenRequest(new URLSearchParams({
-      code: code.data, client_id: env.GOOGLE_CLIENT_ID!, client_secret: env.GOOGLE_CLIENT_SECRET!,
-      redirect_uri: env.GOOGLE_REDIRECT_URI!, grant_type: 'authorization_code',
+      code: code.data,
+      client_id: env.GOOGLE_CLIENT_ID!,
+      client_secret: env.GOOGLE_CLIENT_SECRET!,
+      redirect_uri: env.GOOGLE_REDIRECT_URI!,
+      grant_type: 'authorization_code',
     }))
     if (!token.refresh_token) throw new Error('Google did not return a refresh token.')
-    const profileResponse = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: 'Bearer ' + token.access_token } })
-    const profile = profileResponse.ok ? await profileResponse.json() as { email?: string } : {}
+
+    const profileResponse = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+      headers: { Authorization: 'Bearer ' + token.access_token },
+    })
+    if (!profileResponse.ok) throw new Error('Google account identity could not be verified.')
+    const profile = await profileResponse.json() as { email?: string; email_verified?: boolean }
+
+    const accountResult = await admin.auth.admin.getUserById(state.userId)
+    const currentEmail = accountResult.data.user?.email?.trim().toLowerCase()
+    const googleEmail = profile.email?.trim().toLowerCase()
+    const sameAccount = !accountResult.error
+      && currentEmail === state.accountEmail
+      && googleEmail === state.accountEmail
+      && profile.email_verified === true
+
+    if (!sameAccount) {
+      await fetch('https://oauth2.googleapis.com/revoke', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ token: token.refresh_token }),
+      }).catch(() => undefined)
+      return redirectDriveResult(res, state.returnTo, 'account_mismatch')
+    }
+
     const { error } = await admin.from('google_drive_connections').upsert({
-      user_id: userId, refresh_token_encrypted: encrypt(token.refresh_token),
-      drive_email: profile.email ?? null, root_folder_id: null, updated_at: new Date().toISOString(),
+      user_id: state.userId,
+      refresh_token_encrypted: encrypt(token.refresh_token),
+      drive_email: profile.email!,
+      root_folder_id: null,
+      connected_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
     }, { onConflict: 'user_id' })
     if (error) throw error
-    return res.redirect(env.APP_URL.replace(/\/+$/, '') + '/?drive=connected#/settings')
+    return redirectDriveResult(res, state.returnTo, 'connected')
   } catch (error) {
     console.error('Google Drive OAuth callback failed:', error instanceof Error ? error.message : 'unknown')
-    return res.redirect(env.APP_URL.replace(/\/+$/, '') + '/?drive=error#/settings')
+    return redirectDriveResult(res, state.returnTo, 'error')
   }
 })
 
 googleDriveRouter.get('/status', requireAuth, async (req, res) => {
-  const { data, error } = await admin.from('google_drive_connections').select('drive_email,connected_at').eq('user_id', owner(req as AuthedRequest)).maybeSingle()
+  const account = req as AuthedRequest
+  const { data, error } = await admin.from('google_drive_connections')
+    .select('drive_email,connected_at')
+    .eq('user_id', owner(account))
+    .maybeSingle()
   if (error) throw new ApiError(500, 'database_error', 'Could not check Google Drive connection.')
-  res.json({ connected: !!data, email: data?.drive_email ?? null, connectedAt: data?.connected_at ?? null })
+  res.json({
+    configured: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.GOOGLE_REDIRECT_URI),
+    connected: !!data,
+    email: data?.drive_email ?? null,
+    accountEmail: account.user.email ?? null,
+    connectedAt: data?.connected_at ?? null,
+  })
 })
 
 googleDriveRouter.delete('/disconnect', requireAuth, async (req, res) => {
