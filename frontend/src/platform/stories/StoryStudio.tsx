@@ -1,6 +1,5 @@
 import { fastStart } from '../../lib/media'
 import { API_URL } from '../../config'
-import { uploadDriveMedia, deleteDriveMedia } from '../driveMedia'
 import { EmojiField } from '../../emoji/EmojiField'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -158,13 +157,23 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
   const kind: Story['media_type'] = mode === 'text' ? 'text' : mode === 'voice' ? 'voice' : file?.type.startsWith('video/') ? 'video' : 'image'
   const ready = seconds === null && (mode === 'media' ? Boolean(file) : mode === 'voice' ? Boolean(file || music) : stickers.some((s) => s.type === 'text' && s.text.trim()))
   const style = `none|${filter}|${gradient}`
+
+  const uploadStoryMedia = async (file: Blob, filename: string) => {
+    const extension = filename.split('.').pop()?.toLowerCase() || 'bin'
+    const path = `${me}/${crypto.randomUUID()}.${extension}`
+    const { data, error } = await supabase.storage.from('stories-media').upload(path, file, {
+      cacheControl: '3600', contentType: file.type, upsert: false,
+    })
+    if (error) throw new Error(error.message || 'Supabase could not save this story media.')
+    return data.path
+  }
   const saveDraft = async () => {
     setBusy(true);audio.current?.pause();setPlaying(false)
     let path:string|null=null
     try{
       let mediaUrl:string|null=null
       if(file){
-        path=await uploadDriveMedia(await fastStart(file),`${me}-story-${crypto.randomUUID()}.${file.type.split('/')[1]||'bin'}`)
+        path=await uploadStoryMedia(await fastStart(file),`story.${file.type.split('/')[1]||'bin'}`)
         mediaUrl=path
       }
       const {data}=await supabase.auth.getSession()
@@ -178,7 +187,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
       toast('success','Your edited story is saved in Drafts.')
       onClose()
     }catch(e){
-      if(path)void (/^https?:\/\//i.test(path)?deleteDriveMedia(path):supabase.storage.from('stories-media').remove([path]))
+      if(path)void supabase.storage.from('stories-media').remove([path])
       toast('error',(e as Error).message||'Could not save story draft.')
     }finally{setBusy(false)}
   }
@@ -188,13 +197,13 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
     let path: string | null = null
     try {
       if (file) {
-        path = await uploadDriveMedia(await fastStart(file),`${me}-story-${crypto.randomUUID()}.${file.type.split('/')[1]||'bin'}`)
+        path = await uploadStoryMedia(await fastStart(file),`story.${file.type.split('/')[1]||'bin'}`)
       }
       const { error } = await supabase.from('stories').insert({ user_id: me, media_type: kind, media_url: path, background_style: style, music_data: music, sticker_data: stickers, audience, caption: caption.trim() })
       if (error) throw error
       onShared()
     } catch {
-      if (path) void (/^https?:\/\//i.test(path)?deleteDriveMedia(path):supabase.storage.from('stories-media').remove([path]))
+      if (path) void supabase.storage.from('stories-media').remove([path])
       toast('error', 'Your story was not shared. Try again.'); setBusy(false)
     }
   }
