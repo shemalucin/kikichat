@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import { ChevronLeft, CircleHelp, ListChecks, Loader2, MapPin, Mic, Music2, UploadCloud, Pause, Play, Smile, Square, Timer } from 'lucide-react'
 import { useToast } from '../../components/toast-context'
 import { supabase } from '../../lib/supabase'
+import { uploadSupabaseMedia } from '../../lib/supabaseStorage'
 import { fetchMusicTracks, type MusicTrack } from '../../music/catalog'
 import { nameOf, type Profile } from '../data'
 import { Canvas, type Music, type Sticker, type Story } from './Stories'
@@ -161,11 +162,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
   const uploadStoryMedia = async (file: Blob, filename: string) => {
     const extension = filename.split('.').pop()?.toLowerCase() || 'bin'
     const path = `${me}/${crypto.randomUUID()}.${extension}`
-    const { data, error } = await supabase.storage.from('stories-media').upload(path, file, {
-      cacheControl: '3600', contentType: file.type, upsert: false,
-    })
-    if (error) throw new Error(error.message || 'Supabase could not save this story media.')
-    return data.path
+    return uploadSupabaseMedia('stories-media', path, file, { cacheControl: '3600' })
   }
   const saveDraft = async () => {
     setBusy(true);audio.current?.pause();setPlaying(false)
