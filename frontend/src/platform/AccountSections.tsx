@@ -136,7 +136,7 @@ export function AccountSections({ section, me, email }: { section: string; me: s
           if (value && (value < minBirthDate || value > maxBirthDate)) return toast('error', 'Enter a valid date. You must be at least 13 and born in 1900 or later.')
           void save({ date_of_birth: value || null })
         }} /></label>
-        <label>{t('Country of birth')}<CountryInput value={String(row.country_of_birth ?? '')} onChange={(country) => void save({ country_of_birth: country })} /></label>
+        <label>{t('Country of birth')}<CountryInput value={String(row.country_of_birth ?? '')} onChange={(country) => { setRow((old) => ({ ...old!, country_of_birth: country, region: null })); void save({ country_of_birth: country, region: null }) }} /></label>
         <label>{t('Region / Province')}<input className="field" type="text" maxLength={80} autoComplete="address-level1" placeholder={t('e.g. Kigali City')} value={String(row.region ?? '')} onChange={(e)=>setRow((old)=>({...old!,region:e.target.value}))} onBlur={(e)=> {
           const region = e.target.value.trim()
           if (region && (region.length < 2 || region.length > 80)) return toast('error', 'Enter a region between 2 and 80 characters.')
