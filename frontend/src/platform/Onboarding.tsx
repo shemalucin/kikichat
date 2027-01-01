@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { CalendarDays, Camera, Check, Cloud, ImagePlus, MapPin, Sparkles } from 'lucide-react'
+import { CalendarDays, Camera, Check, ImagePlus, MapPin, Sparkles } from 'lucide-react'
 import { useToast } from '../components/toast-context'
-import { API_URL } from '../config'
 import { supabase } from '../lib/supabase'
 import { CountryInput } from './CountryInput'
 import { notifyChange } from './data'
@@ -32,21 +31,10 @@ function isRealDate(value: string) {
   return !Number.isNaN(parsed.getTime()) && localDate(parsed) === value
 }
 
-async function getDriveStatus() {
-  const { data } = await supabase.auth.getSession()
-  if (!data.session) return false
-  const response = await fetch(API_URL + '/api/drive/google/status', {
-    headers: { Authorization: 'Bearer ' + data.session.access_token },
-  })
-  if (!response.ok) return false
-  const result = await response.json().catch(() => null)
-  return Boolean(result?.connected)
-}
-
 export function Onboarding({ me }: { me: string }) {
   const toast = useToast()
   const prefs = usePrefs()
-  const [step, setStep] = useState<0 | 2 | 3 | 4>(0)
+  const [step, setStep] = useState<0 | 2 | 4>(0)
   const [dob, setDob] = useState('')
   const [country, setCountry] = useState('')
   const [region, setRegion] = useState('')
@@ -55,7 +43,6 @@ export function Onboarding({ me }: { me: string }) {
   const [selectedAvatar, setSelectedAvatar] = useState(AVATARS[0].url)
   const [zoom, setZoom] = useState(1)
   const [busy, setBusy] = useState(false)
-  const [driveBusy, setDriveBusy] = useState(false)
 
   const cutoff = new Date()
   cutoff.setFullYear(cutoff.getFullYear() - 13)
@@ -89,12 +76,7 @@ export function Onboarding({ me }: { me: string }) {
           return
         }
 
-        try {
-          const connected = await getDriveStatus()
-          if (live) setStep(connected ? 4 : 3)
-        } catch {
-          if (live) setStep(3)
-        }
+        setStep(4)
       })
     return () => { live = false }
   }, [me, toast])
@@ -128,32 +110,8 @@ export function Onboarding({ me }: { me: string }) {
       setDetailError(t('We could not save your details. Please try again.'))
       return
     }
-    // A returning user may already have connected Drive before completing profile details.
-    let connected = false
-    try { connected = await getDriveStatus() } catch { connected = false }
-    setStep(connected ? 4 : 3)
+    setStep(4)
   }
-
-  const connectDrive = async () => {
-    setDriveBusy(true)
-    try {
-      const { data } = await supabase.auth.getSession()
-      if (!data.session) throw new Error('Please sign in again.')
-      const response = await fetch(API_URL + '/api/drive/google/connect', {
-        headers: { Authorization: 'Bearer ' + data.session.access_token },
-      })
-      const result = await response.json().catch(() => null)
-      if (!response.ok || !result?.url) {
-        throw new Error(result?.error?.message || 'Google Drive could not be connected. Try again.')
-      }
-      window.location.assign(result.url)
-    } catch (error) {
-      toast('error', (error as Error).message)
-      setDriveBusy(false)
-    }
-  }
-
-  const skipDrive = () => setStep(4)
 
   const pick = (file?: File) => {
     if (!file) return
@@ -205,10 +163,10 @@ export function Onboarding({ me }: { me: string }) {
 
   return (
     <div className="onboard" role="dialog" aria-modal="true" aria-label={t('Set up your account')}>
-      <div className={'onboard-card ' + (step === 2 ? 'onboard-details' : step === 3 ? 'onboard-drive-step' : 'onboard-avatar-step')} key={step}>
+      <div className={'onboard-card ' + (step === 2 ? 'onboard-details' : 'onboard-avatar-step')} key={step}>
         <div className="onboard-topline">
-          <div className="onboard-step"><span>{t('ACCOUNT SETUP')}</span><strong>{step}/4</strong></div>
-          <div className="onboard-progress"><i style={{ width: step === 2 ? '50%' : step === 3 ? '75%' : '100%' }} /></div>
+          <div className="onboard-step"><span>{t('ACCOUNT SETUP')}</span><strong>{step === 2 ? '2' : '3'} / 3</strong></div>
+          <div className="onboard-progress"><i style={{ width: step === 2 ? '50%' : '100%' }} /></div>
         </div>
         {step === 2 ? <>
           <div className="onboard-heading">
@@ -232,19 +190,6 @@ export function Onboarding({ me }: { me: string }) {
           {detailError && <p className="onboard-error" role="alert">{detailError}</p>}
           <button className="primary-button onboard-primary" disabled={busy} onClick={() => void details()}>{busy ? t('Saving...') : t('Continue to Step 3')}</button>
           <p className="onboard-private">{t('Your date of birth and location are private and are not shown on your public profile.')}</p>
-        </> : step === 3 ? <>
-          <div className="onboard-heading">
-            <span className="onboard-kicker"><Cloud size={14} /> {t('CONNECT YOUR STORAGE')}</span>
-            <h2>{t('Connect Google Drive')}</h2>
-            <p>{t('Save your photos and videos directly to your own Google Drive. Connect once and KikiChat will remember this connection for future posts.')}</p>
-          </div>
-          <div className="onboard-drive-card">
-            <Cloud size={27} aria-hidden="true" />
-            <div><strong>{t('Your private KikiChat Media folder')}</strong><small>{t('KikiChat stores secure file references and media details in its database. Your Google Drive stores the original photos and videos.')}</small></div>
-          </div>
-          <button className="primary-button onboard-primary" disabled={driveBusy} onClick={() => void connectDrive()}>{driveBusy ? t('Connecting...') : t('Connect Google Drive')}</button>
-          <button className="onboard-skip" disabled={driveBusy} onClick={skipDrive}>{t('Skip for now — ask me when I post')}</button>
-          <p className="onboard-private">{t('You only need to connect once. You can disconnect or change your Drive later in Settings.')}</p>
         </> : <>
           <div className="onboard-heading">
             <span className="onboard-kicker"><Camera size={14} /> {t('MAKE IT YOURS')}</span>
