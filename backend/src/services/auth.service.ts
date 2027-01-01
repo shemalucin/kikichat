@@ -26,7 +26,7 @@ async function emailExists(email: string) {
   return Boolean(data)
 }
 
-type NewAccount = { fullName: string; username: string; email: string; password: string }
+type NewAccount = { fullName: string; username: string; email: string; dateOfBirth: string; countryOfBirth: string; region: string; password: string }
 
 async function provisionOwnerAdmin(userId: string, email: string) {
   if (email.toLowerCase() !== env.ADMIN_EMAIL.toLowerCase()) return
@@ -62,6 +62,19 @@ export async function register(account: NewAccount, avatar?: Buffer) {
   if (profile.username !== account.username) {
     await admin.auth.admin.deleteUser(user.id)
     throw usernameTaken()
+  }
+
+  // Keep date of birth and location in the private settings table, never in public profiles.
+  const { error: settingsError } = await admin.from('user_settings').upsert({
+    user_id: user.id,
+    date_of_birth: account.dateOfBirth,
+    country_of_birth: account.countryOfBirth,
+    region: account.region,
+    onboarded: true,
+  }, { onConflict: 'user_id' })
+  if (settingsError) {
+    await admin.auth.admin.deleteUser(user.id)
+    throw databaseError('Saving signup date of birth and region failed; apply the onboarding DOB/country migration', settingsError)
   }
 
   let warning: string | undefined
