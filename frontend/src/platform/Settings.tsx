@@ -175,6 +175,8 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
     const url = new URL(window.location.href)
     const result = url.searchParams.get('drive')
     if (!result) return
+    setSection('Google Drive')
+    setMobileDetail(true)
     if (result === 'connected') toast('success', 'Google Drive connected. You can now upload post and story media.')
     else if (result === 'account_mismatch') toast('error', 'Choose the Google account with the same email you use to sign in to KikiChat.')
     else if (result === 'cancelled') toast('error', 'Google Drive connection was cancelled.')
@@ -536,7 +538,7 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
             </div>
             {driveError && <p className="auth-error" role="alert">{driveError}</p>}
             {!driveStatus?.connected
-              ? <button type="button" className="primary-button" disabled={driveChecking || driveBusy || driveStatus?.configured === false} onClick={() => void connectDrive()}>
+              ? <button type="button" className="primary-button" disabled={driveChecking || driveBusy || !driveStatus || driveStatus.configured === false} onClick={() => void connectDrive()}>
                   {driveBusy ? 'Opening Google…' : driveStatus?.configured === false ? 'Google Drive is not configured' : 'Connect Google Drive'}
                 </button>
               : <button type="button" className="secondary-button" disabled={driveBusy} onClick={() => void disconnectDrive()}>
