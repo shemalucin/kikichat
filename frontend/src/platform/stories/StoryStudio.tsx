@@ -76,6 +76,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
   const [close, setClose] = useState<string[]>([])
   const [seconds, setSeconds] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState('')
   const audio = useRef<HTMLAudioElement>(null)
   const recorder = useRef<MediaRecorder | null>(null)
   const sticker = stickers.find((s) => s.id === picked)
@@ -161,10 +162,12 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
   const style = `none|${filter}|${gradient}`
 
   const uploadStoryMedia = async (file: Blob, filename: string) => {
-    return uploadDriveMedia(file, filename)
+    return uploadDriveMedia(file, filename, 'public', (done, total) => {
+      setUploadProgress(`Uploading to Google Drive ${Math.min(100, Math.round(done / total * 100))}%`)
+    })
   }
   const saveDraft = async () => {
-    setBusy(true);audio.current?.pause();setPlaying(false)
+    setBusy(true);setUploadProgress('Preparing story draft…');audio.current?.pause();setPlaying(false)
     let path:string|null=null
     try{
       let mediaUrl:string|null=null
@@ -172,6 +175,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
         path=await uploadStoryMedia(await fastStart(file),`story.${file.type.split('/')[1]||'bin'}`)
         mediaUrl=path
       }
+      setUploadProgress('Saving story draft…')
       const {data}=await supabase.auth.getSession()
       if(!data.session)throw new Error('Please sign in again.')
       const response=await fetch(API_URL+'/api/content/drafts',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({
@@ -185,22 +189,23 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
     }catch(e){
       if(path)void deleteDriveMedia(path)
       toast('error',(e as Error).message||'Could not save story draft.')
-    }finally{setBusy(false)}
+    }finally{setBusy(false);setUploadProgress('')}
   }
 
   const share = async () => {
-    setBusy(true); audio.current?.pause(); setPlaying(false)
+    setBusy(true); setUploadProgress('Preparing story…'); audio.current?.pause(); setPlaying(false)
     let path: string | null = null
     try {
       if (file) {
         path = await uploadStoryMedia(await fastStart(file),`story.${file.type.split('/')[1]||'bin'}`)
       }
+      setUploadProgress('Publishing story…')
       const { error } = await supabase.from('stories').insert({ user_id: me, media_type: kind, media_url: path, background_style: style, music_data: music, sticker_data: stickers, audience, caption: caption.trim() })
       if (error) throw error
       onShared()
-    } catch {
+    } catch (caught) {
       if (path) void deleteDriveMedia(path)
-      toast('error', 'Your story was not shared. Try again.'); setBusy(false)
+      toast('error', (caught as Error).message || 'Your story was not shared. Try again.'); setBusy(false); setUploadProgress('')
     }
   }
   const tab = (next: keyof typeof TABS) => { if (seconds === null && next !== mode) { setMode(next); setFile(null); if (next === 'text' && !stickers.some((s) => s.type === 'text')) add('text', 'Type your mood') } }
@@ -212,7 +217,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
       <GoogleDriveGate enabled={mode === 'media' || (mode === 'voice' && Boolean(file))} onCancel={onClose} />
       <div className="ks-studio">
         <header><button onClick={onClose} disabled={busy}><ChevronLeft size={16} /> Close</button><strong><span className="ks-live-dot" /> Create Story</strong>
-          <button className="ks-secondary" disabled={!ready || busy} onClick={() => void saveDraft()}>{busy ? <Loader2 className="ks-spin" size={16} /> : 'Save draft'}</button><button className="ks-primary" disabled={!ready || busy} onClick={() => void share()}>{busy ? <Loader2 className="ks-spin" size={16} /> : 'Share story'}</button></header>
+          <button className="ks-secondary" disabled={!ready || busy} onClick={() => void saveDraft()}>{busy ? <><Loader2 className="ks-spin" size={16} /> {uploadProgress || 'Saving…'}</> : 'Save draft'}</button><button className="ks-primary" disabled={!ready || busy} onClick={() => void share()}>{busy ? <><Loader2 className="ks-spin" size={16} /> {uploadProgress || 'Publishing…'}</> : 'Share story'}</button></header>
         <div className="ks-cols">
           <div className="ks-stage" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (mode === 'media') accept(e.dataTransfer.files[0]) }}>
             {mode === 'media' && !file ? <label className="ks-drop" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.querySelector('input')?.click() }}>
