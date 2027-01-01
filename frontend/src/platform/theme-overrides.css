@@ -404,3 +404,71 @@
   color: #596170 !important;
   stroke: #596170 !important;
 }
+
+
+/* White mode polish: stronger left navigation icons and post media choices. */
+:root[data-theme="light"] .platform .sidebar nav button {
+  font-weight: 900 !important;
+  letter-spacing: -.01em !important;
+  border-radius: 12px !important;
+}
+:root[data-theme="light"] .platform .sidebar nav button > svg,
+:root[data-theme="light"] .platform .sidebar nav button .nav-icon > svg,
+:root[data-theme="light"] .platform .sidebar .sidebar-more-trigger > svg {
+  width: 25px !important;
+  height: 25px !important;
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+  stroke-width: 3.1 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.22));
+}
+:root[data-theme="light"] .platform .sidebar nav button span {
+  font-weight: 900 !important;
+}
+:root[data-theme="light"] .platform .feed-composer-action-list button,
+:root[data-theme="light"] .platform .create-card .create-tabs button {
+  min-height: 42px !important;
+  background: #080808 !important;
+  border: 1.5px solid #000000 !important;
+  border-radius: 11px !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  letter-spacing: .01em !important;
+  box-shadow: 0 3px 9px rgba(0,0,0,.15) !important;
+}
+:root[data-theme="light"] .platform .feed-composer-action-list button span,
+:root[data-theme="light"] .platform .create-card .create-tabs button {
+  font-weight: 900 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+:root[data-theme="light"] .platform .feed-composer-action-list button svg,
+:root[data-theme="light"] .platform .create-card .create-tabs button svg {
+  width: 20px !important;
+  height: 20px !important;
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+  stroke-width: 3 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+:root[data-theme="light"] .platform .create-card .create-tabs button.active {
+  background: #080808 !important;
+  border-color: #ffffff !important;
+  box-shadow: inset 0 0 0 1px #ffffff, 0 3px 9px rgba(0,0,0,.18) !important;
+}
+@media (max-width: 760px) {
+  :root[data-theme="light"] .platform .sidebar nav button > svg,
+  :root[data-theme="light"] .platform .sidebar nav button .nav-icon > svg {
+    width: 21px !important;
+    height: 21px !important;
+    stroke-width: 3 !important;
+  }
+  :root[data-theme="light"] .platform .feed-composer-action-list button {
+    font-size: 11px !important;
+  }
+}
