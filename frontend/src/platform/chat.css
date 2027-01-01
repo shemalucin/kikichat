@@ -401,3 +401,824 @@
 .kc-search input { width:100%; min-width:0; background:transparent; border:0; color:inherit; outline:0; }
 .kc-input { min-width:0; align-items:flex-start; }.kc-line { min-width:0; }.kc-bubble { min-width:0; max-width:100%; overflow-wrap:anywhere; }
 @media(max-width:430px){.kc-line { gap:4px; }.kc-composer { padding-inline:8px; }.kc-send,.kc-mic,.kc-attach { flex-shrink:0; }.kc-input { flex:1; }.kchat>section { min-width:0; }}
+
+/* =====================================================================
+   WHITE / LIGHT MODE — Modern, Crisp, High-Contrast Messaging UI
+   ===================================================================== */
+:root[data-theme="light"] .kchat {
+  --o: #0f172a;
+  --line: #e2e8f0;
+  --card: #f1f5f9;
+  --kc-bg: #f8fafc;
+  --kc-surface: #ffffff;
+  --kc-ink: #0f172a;
+  --kc-muted: #64748b;
+  --kc-online: #16a34a;
+  background: var(--kc-surface) !important;
+  color: var(--kc-ink) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05) !important;
+}
+
+:root[data-theme="light"] .kchat aside,
+:root[data-theme="light"] .chat-page.kchat > aside {
+  background: var(--kc-surface) !important;
+  border-right: 1px solid var(--line) !important;
+  color: var(--kc-ink) !important;
+}
+
+:root[data-theme="light"] .kchat > section {
+  background: var(--kc-bg) !important;
+  color: var(--kc-ink) !important;
+}
+
+:root[data-theme="light"] .kchat > section > header {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-bottom: 1px solid var(--line) !important;
+  color: var(--kc-ink) !important;
+  backdrop-filter: blur(12px);
+}
+
+:root[data-theme="light"] .kchat > section > header > button {
+  color: #334155 !important;
+  background: transparent !important;
+}
+
+:root[data-theme="light"] .kchat > section > header > button:hover {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat > section > header > button[aria-pressed="true"] {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .kc-account-trigger strong,
+:root[data-theme="light"] .kchat aside > h1,
+:root[data-theme="light"] .kchat .kc-title-row h1 {
+  color: var(--kc-ink) !important;
+}
+
+:root[data-theme="light"] .kchat .kc-account-trigger span {
+  color: var(--kc-muted) !important;
+}
+
+:root[data-theme="light"] .kchat .kc-account-trigger:hover strong {
+  color: #2563eb !important;
+}
+
+:root[data-theme="light"] .kchat .kc-account-menu {
+  background: #ffffff !important;
+  border: 1px solid var(--line) !important;
+  color: var(--kc-ink) !important;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.12) !important;
+}
+
+:root[data-theme="light"] .kchat .kc-account-menu button:hover {
+  background: #f1f5f9 !important;
+}
+
+:root[data-theme="light"] .kchat .kc-new-message {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .kc-new-message span {
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .kc-new-message:hover {
+  background: #0f172a !important;
+  border-color: #0f172a !important;
+  color: #ffffff !important;
+}
+
+:root[data-theme="light"] .kchat .kc-new-message:hover span {
+  color: #ffffff !important;
+}
+
+/* Inbox tabs */
+:root[data-theme="light"] .kchat .kc-tabs {
+  border-bottom: 1px solid var(--line) !important;
+}
+
+:root[data-theme="light"] .kchat .kc-tabs button {
+  color: #64748b !important;
+  background: transparent !important;
+}
+
+:root[data-theme="light"] .kchat .kc-tabs button:hover {
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .kc-tabs button.active {
+  color: #0f172a !important;
+  font-weight: 800 !important;
+}
+
+:root[data-theme="light"] .kchat .kc-tabs button.active:after {
+  background: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .kc-tabs button i {
+  color: #2563eb !important;
+  font-weight: 800 !important;
+}
+
+/* Search & filter pills */
+:root[data-theme="light"] .kchat .kc-search {
+  background: #f1f5f9 !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #64748b !important;
+}
+
+:root[data-theme="light"] .kchat .kc-search:focus-within {
+  background: #ffffff !important;
+  border-color: #0f172a !important;
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08) !important;
+}
+
+:root[data-theme="light"] .kchat .kc-search input {
+  background: transparent !important;
+  border: 0 !important;
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .kc-search input::placeholder {
+  color: #64748b !important;
+}
+
+:root[data-theme="light"] .kchat .kc-filters button {
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 1px solid #e2e8f0 !important;
+  font-weight: 600 !important;
+}
+
+:root[data-theme="light"] .kchat .kc-filters button[aria-pressed="true"] {
+  background: #0f172a !important;
+  color: #ffffff !important;
+  border-color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .kc-filters .kc-ai-tab {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  border: 1px solid #bfdbfe !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme="light"] .kchat .kc-groups-entry {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .kc-groups-entry:hover {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+:root[data-theme="light"] .kchat .kc-groups-entry small {
+  color: #64748b !important;
+}
+
+:root[data-theme="light"] .kchat .kc-groups-entry > b {
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .kc-groups-link {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+/* Conversation list rows */
+:root[data-theme="light"] .kchat .kc-rows p {
+  color: #64748b !important;
+}
+
+:root[data-theme="light"] .kchat .kc-ghost {
+  background: #f1f5f9 !important;
+}
+
+:root[data-theme="light"] .kchat .kc-rows > button {
+  color: #0f172a !important;
+  background: transparent !important;
+}
+
+:root[data-theme="light"] .kchat .kc-rows > button:hover {
+  background: #f1f5f9 !important;
+}
+
+:root[data-theme="light"] .kchat .kc-rows > button.active {
+  background: #e2e8f0 !important;
+}
+
+:root[data-theme="light"] .kchat .kc-rows .kc-who strong {
+  color: #1e293b !important;
+  font-weight: 600 !important;
+}
+
+:root[data-theme="light"] .kchat .kc-rows .kc-who small,
+:root[data-theme="light"] .kchat small {
+  color: #64748b !important;
+}
+
+:root[data-theme="light"] .kchat .kc-rows .unread .kc-who strong,
+:root[data-theme="light"] .kchat .kc-rows .unread .kc-who small,
+:root[data-theme="light"] .kchat .kc-rows .unread .kc-meta small {
+  color: #0f172a !important;
+  font-weight: 800 !important;
+}
+
+:root[data-theme="light"] .kc-meta b {
+  background: #0f172a !important;
+  color: #ffffff !important;
+}
+
+:root[data-theme="light"] .kc-new i {
+  background: #2563eb !important;
+}
+
+/* Online indicator — bright green so it pops on white */
+:root[data-theme="light"] .kc-face i,
+:root[data-theme="light"] .kchat aside .kc-face i {
+  background: #16a34a !important;
+  border-color: #ffffff !important;
+}
+
+:root[data-theme="light"] .kchat .kc-rows button.active .kc-face i {
+  border-color: #e2e8f0 !important;
+}
+
+:root[data-theme="light"] .kc-now {
+  background: #16a34a !important;
+}
+
+:root[data-theme="light"] .kchat small.on {
+  color: #15803d !important;
+  font-weight: 600 !important;
+}
+
+/* Empty & welcome states */
+:root[data-theme="light"] .kchat .kc-empty {
+  color: #64748b !important;
+}
+
+:root[data-theme="light"] .kchat .kc-empty strong {
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .kc-empty > span:not(.kc-empty-icon) {
+  color: #475569 !important;
+}
+
+:root[data-theme="light"] .kchat .kc-empty-icon {
+  border: 1.5px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+:root[data-theme="light"] .kchat .kc-empty button {
+  background: #0f172a !important;
+  color: #ffffff !important;
+  border: 1px solid #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .kc-empty button:hover {
+  background: #1e293b !important;
+}
+
+:root[data-theme="light"] .kchat .kc-welcome p {
+  color: #475569 !important;
+}
+
+:root[data-theme="light"] .kchat .kc-welcome button {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+:root[data-theme="light"] .kchat .kc-welcome button:hover {
+  background: #f1f5f9 !important;
+  border-color: #0f172a !important;
+}
+
+/* Thread & Message bubbles */
+:root[data-theme="light"] .kchat .kc-thread {
+  background: #f8fafc !important;
+}
+
+:root[data-theme="light"] .kchat .kc-day {
+  background: #e2e8f0 !important;
+  color: #334155 !important;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+:root[data-theme="light"] .kchat .kc-bubble {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+:root[data-theme="light"] .kchat .kc-bubble > small {
+  color: #64748b !important;
+}
+
+:root[data-theme="light"] .kchat .mine .kc-bubble {
+  background: #0f172a !important;
+  color: #ffffff !important;
+  border-color: #0f172a !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14) !important;
+}
+
+:root[data-theme="light"] .kchat .mine .kc-bubble p,
+:root[data-theme="light"] .kchat .mine .kc-bubble a {
+  color: #ffffff !important;
+}
+
+:root[data-theme="light"] .kchat .mine .kc-bubble > small {
+  color: rgba(255, 255, 255, 0.78) !important;
+}
+
+:root[data-theme="light"] .kchat .mine .kc-bubble .seen {
+  color: #86efac !important;
+}
+
+:root[data-theme="light"] .kchat .kc-bubble.gone,
+:root[data-theme="light"] .kchat .mine .kc-bubble.gone {
+  background: #f1f5f9 !important;
+  border: 1px dashed #cbd5e1 !important;
+  color: #64748b !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme="light"] .kchat .mine .kc-bubble.gone > small {
+  color: #64748b !important;
+}
+
+:root[data-theme="light"] .kchat .kc-bubble.media-only > small {
+  color: #475569 !important;
+  text-shadow: none !important;
+}
+
+:root[data-theme="light"] .kchat .kc-quote {
+  background: rgba(15, 23, 42, 0.06) !important;
+  border-left: 3px solid #0f172a !important;
+  color: #1e293b !important;
+}
+
+:root[data-theme="light"] .kchat .mine .kc-quote {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-left: 3px solid rgba(255, 255, 255, 0.75) !important;
+  color: #f8fafc !important;
+}
+
+:root[data-theme="light"] .kchat .kc-voice button {
+  background: rgba(15, 23, 42, 0.08) !important;
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .mine .kc-voice button {
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #ffffff !important;
+}
+
+:root[data-theme="light"] .kchat .kc-voice .kc-speed {
+  background: rgba(15, 23, 42, 0.08) !important;
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .mine .kc-voice .kc-speed {
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #ffffff !important;
+}
+
+:root[data-theme="light"] .kchat .kc-voice input {
+  accent-color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .mine .kc-voice input {
+  accent-color: #ffffff !important;
+}
+
+:root[data-theme="light"] .kchat .kc-file {
+  color: inherit !important;
+}
+
+:root[data-theme="light"] .kchat .mine .kc-file small {
+  color: rgba(255, 255, 255, 0.78) !important;
+}
+
+:root[data-theme="light"] .kchat .kc-typing {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+:root[data-theme="light"] .kchat .kc-typing i {
+  background: #64748b !important;
+}
+
+/* Message actions & reactions */
+:root[data-theme="light"] .kchat .kc-more {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #475569 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+}
+
+:root[data-theme="light"] .kchat .kc-actions {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14) !important;
+}
+
+:root[data-theme="light"] .kchat .kc-actions > div + div {
+  border-top-color: #e2e8f0 !important;
+}
+
+:root[data-theme="light"] .kchat .kc-actions button:hover {
+  background: #f1f5f9 !important;
+}
+
+:root[data-theme="light"] .kchat .kc-actions .bad {
+  color: #dc2626 !important;
+}
+
+:root[data-theme="light"] .kchat .kc-marks button {
+  background: #ffffff !important;
+  border: 1.5px solid #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="light"] .kchat .kc-marks button[aria-pressed="true"] {
+  border-color: #0f172a !important;
+  background: #f1f5f9 !important;
+}
+
+/* Dock, context bar & composer */
+:root[data-theme="light"] .kchat .kc-dock {
+  background: #ffffff !important;
+  border-top: 1px solid var(--line) !important;
+}
+
+:root[data-theme="light"] .kchat .kc-down {
+  background: #ffffff !important;
+  border: 1px solid var(--line) !important;
+  color: #0f172a !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12) !important;
+}
+
+:root[data-theme="light"] .kchat .kc-context {
+  color: #334155 !important;
+}
+
+:root[data-theme="light"] .kchat .kc-context > span {
+  border-left-color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .kc-follow {
+  background: #0f172a !important;
+  color: #ffffff !important;
+}
+
+:root[data-theme="light"] .kchat .kc-composer {
+  background: #ffffff !important;
+}
+
+:root[data-theme="light"] .kchat .kc-input {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .kc-input:focus-within {
+  background: #ffffff !important;
+  border-color: #0f172a !important;
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08) !important;
+}
+
+:root[data-theme="light"] .kchat .kc-line .kc-input textarea {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .kc-line .kc-input textarea::placeholder {
+  color: #64748b !important;
+}
+
+:root[data-theme="light"] .kchat .kc-attach,
+:root[data-theme="light"] .kchat .kc-line > button:not(.kc-send) {
+  color: #334155 !important;
+  background: transparent !important;
+}
+
+:root[data-theme="light"] .kchat .kc-attach:hover,
+:root[data-theme="light"] .kchat .kc-line > button:not(.kc-send):hover {
+  color: #0f172a !important;
+  background: #f1f5f9 !important;
+  border-radius: 50%;
+}
+
+:root[data-theme="light"] .kchat .kc-send {
+  background: #0f172a !important;
+  color: #ffffff !important;
+}
+
+:root[data-theme="light"] .kchat .kc-send:hover:not(:disabled) {
+  background: #1e293b !important;
+}
+
+:root[data-theme="light"] .kchat .kc-recording > button {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .kc-recording > .kc-send {
+  background: #0f172a !important;
+  color: #ffffff !important;
+}
+
+:root[data-theme="light"] .kchat .kc-rec i {
+  background: #dc2626 !important;
+}
+
+:root[data-theme="light"] .kchat .kc-wave i {
+  background: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .kc-record-hint {
+  color: #64748b !important;
+}
+
+:root[data-theme="light"] .kchat .kc-tray button {
+  background: #0f172a !important;
+  color: #ffffff !important;
+}
+
+:root[data-theme="light"] .kchat .kc-drop {
+  background: rgba(248, 250, 252, 0.92) !important;
+  border-color: #0f172a !important;
+  color: #0f172a !important;
+}
+
+/* New Message Picker Modal */
+:root[data-theme="light"] .kc-picker-shade {
+  background: rgba(15, 23, 42, 0.45) !important;
+  backdrop-filter: blur(4px);
+}
+
+:root[data-theme="light"] .kc-picker {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18) !important;
+}
+
+:root[data-theme="light"] .kc-picker > header {
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+:root[data-theme="light"] .kchat .kc-picker > header button {
+  color: #475569 !important;
+}
+
+:root[data-theme="light"] .kchat .kc-picker > header button:hover {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kc-picker-search {
+  background: #f1f5f9 !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #64748b !important;
+}
+
+:root[data-theme="light"] .kc-picker-search:focus-within {
+  background: #ffffff !important;
+  border-color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kc-picker-search input {
+  background: transparent !important;
+  border: 0 !important;
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .kc-picker-list > button:hover {
+  background: #f1f5f9 !important;
+}
+
+:root[data-theme="light"] .kc-picker-go {
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kchat .kc-picker-list > button:hover .kc-picker-go {
+  background: #0f172a !important;
+  border-color: #0f172a !important;
+  color: #ffffff !important;
+}
+
+:root[data-theme="light"] .kc-account-lock {
+  background: #f4f6f9 !important;
+  color: #0f172a !important;
+}
+
+:root[data-theme="light"] .kc-account-lock > div {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+:root[data-theme="light"] .kc-account-lock p,
+:root[data-theme="light"] .kc-account-lock small {
+  color: #475569 !important;
+}
+
+/* Mobile Chat Reliability */
+@media (max-width: 760px) {
+  .chat-page.kchat,
+  .kchat {
+    height: calc(100dvh - var(--top, 58px) - 62px - env(safe-area-inset-bottom)) !important;
+    min-height: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  .kchat.open > section {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .kchat .kc-composer {
+    padding: 8px 10px max(10px, env(safe-area-inset-bottom)) !important;
+  }
+
+  .kchat .kc-rows > button {
+    min-height: 68px;
+    padding: 10px 12px;
+  }
+
+  .kchat .kc-bubble {
+    font-size: 14.5px;
+    line-height: 1.48;
+  }
+}
+
+
+/* =====================================================================
+   DARK MODE — Elevated, High-Contrast Messaging Polish
+   ===================================================================== */
+:root[data-theme="dark"] .kchat,
+:root:not([data-theme="light"]) .kchat {
+  --o: #f5f5f7;
+  --line: rgba(255, 255, 255, 0.11);
+  --card: #18181f;
+  background: #0a0a0e !important;
+  color: #f5f5f7 !important;
+  border: 1px solid var(--line) !important;
+}
+
+:root[data-theme="dark"] .kchat aside,
+:root[data-theme="dark"] .chat-page.kchat > aside,
+:root:not([data-theme="light"]) .kchat aside,
+:root:not([data-theme="light"]) .chat-page.kchat > aside {
+  background: #0c0c11 !important;
+  border-right: 1px solid var(--line) !important;
+}
+
+:root[data-theme="dark"] .kchat > section,
+:root[data-theme="dark"] .kchat .kc-thread,
+:root:not([data-theme="light"]) .kchat > section,
+:root:not([data-theme="light"]) .kchat .kc-thread {
+  background: #060609 !important;
+}
+
+:root[data-theme="dark"] .kchat > section > header,
+:root:not([data-theme="light"]) .kchat > section > header {
+  background: rgba(12, 12, 17, 0.92) !important;
+  border-bottom: 1px solid var(--line) !important;
+  backdrop-filter: blur(12px);
+}
+
+:root[data-theme="dark"] .kchat .kc-search,
+:root:not([data-theme="light"]) .kchat .kc-search {
+  background: #18181f !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+:root[data-theme="dark"] .kchat .kc-rows > button:hover,
+:root:not([data-theme="light"]) .kchat .kc-rows > button:hover {
+  background: #15151c !important;
+}
+
+:root[data-theme="dark"] .kchat .kc-rows > button.active,
+:root:not([data-theme="light"]) .kchat .kc-rows > button.active {
+  background: #1f1f29 !important;
+}
+
+:root[data-theme="dark"] .kc-face i,
+:root[data-theme="dark"] .kchat aside .kc-face i,
+:root:not([data-theme="light"]) .kc-face i,
+:root:not([data-theme="light"]) .kchat aside .kc-face i {
+  background: #22c55e !important;
+  border-color: #0c0c11 !important;
+}
+
+:root[data-theme="dark"] .kc-now,
+:root:not([data-theme="light"]) .kc-now {
+  background: #22c55e !important;
+}
+
+:root[data-theme="dark"] .kchat small.on,
+:root:not([data-theme="light"]) .kchat small.on {
+  color: #4ade80 !important;
+}
+
+:root[data-theme="dark"] .kchat .kc-bubble,
+:root:not([data-theme="light"]) .kchat .kc-bubble {
+  background: #18181f !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #f5f5f7 !important;
+}
+
+:root[data-theme="dark"] .kchat .mine .kc-bubble,
+:root:not([data-theme="light"]) .kchat .mine .kc-bubble {
+  background: #f5f5f7 !important;
+  border-color: #f5f5f7 !important;
+  color: #09090b !important;
+}
+
+:root[data-theme="dark"] .kchat .mine .kc-bubble p,
+:root[data-theme="dark"] .kchat .mine .kc-bubble a,
+:root:not([data-theme="light"]) .kchat .mine .kc-bubble p,
+:root:not([data-theme="light"]) .kchat .mine .kc-bubble a {
+  color: #09090b !important;
+}
+
+:root[data-theme="dark"] .kchat .mine .kc-bubble > small,
+:root:not([data-theme="light"]) .kchat .mine .kc-bubble > small {
+  color: rgba(9, 9, 11, 0.65) !important;
+}
+
+:root[data-theme="dark"] .kchat .mine .kc-bubble .seen,
+:root:not([data-theme="light"]) .kchat .mine .kc-bubble .seen {
+  color: #16a34a !important;
+}
+
+:root[data-theme="dark"] .kchat .mine .kc-quote,
+:root:not([data-theme="light"]) .kchat .mine .kc-quote {
+  background: rgba(9, 9, 11, 0.09) !important;
+  border-left-color: #09090b !important;
+  color: #09090b !important;
+}
+
+:root[data-theme="dark"] .kchat .kc-dock,
+:root[data-theme="dark"] .kchat .kc-composer,
+:root:not([data-theme="light"]) .kchat .kc-dock,
+:root:not([data-theme="light"]) .kchat .kc-composer {
+  background: #0c0c11 !important;
+  border-top-color: var(--line) !important;
+}
+
+:root[data-theme="dark"] .kchat .kc-input,
+:root:not([data-theme="light"]) .kchat .kc-input {
+  background: #18181f !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+:root[data-theme="dark"] .kchat .kc-send,
+:root:not([data-theme="light"]) .kchat .kc-send {
+  background: #f5f5f7 !important;
+  color: #09090b !important;
+}
+
+:root[data-theme="dark"] .kchat .kc-empty button,
+:root:not([data-theme="light"]) .kchat .kc-empty button {
+  background: #f5f5f7 !important;
+  color: #09090b !important;
+}
+
+:root[data-theme="dark"] .kc-meta b,
+:root:not([data-theme="light"]) .kc-meta b {
+  background: #f5f5f7 !important;
+  color: #09090b !important;
+}
+
+:root[data-theme="dark"] .kc-new i,
+:root:not([data-theme="light"]) .kc-new i {
+  background: #60a5fa !important;
+}
