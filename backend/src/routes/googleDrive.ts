@@ -45,7 +45,7 @@ type GoogleDriveState = { userId: string; accountEmail: string; returnTo: string
 
 function safeReturnTo(value: unknown) {
   if (typeof value !== 'string') return '#/settings'
-  if (!value.startsWith('#/') || value.length > 240 || value.includes('..') || value.includes('\\') || /[\\r\\n]/.test(value)) return '#/settings'
+  if (!value.startsWith('#/') || value.length > 240 || value.includes('..') || value.includes('\\') || /[\r\n]/.test(value)) return '#/settings'
   return value
 }
 
