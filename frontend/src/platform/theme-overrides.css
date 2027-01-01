@@ -267,3 +267,24 @@
   background: var(--theme-bg) !important;
   color: var(--theme-text) !important;
 }
+
+/* White/light mode: make every UI label and icon visibly bold. */
+:root[data-theme="light"] .platform,
+:root[data-theme="light"] .platform :is(
+  h1,h2,h3,h4,h5,h6,p,span,a,button,label,input,textarea,select,
+  option,small,strong,b,em,li,summary,legend,td,th
+) {
+  font-weight: 700 !important;
+}
+:root[data-theme="light"] .platform :is(button,.primary,.primary-button,.gc-send,.gc-create-submit) {
+  font-weight: 800 !important;
+}
+:root[data-theme="light"] .platform :is(svg,.lucide,[class*="icon"]) {
+  stroke-width: 2.5 !important;
+}
+:root[data-theme="light"] .platform svg :is(path,circle,line,rect,polyline,polygon,ellipse) {
+  stroke-width: 2.5 !important;
+}
+:root[data-theme="light"] .platform :is(i,[class^="icon-"],[class*=" icon-"]) {
+  font-weight: 900 !important;
+}
