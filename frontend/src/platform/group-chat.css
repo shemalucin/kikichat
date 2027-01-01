@@ -29,3 +29,38 @@
 .gc-composer-tools {align-items:flex-start;min-width:0;}.gc-composer-tools>.ep-field {flex:1;min-width:0;}.gc-composer-tools textarea {background:#141416;color:#fff;border:1px solid #303036;border-radius:10px;resize:none;padding:12px;font:inherit;max-height:120px;}
 .gc-message-body {min-width:0;max-width:100%;}.gc-composer-wrap {padding-bottom:max(8px,env(safe-area-inset-bottom));}
 @media(max-width:430px){.gc-composer-tools{gap:4px;flex-wrap:wrap;}.gc-composer-tools>.ep-field{flex-basis:calc(100% - 48px);order:2;}.gc-composer-tools>.gc-send{order:3;}.gc-composer-tools>button:not(.gc-send){width:40px;height:40px;}.gc-modal-backdrop{padding:8px;}.gc-create-modal{width:100%;max-height:92dvh;overflow:auto;}.gc-avatar-options{flex-wrap:wrap;}.gc-thread-panel{min-width:0;}}
+
+
+/* Accessible button contrast: the global monochrome theme makes --accent
+   near-white, so every accent-filled control must use dark foreground text. */
+.group-chat-page :is(.gc-empty-list button,.gc-no-thread button,.gc-create-submit,.gc-composer-tools .gc-send) {
+  background: #f5f5f5 !important;
+  border-color: #f5f5f5 !important;
+  color: #09090b !important;
+  -webkit-text-fill-color: #09090b !important;
+  opacity: 1;
+  font-weight: 850;
+}
+.group-chat-page :is(.gc-empty-list button,.gc-no-thread button,.gc-create-submit,.gc-composer-tools .gc-send):hover:not(:disabled) {
+  background: #d4d4d4 !important;
+  border-color: #d4d4d4 !important;
+  color: #09090b !important;
+  -webkit-text-fill-color: #09090b !important;
+}
+.group-chat-page :is(.gc-empty-list button,.gc-no-thread button,.gc-create-submit,.gc-composer-tools .gc-send):focus-visible {
+  outline: 2px solid #f5f5f5 !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px #000, 0 0 0 6px #f5f5f5;
+}
+.group-chat-page :is(.gc-create-submit,.gc-composer-tools .gc-send):disabled {
+  background: #55555b !important;
+  border-color: #55555b !important;
+  color: #f5f5f5 !important;
+  -webkit-text-fill-color: #f5f5f5 !important;
+  opacity: 1;
+  cursor: not-allowed;
+}
+/* Keep sent-message copy readable when the monochrome accent is white. */
+.group-chat-page .gc-message.mine .gc-bubble {
+  color: #09090b !important;
+}
