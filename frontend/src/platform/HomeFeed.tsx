@@ -77,7 +77,7 @@ export function HomeFeed({ me, profile }: { me: string; profile: Profile | null 
             <span className="feed-composer-actions-label">ADD TO YOUR POST</span>
             <div className="feed-composer-action-list">
               <button type="button" onClick={() => go('create', 'video')}><Video size={17} /> <span>Video</span></button>
-              <button type="button" onClick={() => go('create', 'image')}><ImageIcon size={17} /> <span>Photo</span></button>
+              <button type="button" onClick={() => go('create', 'image')}><ImageIcon size={17} /> <span>Image</span></button>
               <button type="button" onClick={() => go('create', 'link')}><Link2 size={17} /> <span>Link</span></button>
             </div>
           </div>
