@@ -649,3 +649,128 @@
 }
 @keyframes au-region-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .au-region-backdrop, .au-region-sheet { animation: none !important; } }
+
+/* Signup country selector — right-side drawer on desktop, bottom sheet on phones. */
+.au-country-field { min-width: 0 !important; }
+.au-country-trigger {
+  width: 100% !important;
+  min-width: 0 !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  justify-content: flex-start !important;
+}
+.au-country-trigger > svg:last-child { margin-left: auto !important; flex: 0 0 auto !important; }
+.au-country-trigger .au-country-flag { flex: 0 0 auto; font-size: 21px; line-height: 1; }
+.au-country-trigger .au-country-selected,
+.au-country-trigger .au-country-placeholder {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+  text-align: left !important;
+}
+.au-country-trigger .au-country-selected { color: #f0f0f0 !important; font-weight: 700 !important; }
+.au-country-trigger .au-country-placeholder { color: #777 !important; }
+.au-country-trigger:disabled,
+.au-region-trigger:disabled { opacity: .55 !important; cursor: not-allowed !important; }
+
+.au-country-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(0,0,0,.68);
+  backdrop-filter: blur(5px);
+  animation: au-region-fade .18s ease both;
+}
+.au-country-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 100%);
+  height: 100%;
+  min-height: 0;
+  padding: 26px 24px 20px;
+  border-left: 1px solid #303030;
+  background: #101010;
+  color: #f2f2f2;
+  box-shadow: -24px 0 70px rgba(0,0,0,.45);
+  animation: au-region-slide .24s cubic-bezier(.2,.75,.25,1) both;
+}
+.au-country-sheet .au-region-header { flex: 0 0 auto; }
+.au-country-list {
+  flex: 1 1 auto;
+  min-height: 100px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 14px -8px 8px 0;
+  padding-right: 8px;
+}
+.au-country-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 0;
+  border-bottom: 1px solid #282828;
+  background: transparent;
+  color: #dedede;
+  text-align: left;
+  font-size: 13px;
+  cursor: pointer;
+}
+.au-country-option:hover,
+.au-country-option[aria-selected="true"] { background: #202020; color: #fff; }
+.au-country-option .au-country-flag { flex: 0 0 28px; font-size: 22px; line-height: 1; text-align: center; }
+.au-country-option-name { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.au-country-radio {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  border: 1px solid #656565;
+  border-radius: 50%;
+  color: #050505;
+}
+.au-country-radio.selected { border-color: #fff; background: #fff; }
+.au-country-footnote {
+  flex: 0 0 auto;
+  padding-top: 12px;
+  border-top: 1px solid #282828;
+  color: #888;
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}
+.au-region-trigger:disabled { border-color: #252525 !important; }
+.au-region-footnote { max-width: 360px; margin-left: auto !important; margin-right: auto !important; }
+@media (max-width: 680px) {
+  .au-country-backdrop { align-items: flex-end; justify-content: center; }
+  .au-country-sheet {
+    width: 100%;
+    height: min(82dvh, 760px);
+    min-height: 420px;
+    padding: 22px 18px max(18px, env(safe-area-inset-bottom));
+    border: 1px solid #303030;
+    border-bottom: 0;
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -22px 65px rgba(0,0,0,.55);
+    animation: au-region-sheet-up .26s cubic-bezier(.2,.75,.25,1) both;
+  }
+  .au-country-sheet::before {
+    content: '';
+    align-self: center;
+    width: 38px;
+    height: 4px;
+    margin: -10px 0 18px;
+    border-radius: 99px;
+    background: #555;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .au-country-backdrop, .au-country-sheet { animation: none !important; }
+}
