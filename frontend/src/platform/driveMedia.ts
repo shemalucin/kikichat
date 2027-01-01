@@ -1,28 +1,90 @@
 import { API_URL } from '../config'
 import { supabase } from '../lib/supabase'
 
-const apiBase = () => API_URL || window.location.origin
+const apiBase = () => (API_URL || window.location.origin).replace(/\\/+$/, '')
 const resolved = new Map<string, { url: string; until: number }>()
 
-/** Upload user media to the signed-in user's own Google Drive connection. */
-export async function uploadDriveMedia(file: Blob, filename: string, visibility: 'public' | 'private' = 'public'): Promise<string> {
-  const { data } = await supabase.auth.getSession()
-  if (!data.session) throw new Error('Please sign in again.')
+export type GoogleDriveStatus = {
+  configured: boolean
+  connected: boolean
+  email: string | null
+  accountEmail: string | null
+  connectedAt: string | null
+}
+
+async function sessionToken() {
+  const { data, error } = await supabase.auth.getSession()
+  if (error || !data.session?.access_token) throw new Error('Please sign in again.')
+  return data.session.access_token
+}
+
+async function readError(response: Response, fallback: string) {
+  const result = await response.json().catch(() => null)
+  return result?.error?.message || result?.message || fallback
+}
+
+/** Gets connection state for the currently signed-in KikiChat account only. */
+export async function getGoogleDriveStatus(): Promise<GoogleDriveStatus> {
+  const token = await sessionToken()
+  const response = await fetch(apiBase() + '/api/drive/google/status', {
+    headers: { Authorization: 'Bearer ' + token },
+    cache: 'no-store',
+  })
+  if (!response.ok) throw new Error(await readError(response, 'Could not check your Google Drive connection.'))
+  return response.json() as Promise<GoogleDriveStatus>
+}
+
+/** Starts Google OAuth, then returns to the current in-app route after consent. */
+export async function getGoogleDriveConnectUrl(returnTo = window.location.hash || '#/settings') {
+  const token = await sessionToken()
+  const url = new URL(apiBase() + '/api/drive/google/connect')
+  url.searchParams.set('return_to', returnTo)
+  const response = await fetch(url.toString(), {
+    headers: { Authorization: 'Bearer ' + token },
+    cache: 'no-store',
+  })
+  if (!response.ok) throw new Error(await readError(response, 'Google Drive could not start connecting.'))
+  const result = await response.json() as { url?: string }
+  if (!result.url || !result.url.startsWith('https://accounts.google.com/')) {
+    throw new Error('Google returned an invalid connection link.')
+  }
+  return result.url
+}
+
+/** Disconnects only this KikiChat account's Google Drive connection. */
+export async function disconnectGoogleDrive() {
+  const token = await sessionToken()
+  const response = await fetch(apiBase() + '/api/drive/google/disconnect', {
+    method: 'DELETE',
+    headers: { Authorization: 'Bearer ' + token },
+  })
+  if (!response.ok) throw new Error(await readError(response, 'Could not disconnect Google Drive.'))
+}
+
+/** Uploads this user's media into their private KikiChat Media folder on Google Drive. */
+export async function uploadDriveMedia(
+  file: Blob,
+  filename: string,
+  visibility: 'public' | 'private' = 'public',
+): Promise<string> {
+  const token = await sessionToken()
   const form = new FormData()
   form.append('file', file, filename || 'kikichat-media')
   form.append('visibility', visibility)
-  const response = await fetch(API_URL + '/api/drive/google/upload', {
-    method: 'POST', headers: { Authorization: 'Bearer ' + data.session.access_token }, body: form,
+  const response = await fetch(apiBase() + '/api/drive/google/upload', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token },
+    body: form,
   })
   const result = await response.json().catch(() => null)
   if (!response.ok || !result?.url) {
-    if (response.status === 409) throw new Error('Connect your Google Drive in Settings before uploading media.')
+    if (response.status === 409) throw new Error('Connect your Google Drive before uploading photos or videos.')
     throw new Error(result?.error?.message || result?.message || 'Google Drive upload failed. Please try again.')
   }
   return new URL(result.url, apiBase()).toString()
 }
 
-/** Resolve a private Drive attachment only after the backend checks conversation membership. */
+/** Resolves a private Drive attachment only after the backend checks conversation membership. */
 export async function resolveDriveMediaUrl(url: string): Promise<string> {
   const parsed = new URL(url, apiBase())
   if (!parsed.pathname.includes('/api/drive/google/media/')) return url
@@ -31,10 +93,9 @@ export async function resolveDriveMediaUrl(url: string): Promise<string> {
   if (cached && cached.until > Date.now()) return cached.url
   const id = parsed.pathname.split('/').pop()
   if (!id) throw new Error('Media link is invalid.')
-  const { data } = await supabase.auth.getSession()
-  if (!data.session) throw new Error('Sign in to view this attachment.')
-  const response = await fetch(API_URL + '/api/drive/google/media/' + encodeURIComponent(id) + '/access', {
-    headers: { Authorization: 'Bearer ' + data.session.access_token },
+  const token = await sessionToken()
+  const response = await fetch(apiBase() + '/api/drive/google/media/' + encodeURIComponent(id) + '/access', {
+    headers: { Authorization: 'Bearer ' + token },
   })
   const result = await response.json().catch(() => null)
   if (!response.ok || !result?.url) throw new Error(result?.error?.message || 'You do not have access to this attachment.')
@@ -45,12 +106,13 @@ export async function resolveDriveMediaUrl(url: string): Promise<string> {
 
 export async function deleteDriveMedia(url: string) {
   try {
-    const { data } = await supabase.auth.getSession()
-    if (!data.session) return
+    const token = await sessionToken()
     const id = new URL(url, apiBase()).pathname.split('/').pop()
     if (!id) return
-    await fetch(API_URL + '/api/drive/google/media/' + encodeURIComponent(id), {
-      method: 'DELETE', headers: { Authorization: 'Bearer ' + data.session.access_token },
+    await fetch(apiBase() + '/api/drive/google/media/' + encodeURIComponent(id), {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer ' + token },
     })
+    resolved.delete(url)
   } catch { /* Cleanup is best-effort; the content write is the source of truth. */ }
 }
