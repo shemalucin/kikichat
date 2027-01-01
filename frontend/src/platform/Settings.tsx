@@ -8,8 +8,6 @@ import {
 } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { api } from '../lib/api'
-import { API_URL } from '../config'
-import { uploadDriveMedia } from './driveMedia'
 import { supabase } from '../lib/supabase'
 import { AccountSections } from './AccountSections'
 import { avatarOf, safeUrl, type Profile } from './data'
@@ -46,7 +44,7 @@ const GROUPS: { title: string; items: SettingItem[] }[] = [
     { name: 'Ads and payments', label: 'Ads and Payments', icon: CreditCard, about: 'Advertising on KikiChat and how to reach us' },
   ] },
   { title: 'Storage', items: [
-    { name: 'Google Drive', label: 'Google Drive', icon: Database, about: 'Store your KikiChat photos and videos in your own Drive' },
+    { name: 'Supabase Storage', label: 'Supabase Storage', icon: Database, about: 'Photos, videos and profile pictures stored with KikiChat' },
   ] },
   { title: 'Content & preferences', items: [
     { name: 'Interactions', label: 'Interactions', icon: MessageCircle, about: 'Comments, tags, mentions and hidden words' },
@@ -150,9 +148,6 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
   }
   const [form, setForm] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
-  const [driveConnected, setDriveConnected] = useState(false)
-  const [driveEmail, setDriveEmail] = useState('')
-  const [driveBusy, setDriveBusy] = useState(false)
 
   useEffect(() => {
     let live = true
@@ -242,71 +237,6 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
 
   const sendReset = run(async () => (await api.forgotPassword(email)).message)
 
-  const loadDriveStatus = async () => {
-    const { data } = await supabase.auth.getSession()
-    if (!data.session) return
-    const response = await fetch(API_URL + '/api/drive/google/status', {
-      headers: { Authorization: 'Bearer ' + data.session.access_token },
-    })
-    const result = await response.json().catch(() => null)
-    if (response.ok) {
-      setDriveConnected(!!result?.connected)
-      setDriveEmail(result?.email || '')
-    }
-  }
-  useEffect(() => {
-    if (section === 'Google Drive') void loadDriveStatus()
-  }, [section])
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const result = params.get('drive')
-    if (result === 'connected') {
-      setSection('Google Drive')
-      toast('success', 'Google Drive connected successfully.')
-      params.delete('drive')
-      const next = window.location.pathname + (params.size ? '?' + params.toString() : '') + window.location.hash
-      window.history.replaceState({}, '', next)
-    } else if (result === 'error') {
-      setSection('Google Drive')
-      toast('error', 'Google Drive could not be connected. Please try again.')
-      params.delete('drive')
-      const next = window.location.pathname + (params.size ? '?' + params.toString() : '') + window.location.hash
-      window.history.replaceState({}, '', next)
-    }
-  }, [])
-  const connectDrive = async () => {
-    setDriveBusy(true)
-    try {
-      const { data } = await supabase.auth.getSession()
-      if (!data.session) throw new Error('Please sign in again.')
-      const response = await fetch(API_URL + '/api/drive/google/connect', {
-        headers: { Authorization: 'Bearer ' + data.session.access_token },
-      })
-      const result = await response.json().catch(() => null)
-      if (!response.ok || !result?.url) throw new Error(result?.error?.message || 'Could not start Google Drive connection.')
-      window.location.assign(result.url)
-    } catch (error) {
-      toast('error', (error as Error).message)
-      setDriveBusy(false)
-    }
-  }
-  const disconnectDrive = async () => {
-    if (!window.confirm('Disconnect Google Drive? Media stored in this Drive may stop loading in KikiChat until you reconnect the same Google account.')) return
-    setDriveBusy(true)
-    try {
-      const { data } = await supabase.auth.getSession()
-      if (!data.session) throw new Error('Please sign in again.')
-      const response = await fetch(API_URL + '/api/drive/google/disconnect', {
-        method: 'DELETE', headers: { Authorization: 'Bearer ' + data.session.access_token },
-      })
-      if (!response.ok) throw new Error('Could not disconnect Google Drive.')
-      setDriveConnected(false); setDriveEmail('')
-      toast('success', 'Google Drive disconnected.')
-    } catch (error) {
-      toast('error', (error as Error).message)
-    } finally { setDriveBusy(false) }
-  }
-
   const logoutAll = run(async () => {
     const { error } = await supabase.auth.signOut({ scope: 'global' })
     if (error) throw new Error('Could not sign out of all devices.')
@@ -316,7 +246,13 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
   const uploadAvatar = (file?: File) => run(async () => {
     if (!file) throw new Error('Choose a picture.')
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5_000_000) throw new Error('Use a JPG, PNG or WebP under 5 MB.')
-    const url = await uploadDriveMedia(file, `${me}-avatar-${Date.now()}.${file.type.split('/')[1]}`)
+    const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1]
+    const path = `${me}/avatar-${Date.now()}-${crypto.randomUUID()}.${extension}`
+    const upload = await supabase.storage.from('avatars').upload(path, file, {
+      cacheControl: '3600', contentType: file.type, upsert: false,
+    })
+    if (upload.error) throw new Error(upload.error.message || 'Could not upload your photo.')
+    const url = supabase.storage.from('avatars').getPublicUrl(upload.data.path).data.publicUrl + `?v=${Date.now()}`
     const update = await supabase.from('profiles').update({ avatar_url: url }).eq('id', me)
     if (update.error) throw new Error('Could not save the picture.')
     await onChanged()
@@ -524,17 +460,19 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
             <p className="muted">Accessibility preferences are saved to this account and applied on this device.</p>
           </div>}
 
-          {section === 'Google Drive' && <div className="setting-list">
+          {section === 'Supabase Storage' && <div className="setting-list">
             <div className="st-banner">
               <span className="st-banner-icon" aria-hidden="true"><Database size={20} /></span>
-              <div><strong>Use your own Google Drive</strong><p>New photos, videos and audio uploaded to KikiChat will be stored in a private KikiChat Media folder in your Google Drive. KikiChat keeps only media references and file details in its database.</p></div>
+              <div><strong>KikiChat media is stored in Supabase</strong><p>Photos, videos, story media, profile pictures and uploaded audio are saved in Supabase Storage. The database stores each file's URL or storage path together with the post, story or profile record.</p></div>
             </div>
-            <div className="setting-row"><span>Connection status<small>{driveConnected ? 'Your Drive is ready for new uploads.' : 'Connect Drive to upload new media.'}</small></span><strong className={driveConnected ? 'st-on' : ''}>{driveConnected ? 'Connected' : 'Not connected'}</strong></div>
-            {driveConnected && driveEmail && <div className="setting-row"><span>Google account</span><strong>{driveEmail}</strong></div>}
-            {driveConnected
-              ? <button type="button" className="st-btn st-btn--ghost" disabled={driveBusy} onClick={() => void disconnectDrive()}>{driveBusy ? 'Disconnecting…' : 'Disconnect Google Drive'}</button>
-              : <button type="button" className="st-btn st-btn--primary" disabled={driveBusy} onClick={() => void connectDrive()}>{driveBusy ? 'Connecting…' : 'Connect Google Drive'}</button>}
-            <p className="muted">Existing media is not moved or deleted. New uploads use your connected Drive. Google Drive storage and bandwidth limits still apply.</p>
+            <div className="setting-row"><span>Post photos and videos<small>Supabase Storage bucket: post-media</small></span><strong className="st-on">Enabled</strong></div>
+            <div className="setting-row"><span>Stories and voice media<small>Supabase Storage bucket: stories-media</small></span><strong className="st-on">Enabled</strong></div>
+            <div className="setting-row"><span>Profile pictures<small>Supabase Storage bucket: avatars</small></span><strong className="st-on">Enabled</strong></div>
+            <div className="st-banner">
+              <span className="st-banner-icon" aria-hidden="true"><Database size={20} /></span>
+              <div><strong>Social information stays in the database</strong><p>Users and profiles, posts, likes, comments, replies, follows, saved posts, notifications and settings remain in Supabase Database — not inside media storage.</p></div>
+            </div>
+            <p className="muted">New uploads use Supabase Storage automatically. Existing external media files are not deleted or moved by this change.</p>
           </div>}
 
           {section === 'Legal & about' && <div className="setting-list">
