@@ -68,7 +68,8 @@ async function tokenRequest(params: URLSearchParams): Promise<{ access_token: st
 }
 async function getAccessToken(userId: string) {
   const { data, error } = await admin.from('google_drive_connections').select('refresh_token_encrypted').eq('user_id', userId).maybeSingle()
-  if (error || !data) throw new ApiError(409, 'google_drive_not_connected', 'Connect your Google Drive before uploading media.')
+  if (error) throw new ApiError(500, 'database_error', 'Could not load your Google Drive connection.')
+  if (!data) throw new ApiError(409, 'google_drive_not_connected', 'Connect your Google Drive before uploading media.')
   let refreshToken: string
   try { refreshToken = decrypt(data.refresh_token_encrypted) } catch { throw new ApiError(503, 'google_token_unavailable', 'Your Google Drive connection needs to be reset. Please reconnect it.') }
   const token = await tokenRequest(new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID!, client_secret: env.GOOGLE_CLIENT_SECRET!, refresh_token: refreshToken, grant_type: 'refresh_token' }))
@@ -167,15 +168,29 @@ googleDriveRouter.post('/upload', requireAuth, (req, res, next) => upload(req, r
   const accessToken = await getAccessToken(userId)
   const folderId = await ensureFolder(accessToken, userId)
   const metadata = { name: file.originalname.replace(/[\\/\u0000-\u001f]/g, '_').slice(0, 180) || 'KikiChat media', parents: [folderId] }
-  const form = new FormData()
-  form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }))
   const fileBytes = file.buffer.buffer.slice(file.buffer.byteOffset, file.buffer.byteOffset + file.buffer.byteLength) as ArrayBuffer
-  form.append('file', new Blob([fileBytes], { type: file.mimetype }), metadata.name)
-  const response = await fetch(DRIVE_UPLOAD + '/files?uploadType=multipart&fields=id,name,mimeType,size', {
-    method: 'POST', headers: { Authorization: 'Bearer ' + accessToken }, body: form,
+  const fileBlob = new Blob([fileBytes], { type: file.mimetype })
+  const initiation = await fetch(DRIVE_UPLOAD + '/files?uploadType=resumable&fields=id,name,mimeType,size', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + accessToken,
+      'Content-Type': 'application/json; charset=UTF-8',
+      'X-Upload-Content-Type': file.mimetype,
+      'X-Upload-Content-Length': String(file.size),
+    },
+    body: JSON.stringify(metadata),
   })
-  const created = await response.json() as { id?: string; name?: string; mimeType?: string; size?: string }
-  if (!response.ok || !created.id) throw new ApiError(502, 'google_drive_upload_failed', 'Google Drive upload failed. Check your Drive space and try again.')
+  const uploadUrl = initiation.headers.get('location')
+  if (!initiation.ok || !uploadUrl) {
+    throw new ApiError(502, 'google_drive_upload_init_failed', 'Google Drive could not start this upload. Check your connection and try again.')
+  }
+  const response = await fetch(uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': file.mimetype },
+    body: fileBlob,
+  })
+  const created = await response.json().catch(() => null) as { id?: string; name?: string; mimeType?: string; size?: string } | null
+  if (!response.ok || !created?.id) throw new ApiError(502, 'google_drive_upload_failed', 'Google Drive upload failed. Check your Drive space and try again.')
   const mediaType = file.mimetype.startsWith('image/') ? 'image' : file.mimetype.startsWith('video/') ? 'video' : file.mimetype.startsWith('audio/') ? 'audio' : 'other'
   const { data, error } = await admin.from('drive_media_assets').insert({
     user_id: userId, drive_file_id: created.id, file_name: created.name || metadata.name,
