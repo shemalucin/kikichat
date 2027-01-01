@@ -17,5 +17,5 @@ KikiChat displays only subdivision names included in the selected snapshot. Wher
 contains no subdivision list, the picker clearly says so; a person may enter the official local
 name themselves. KikiChat does not generate or invent subdivision names.
 
-Please retain this attribution and comply with the ODbL 1.0 requirements when redistributing
-the database or a derivative database.
+A full copy of the ODbL 1.0 license is included in `ODbL-1.0.txt`. Please retain this attribution
+and comply with the ODbL 1.0 requirements when redistributing the database or a derivative database.

@@ -8,7 +8,7 @@ import type { BunnyMood } from './Bunny'
 import { Field, RevealButton } from './Field'
 import { PasswordStrength } from './PasswordStrength'
 import { USERNAME, validate, type Errors, type Mode, type Values } from './validation'
-import { SIGNUP_COUNTRIES } from './location-data'
+import { SIGNUP_COUNTRIES, normalizeLocationSearch } from './location-data'
 
 const EMPTY: Values = { identifier: '', fullName: '', username: '', email: '', dateOfBirth: '', countryOfBirth: '', region: '', password: '', confirmPassword: '', otp: '' }
 
@@ -60,7 +60,6 @@ export function AuthScreen() {
   const username = values.username.trim().toLowerCase()
   const selectedCountry = SIGNUP_COUNTRIES.find((country) => country.code === values.countryOfBirth)
   const regionOptions = selectedCountry?.regions ?? []
-  const normalizeLocationSearch = (value: string) => value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim()
   const countryTerm = normalizeLocationSearch(countrySearch)
   const filteredCountries = SIGNUP_COUNTRIES.filter((country) => normalizeLocationSearch(country.name).includes(countryTerm) || country.code.toLowerCase().startsWith(countryTerm))
   const regionTerm = normalizeLocationSearch(regionSearch)
