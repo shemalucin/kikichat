@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Image as ImageIcon, Link2, Plus, Upload, Video, X } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
+import { uploadSupabaseMedia } from '../lib/supabaseStorage'
 import { notifyChange, safeUrl, videoThumbnail } from './data'
 import { PhotoStudio, type PhotoEdits } from '../editor/PhotoStudio'
 import { VideoStudio } from '../editor/VideoStudio'
@@ -118,16 +119,19 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
     if (!path.startsWith(me + '/')) throw new Error('Invalid media upload path.')
     const mimeType = body.type || 'application/octet-stream'
     if (mimeType === 'application/octet-stream') throw new Error('This media file has no supported format. Choose an image, video or audio file.')
-    const { data, error } = await supabase.storage.from('post-media').upload(path, body, {
-      cacheControl: '3600', contentType: mimeType, upsert: false,
-    })
-    if (error) {
-      if (error.message.toLowerCase().includes('already exists')) throw new Error('This upload already exists. Please try again.')
-      if (/size|large|payload/i.test(error.message)) throw new Error('This file is too large for KikiChat media storage.')
-      if (/mime|type/i.test(error.message)) throw new Error('This image, video or audio format is not supported.')
-      throw new Error(error.message || 'Supabase could not save this media file.')
+    let uploadedPath: string
+    try {
+      uploadedPath = await uploadSupabaseMedia('post-media', path, body, {
+        cacheControl: '3600',
+        onProgress: (done, total) => setProgress(`Uploading ${Math.min(100, Math.round(done / total * 100))}%`),
+      })
+    } catch (error) {
+      const message = (error as Error).message || 'Supabase could not save this media file.'
+      if (/size|large|payload|limit/i.test(message)) throw new Error('This file is too large for KikiChat media storage.')
+      if (/mime|type/i.test(message)) throw new Error('This image, video or audio format is not supported.')
+      throw new Error(message)
     }
-    return supabase.storage.from('post-media').getPublicUrl(data.path).data.publicUrl
+    return supabase.storage.from('post-media').getPublicUrl(uploadedPath).data.publicUrl
   }
 
   const removeUploads = async (urls: string[]) => {
