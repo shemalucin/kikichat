@@ -214,7 +214,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
 
   return createPortal(
     <div className="ks ks-modal" role="dialog" aria-modal="true" aria-label="Create Kiki Story">
-      <GoogleDriveGate enabled={mode === 'media' || (mode === 'voice' && Boolean(file))} onCancel={onClose} />
+      <GoogleDriveGate enabled={(mode === 'media' || mode === 'voice') && Boolean(file)} onCancel={onClose} />
       <div className="ks-studio">
         <header><button onClick={onClose} disabled={busy}><ChevronLeft size={16} /> Close</button><strong><span className="ks-live-dot" /> Create Story</strong>
           <button className="ks-secondary" disabled={!ready || busy} onClick={() => void saveDraft()}>{busy ? <><Loader2 className="ks-spin" size={16} /> {uploadProgress || 'Saving…'}</> : 'Save draft'}</button><button className="ks-primary" disabled={!ready || busy} onClick={() => void share()}>{busy ? <><Loader2 className="ks-spin" size={16} /> {uploadProgress || 'Publishing…'}</> : 'Share story'}</button></header>
