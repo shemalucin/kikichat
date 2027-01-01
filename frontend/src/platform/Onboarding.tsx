@@ -80,7 +80,7 @@ export function Onboarding({ me }: { me: string }) {
         setCountry(data?.country_of_birth ?? '')
         setRegion(legacyRegion ? '' : data?.region ?? '')
 
-        if (data?.onboarded && !legacyRegion) {
+        if (data?.onboarded && hasDetails) {
           setStep(0)
           return
         }
@@ -220,7 +220,7 @@ export function Onboarding({ me }: { me: string }) {
           </label>
           <label className="onboard-field">
             <span>{t('Country of birth')}</span>
-            <CountryInput value={country} onChange={(value) => { setCountry(value); setDetailError('') }} placeholder={t('Choose your country of birth')} />
+            <CountryInput value={country} onChange={(value) => { setCountry(value); setRegion(''); setDetailError('') }} placeholder={t('Choose your country of birth')} />
           </label>
           <label className="onboard-field">
             <span><MapPin size={14} /> {t('Region / Province')}</span>
