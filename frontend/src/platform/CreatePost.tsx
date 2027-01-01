@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Image as ImageIcon, Link2, Plus, Upload, Video, X } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
-import { uploadSupabaseMedia } from '../lib/supabaseStorage'
+import { deleteDriveMedia, uploadDriveMedia } from './driveMedia'
+import { GoogleDriveGate } from './GoogleDriveGate'
 import { notifyChange, safeUrl, videoThumbnail } from './data'
 import { PhotoStudio, type PhotoEdits } from '../editor/PhotoStudio'
 import { VideoStudio } from '../editor/VideoStudio'
@@ -116,26 +117,26 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
   }
 
   const upload = async (path: string, body: Blob) => {
-    if (!path.startsWith(me + '/')) throw new Error('Invalid media upload path.')
     const mimeType = body.type || 'application/octet-stream'
     if (mimeType === 'application/octet-stream') throw new Error('This media file has no supported format. Choose an image, video or audio file.')
-    let uploadedPath: string
+    const filename = path.split('/').pop() || (tab === 'video' ? 'kikichat-video.mp4' : 'kikichat-image.jpg')
     try {
-      uploadedPath = await uploadSupabaseMedia('post-media', path, body, {
-        cacheControl: '3600',
-        onProgress: (done, total) => setProgress(`Uploading ${Math.min(100, Math.round(done / total * 100))}%`),
-      })
+      return await uploadDriveMedia(body, filename)
     } catch (error) {
-      const message = (error as Error).message || 'Supabase could not save this media file.'
-      if (/size|large|payload|limit/i.test(message)) throw new Error('This file is too large for KikiChat media storage.')
+      const message = (error as Error).message || 'Google Drive could not save this media file.'
+      if (/size|large|payload|limit/i.test(message)) throw new Error('This file is too large for Google Drive upload.')
       if (/mime|type/i.test(message)) throw new Error('This image, video or audio format is not supported.')
       throw new Error(message)
     }
-    return supabase.storage.from('post-media').getPublicUrl(uploadedPath).data.publicUrl
   }
 
   const removeUploads = async (urls: string[]) => {
     const marker = '/storage/v1/object/public/post-media/'
+    const driveUrls = urls.filter((value) => {
+      try { return new URL(value, window.location.origin).pathname.includes('/api/drive/google/media/') }
+      catch { return false }
+    })
+    await Promise.all(driveUrls.map(deleteDriveMedia))
     const paths = [...new Set(urls.flatMap((value) => {
       try {
         const pathname = new URL(value, window.location.origin).pathname
@@ -268,6 +269,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
 
   return (
     <div className="page narrow">
+      <GoogleDriveGate enabled={tab !== 'link'} onCancel={() => go('home')} />
       {videoOpen && picked[0] && <VideoStudio source={source(picked[0]).file} saved={videoProject} onClose={() => setVideoOpen(false)}
         onDone={(file, project) => { setPicked([edited(picked[0], file)]); setVideoProject(project); setVideoOpen(false); setError('') }} />}
       {editorOpen && picked.length > 0 && <PhotoStudio photos={picked.map(item => ({ id: item.id, ...source(item) }))} edits={photoEdits} onBack={() => setEditorOpen(false)} onDone={acceptEditedPhotos} />}
