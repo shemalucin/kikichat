@@ -360,3 +360,47 @@
   stroke: #ffffff !important;
   stroke-width: 2.8 !important;
 }
+
+/* White mode button palette: black buttons with white bold labels and icons. */
+:root[data-theme="light"] .platform button:not(:disabled) {
+  background: #000000 !important;
+  border-color: #000000 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  font-weight: 800 !important;
+  box-shadow: 0 2px 5px rgba(0,0,0,.16) !important;
+}
+:root[data-theme="light"] .platform button:not(:disabled):hover {
+  background: #242424 !important;
+  border-color: #242424 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+:root[data-theme="light"] .platform button:not(:disabled) svg,
+:root[data-theme="light"] .platform button:not(:disabled) svg :is(path,circle,line,rect,polyline,polygon,ellipse) {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+  stroke-width: 2.8 !important;
+}
+:root[data-theme="light"] .platform .sidebar :is(nav,.sidebar-notice) button.active {
+  background: #000000 !important;
+  border-color: #000000 !important;
+  color: #ffffff !important;
+}
+:root[data-theme="light"] .platform .sidebar :is(nav,.sidebar-notice) button.active svg,
+:root[data-theme="light"] .platform .sidebar :is(nav,.sidebar-notice) button.active :is(path,circle,line,rect,polyline,polygon) {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+}
+:root[data-theme="light"] .platform button:disabled {
+  background: #d1d5db !important;
+  border-color: #c4c9d1 !important;
+  color: #596170 !important;
+  -webkit-text-fill-color: #596170 !important;
+  box-shadow: none !important;
+}
+:root[data-theme="light"] .platform button:disabled svg,
+:root[data-theme="light"] .platform button:disabled svg * {
+  color: #596170 !important;
+  stroke: #596170 !important;
+}
