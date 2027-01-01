@@ -313,3 +313,16 @@
 @media (max-width: 639px) {
   :root[data-theme="light"] .platform .ks button.ks-card.add { border-radius: 16px !important; }
 }
+
+
+/* Keep the Add Story card label black and heavy in white mode. */
+:root[data-theme="light"] .platform .ks-bar .ks-row > button.ks-card.add {
+  color: #111318 !important;
+  -webkit-text-fill-color: #111318 !important;
+  font-weight: 900 !important;
+  text-shadow: none !important;
+}
+:root[data-theme="light"] .platform .ks-bar .ks-row > button.ks-card.add:hover {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+}
