@@ -3,7 +3,6 @@
 window.KIKICHAT_API_URL = 'https://kikichatbackend.onrender.com'
 window.KIKICHAT_ADMIN_URL = 'https://kikichat-admin-fixed.onrender.com'
 
-// Copy only your Supabase public URL and publishable (or legacy anon) key here.
-// Never put a service role key in this public file.
-window.KIKICHAT_SUPABASE_URL = ""
-window.KIKICHAT_SUPABASE_PUBLISHABLE_KEY = ""
+// Public browser configuration only. The publishable key is safe for client use with RLS enabled.
+window.KIKICHAT_SUPABASE_URL = 'https://vcskcbzhpdawesmwzgex.supabase.co'
+window.KIKICHAT_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ew9Nxwy5h1CiQLowgYFzHA_LHjdCcRM'
