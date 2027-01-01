@@ -4,12 +4,13 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowLeft, BadgeCheck, BarChart3, Bell, ChevronRight, CreditCard, Database, FileText, IdCard, KeyRound, Languages,
   LockKeyhole, Mail, MessageCircle, MonitorSmartphone, Palette, PlayCircle, Search, ShieldBan, ShieldCheck, Sparkles,
-  Trash2, UserRound, VolumeX, type LucideIcon,
+  Cloud, Trash2, UserRound, VolumeX, type LucideIcon,
 } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { api } from '../lib/api'
 import { supabase } from '../lib/supabase'
 import { AccountSections } from './AccountSections'
+import { connectGoogleDrive, disconnectGoogleDrive, getGoogleDriveStatus, type GoogleDriveStatus } from './driveMedia'
 import { avatarOf, safeUrl, type Profile } from './data'
 import { DEFAULTS, normalizeLanguage, setPrefs, usePrefs, type Prefs } from './prefs'
 import { LanguagePicker } from './LanguagePicker'
@@ -44,7 +45,8 @@ const GROUPS: { title: string; items: SettingItem[] }[] = [
     { name: 'Ads and payments', label: 'Ads and Payments', icon: CreditCard, about: 'Advertising on KikiChat and how to reach us' },
   ] },
   { title: 'Storage', items: [
-    { name: 'Supabase Storage', label: 'Supabase Storage', icon: Database, about: 'Photos, videos and profile pictures stored with KikiChat' },
+    { name: 'Google Drive', label: 'Google Drive', icon: Cloud, about: 'Connect your Google account for post and story media uploads' },
+    { name: 'Supabase Storage', label: 'Supabase Storage', icon: Database, about: 'Profile pictures and KikiChat application data' },
   ] },
   { title: 'Content & preferences', items: [
     { name: 'Interactions', label: 'Interactions', icon: MessageCircle, about: 'Comments, tags, mentions and hidden words' },
@@ -148,6 +150,10 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
   }
   const [form, setForm] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
+  const [driveStatus, setDriveStatus] = useState<GoogleDriveStatus | null>(null)
+  const [driveChecking, setDriveChecking] = useState(false)
+  const [driveBusy, setDriveBusy] = useState(false)
+  const [driveError, setDriveError] = useState('')
 
   useEffect(() => {
     let live = true
@@ -164,6 +170,57 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
   useEffect(() => {
     if (profile) setForm({ full_name: profile.full_name, username: profile.username, biography: profile.biography ?? '', website: profile.website ?? '' })
   }, [profile])
+
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    const result = url.searchParams.get('drive')
+    if (!result) return
+    if (result === 'connected') toast('success', 'Google Drive connected. You can now upload post and story media.')
+    else if (result === 'account_mismatch') toast('error', 'Choose the Google account with the same email you use to sign in to KikiChat.')
+    else if (result === 'cancelled') toast('error', 'Google Drive connection was cancelled.')
+    else toast('error', 'Google Drive could not finish connecting. Please try again.')
+    url.searchParams.delete('drive')
+    window.history.replaceState(window.history.state, '', url.toString())
+  }, [me, toast])
+
+  useEffect(() => {
+    if (section !== 'Google Drive') return
+    let live = true
+    setDriveChecking(true)
+    setDriveError('')
+    void getGoogleDriveStatus()
+      .then((status) => { if (live) setDriveStatus(status) })
+      .catch((error) => { if (live) setDriveError((error as Error).message || 'Could not check Google Drive.') })
+      .finally(() => { if (live) setDriveChecking(false) })
+    return () => { live = false }
+  }, [section, me])
+
+  const connectDrive = async () => {
+    setDriveBusy(true)
+    setDriveError('')
+    try {
+      const url = await connectGoogleDrive(window.location.hash || '#/settings')
+      window.location.assign(url)
+    } catch (error) {
+      setDriveError((error as Error).message || 'Could not connect Google Drive.')
+      setDriveBusy(false)
+    }
+  }
+
+  const disconnectDrive = async () => {
+    if (!window.confirm('Disconnect Google Drive from this KikiChat account? New photo and video uploads will be blocked until it is connected again.')) return
+    setDriveBusy(true)
+    setDriveError('')
+    try {
+      await disconnectGoogleDrive()
+      setDriveStatus((current) => current ? { ...current, connected: false, email: null, connectedAt: null } : current)
+      toast('success', 'Google Drive disconnected.')
+    } catch (error) {
+      setDriveError((error as Error).message || 'Could not disconnect Google Drive.')
+    } finally {
+      setDriveBusy(false)
+    }
+  }
 
   const field = (name: string, label: string, type = 'text', auto = 'off') => (
     <label className="st-label">{t(label)}
@@ -460,19 +517,46 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
             <p className="muted">Accessibility preferences are saved to this account and applied on this device.</p>
           </div>}
 
+          {section === 'Google Drive' && <div className="setting-list">
+            <div className="st-banner">
+              <span className="st-banner-icon" aria-hidden="true"><Cloud size={20} /></span>
+              <div><strong>Save new posts and stories to your Google Drive</strong><p>KikiChat creates a private <b>KikiChat Media</b> folder in the Google Drive that belongs to your account. New photos, videos and uploaded audio are stored there before they are published.</p></div>
+            </div>
+            <div className="setting-row">
+              <span>Connection status<small>{driveStatus?.connected ? 'Google Drive is linked to your KikiChat account.' : 'Connect before creating a photo or video post or story.'}</small></span>
+              <strong className={driveStatus?.connected ? 'st-on' : ''}>{driveChecking ? 'Checking…' : driveStatus?.connected ? 'Connected' : 'Not connected'}</strong>
+            </div>
+            <div className="setting-row">
+              <span>Google account<small>Must be the same verified email used to sign in to KikiChat.</small></span>
+              <strong>{driveStatus?.email || 'Not connected'}</strong>
+            </div>
+            <div className="setting-row">
+              <span>KikiChat login email<small>This address is checked during Google authorization.</small></span>
+              <strong>{email}</strong>
+            </div>
+            {driveError && <p className="auth-error" role="alert">{driveError}</p>}
+            {!driveStatus?.connected
+              ? <button type="button" className="primary-button" disabled={driveChecking || driveBusy || driveStatus?.configured === false} onClick={() => void connectDrive()}>
+                  {driveBusy ? 'Opening Google…' : driveStatus?.configured === false ? 'Google Drive is not configured' : 'Connect Google Drive'}
+                </button>
+              : <button type="button" className="secondary-button" disabled={driveBusy} onClick={() => void disconnectDrive()}>
+                  {driveBusy ? 'Please wait…' : 'Disconnect Google Drive'}
+                </button>}
+            <div className="st-banner">
+              <span className="st-banner-icon" aria-hidden="true"><ShieldCheck size={20} /></span>
+              <div><strong>Your media is not sent by email</strong><p>Your email address is used only to verify that the Google account matches your KikiChat login. KikiChat uploads media directly to Google Drive through its backend. No media files are attached to signup, notification or post emails.</p></div>
+            </div>
+            <p className="muted">Keep this Google Drive connected while your posts and stories use media stored there. If you disconnect it, those media files may not display again until you reconnect the same Google account.</p>
+          </div>}
+
           {section === 'Supabase Storage' && <div className="setting-list">
             <div className="st-banner">
               <span className="st-banner-icon" aria-hidden="true"><Database size={20} /></span>
-              <div><strong>KikiChat media is stored in Supabase</strong><p>Photos, videos, story media, profile pictures and uploaded audio are saved in Supabase Storage. The database stores each file's URL or storage path together with the post, story or profile record.</p></div>
+              <div><strong>Supabase stores KikiChat account and social data</strong><p>Profiles, posts, captions, likes, comments, replies, follows, notifications and settings remain in Supabase Database. Profile pictures and some legacy media files remain in Supabase Storage.</p></div>
             </div>
-            <div className="setting-row"><span>Post photos and videos<small>Supabase Storage bucket: post-media</small></span><strong className="st-on">Enabled</strong></div>
-            <div className="setting-row"><span>Stories and voice media<small>Supabase Storage bucket: stories-media</small></span><strong className="st-on">Enabled</strong></div>
             <div className="setting-row"><span>Profile pictures<small>Supabase Storage bucket: avatars</small></span><strong className="st-on">Enabled</strong></div>
-            <div className="st-banner">
-              <span className="st-banner-icon" aria-hidden="true"><Database size={20} /></span>
-              <div><strong>Social information stays in the database</strong><p>Users and profiles, posts, likes, comments, replies, follows, saved posts, notifications and settings remain in Supabase Database — not inside media storage.</p></div>
-            </div>
-            <p className="muted">New uploads use Supabase Storage automatically. Existing external media files are not deleted or moved by this change.</p>
+            <div className="setting-row"><span>New post and story photos/videos<small>Saved in your connected Google Drive</small></span><strong className="st-on">Google Drive</strong></div>
+            <p className="muted">Existing media is not automatically moved. New photos and videos selected for posts and stories use Google Drive after your account is connected.</p>
           </div>}
 
           {section === 'Legal & about' && <div className="setting-list">
