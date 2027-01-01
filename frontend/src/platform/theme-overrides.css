@@ -1,0 +1,264 @@
+/* KikiChat theme bridge.
+   prefs.ts resolves dark/light/system into <html data-theme="dark|light">.
+   This file loads after the legacy black-orange overrides so the selected
+   theme, not the old hard-coded black palette, owns the final UI colors. */
+
+:root[data-theme="dark"],
+:root:not([data-theme="light"]) {
+  color-scheme: dark !important;
+  --theme-bg: #000000;
+  --theme-surface: #0a0a0a;
+  --theme-raised: #141414;
+  --theme-input: #0d0d0d;
+  --theme-text: #f5f5f5;
+  --theme-muted: #a3a3a3;
+  --theme-subtle: #737373;
+  --theme-border: rgba(255,255,255,.14);
+  --theme-border-strong: rgba(255,255,255,.28);
+  --theme-accent: #f5f5f5;
+  --theme-accent-text: #09090b;
+  --theme-hover: #1b1b1b;
+  --theme-shadow: none;
+  --accent: var(--theme-accent) !important;
+  --accent-contrast: var(--theme-accent-text) !important;
+  --bw-bg: var(--theme-bg);
+  --bw-surface: var(--theme-surface);
+  --bw-surface-raised: var(--theme-raised);
+  --bw-text: var(--theme-text);
+  --bw-text-muted: var(--theme-muted);
+  --ui-bg: var(--theme-bg) !important;
+  --ui-surface: var(--theme-surface) !important;
+  --ui-surface-raised: var(--theme-raised) !important;
+  --ui-border: var(--theme-border) !important;
+  --ui-text: var(--theme-text) !important;
+  --ui-muted: var(--theme-muted) !important;
+  --line: var(--theme-border) !important;
+  --muted: var(--theme-muted) !important;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light !important;
+  --theme-bg: #f4f5f7;
+  --theme-surface: #ffffff;
+  --theme-raised: #eef0f3;
+  --theme-input: #ffffff;
+  --theme-text: #17191f;
+  --theme-muted: #596170;
+  --theme-subtle: #737b89;
+  --theme-border: #d9dde4;
+  --theme-border-strong: #b8bec9;
+  --theme-accent: #17191f;
+  --theme-accent-text: #ffffff;
+  --theme-hover: #e9ecf1;
+  --theme-shadow: 0 1px 3px rgba(15,23,42,.06);
+  --accent: var(--theme-accent) !important;
+  --accent-contrast: var(--theme-accent-text) !important;
+  --purple: var(--theme-accent) !important;
+  --purple-dark: #343944 !important;
+  --bw-bg: var(--theme-bg);
+  --bw-surface: var(--theme-surface);
+  --bw-surface-raised: var(--theme-raised);
+  --bw-text: var(--theme-text);
+  --bw-text-muted: var(--theme-muted);
+  --ui-bg: var(--theme-bg) !important;
+  --ui-surface: var(--theme-surface) !important;
+  --ui-surface-raised: var(--theme-raised) !important;
+  --ui-border: var(--theme-border) !important;
+  --ui-text: var(--theme-text) !important;
+  --ui-muted: var(--theme-muted) !important;
+  --line: var(--theme-border) !important;
+  --muted: var(--theme-muted) !important;
+}
+
+/* App canvas and main navigation */
+:root[data-theme="light"] body,
+:root[data-theme="light"] #root,
+:root[data-theme="light"] .platform,
+:root[data-theme="light"] .main-content,
+:root[data-theme="light"] .platform .page {
+  background: var(--theme-bg) !important;
+  background-color: var(--theme-bg) !important;
+  background-image: none !important;
+  color: var(--theme-text) !important;
+}
+:root[data-theme="light"] .platform .topbar,
+:root[data-theme="light"] .platform .sidebar {
+  background: var(--theme-surface) !important;
+  background-color: var(--theme-surface) !important;
+  color: var(--theme-text) !important;
+  border-color: var(--theme-border) !important;
+  backdrop-filter: none !important;
+}
+:root[data-theme="light"] .platform .sidebar nav button,
+:root[data-theme="light"] .platform .sidebar .sidebar-notice button {
+  color: var(--theme-muted) !important;
+}
+:root[data-theme="light"] .platform .sidebar nav button.active {
+  background: var(--theme-accent) !important;
+  color: var(--theme-accent-text) !important;
+}
+:root[data-theme="light"] .platform .sidebar nav button.active svg,
+:root[data-theme="light"] .platform .sidebar nav button.active :is(path,circle,line,rect,polyline,polygon) {
+  color: var(--theme-accent-text) !important;
+  stroke: var(--theme-accent-text) !important;
+}
+
+/* Common surfaces across Home, Explore, Profile, Chat, Settings and feeds */
+:root[data-theme="light"] .platform :is(
+  .post-card,.rail-card,.feed-composer,.card,.popover,.country-menu,
+  .suggestions,[role="dialog"],[role="menu"],.settings.settings-v3,
+  .st-side,.st-panel,.settings-panel,.gc-sidebar,.gc-thread-panel,
+  .gc-members-panel,.gc-create-modal,.gc-picker,.chat-page,.chat-sidebar,
+  .chat-conversation,.profile-card,.profile-header,.notification-card,
+  .admin-choice-card,.modal-card,.dialog-card
+) {
+  background: var(--theme-surface) !important;
+  background-color: var(--theme-surface) !important;
+  background-image: none !important;
+  color: var(--theme-text) !important;
+  border-color: var(--theme-border) !important;
+  box-shadow: var(--theme-shadow) !important;
+}
+:root[data-theme="light"] .platform :is(
+  .settings.settings-v3,.gc-sidebar,.gc-thread-panel,.gc-create-modal
+) {
+  border-color: var(--theme-border) !important;
+}
+:root[data-theme="light"] .platform :is(
+  .post-card,.rail-card,.feed-composer,.card,.gc-group-row:hover,
+  .gc-group-row.active,.gc-composer-tools,.gc-bubble,.gc-search,
+  .st-search,.setting-row,.settings-link-row
+) {
+  background: var(--theme-raised) !important;
+  background-color: var(--theme-raised) !important;
+  color: var(--theme-text) !important;
+  border-color: var(--theme-border) !important;
+}
+
+/* Text and secondary copy */
+:root[data-theme="light"] .platform :is(h1,h2,h3,h4,strong,b,label,.brand,.gc-group-copy,.gc-thread-title) {
+  color: var(--theme-text) !important;
+}
+:root[data-theme="light"] .platform :is(p,small,.muted,.gc-muted,.gc-eyebrow,.gc-group-copy small,
+  .gc-thread-title small,.gc-empty-list,.gc-no-thread p,.st-description,.setting-row small,
+  .sidebar-group-label,.gc-composer-hint,.gc-message-body time) {
+  color: var(--theme-muted) !important;
+}
+:root[data-theme="light"] .platform a:not(.primary-button) {
+  color: inherit;
+}
+
+/* Inputs and selects must follow the chosen palette too. */
+:root[data-theme="light"] input:not([type="checkbox"]):not([type="radio"]),
+:root[data-theme="light"] textarea,
+:root[data-theme="light"] select,
+:root[data-theme="light"] .platform .field,
+:root[data-theme="light"] .platform .gc-form-label input,
+:root[data-theme="light"] .platform .gc-form-label textarea,
+:root[data-theme="light"] .platform .gc-invite-search {
+  background: var(--theme-input) !important;
+  background-color: var(--theme-input) !important;
+  color: var(--theme-text) !important;
+  border-color: var(--theme-border-strong) !important;
+  caret-color: var(--theme-text) !important;
+}
+:root[data-theme="light"] input::placeholder,
+:root[data-theme="light"] textarea::placeholder {
+  color: var(--theme-subtle) !important;
+  opacity: 1 !important;
+}
+:root[data-theme="light"] input:focus,
+:root[data-theme="light"] textarea:focus,
+:root[data-theme="light"] select:focus {
+  border-color: #64748b !important;
+  outline-color: #64748b !important;
+}
+
+/* Buttons: neutral controls stay subtle; primary actions use dark ink on white. */
+:root[data-theme="light"] .platform button:not(.primary):not(.primary-button):not(.gc-create-submit):not(.gc-send):not(.gc-empty-list button):not(.gc-no-thread button) {
+  text-shadow: none !important;
+}
+:root[data-theme="light"] .platform :is(
+  .primary,.primary-button,.au-submit,.gc-create-submit,.gc-empty-list button,
+  .gc-no-thread button,.gc-send,.gc-create,.onboard-primary
+) {
+  background: #17191f !important;
+  border-color: #17191f !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+:root[data-theme="light"] .platform :is(
+  .primary,.primary-button,.au-submit,.gc-create-submit,.gc-empty-list button,
+  .gc-no-thread button,.gc-send,.gc-create,.onboard-primary
+):hover:not(:disabled) {
+  background: #343944 !important;
+  border-color: #343944 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+:root[data-theme="light"] .platform button:disabled {
+  opacity: .55 !important;
+}
+:root[data-theme="light"] .platform :is(button,a,input,textarea,select):focus-visible {
+  outline: 2px solid #475569 !important;
+  outline-offset: 2px !important;
+}
+
+/* Group chat and settings previously hard-coded to black. */
+:root[data-theme="light"] .platform .group-chat-page {
+  background: var(--theme-bg) !important;
+  color: var(--theme-text) !important;
+  border-color: var(--theme-border) !important;
+}
+:root[data-theme="light"] .platform .gc-sidebar,
+:root[data-theme="light"] .platform .gc-thread-panel,
+:root[data-theme="light"] .platform .gc-thread-head,
+:root[data-theme="light"] .platform .gc-composer-wrap,
+:root[data-theme="light"] .platform .gc-create-modal,
+:root[data-theme="light"] .platform .gc-members-panel,
+:root[data-theme="light"] .platform .gc-picker,
+:root[data-theme="light"] .platform .settings.settings-v3,
+:root[data-theme="light"] .platform .settings-v3 .st-side {
+  background: var(--theme-surface) !important;
+  background-color: var(--theme-surface) !important;
+  color: var(--theme-text) !important;
+  border-color: var(--theme-border) !important;
+}
+:root[data-theme="light"] .platform .gc-message.mine .gc-bubble {
+  background: #e7eaf0 !important;
+  border-color: #d5d9e1 !important;
+  color: #17191f !important;
+}
+:root[data-theme="light"] .platform .gc-bubble {
+  background: #ffffff !important;
+  border-color: var(--theme-border) !important;
+  color: var(--theme-text) !important;
+}
+:root[data-theme="light"] .platform .gc-group-avatar,
+:root[data-theme="light"] .platform .gc-thread-avatar,
+:root[data-theme="light"] .platform .gc-welcome-emoji,
+:root[data-theme="light"] .platform .gc-no-thread-icon {
+  background: var(--theme-raised) !important;
+  color: var(--theme-text) !important;
+}
+
+/* Keep media and brand artwork unchanged in both themes. */
+:root[data-theme="light"] .platform img,
+:root[data-theme="light"] .platform video {
+  filter: none;
+}
+:root[data-theme="light"] .brand-mark img,
+:root[data-theme="light"] .au-brand img,
+:root[data-theme="light"] .topbar img[src*="logo"],
+:root[data-theme="light"] .sidebar img[src*="logo"],
+:root[data-theme="light"] img[src*="logo.png"] {
+  filter: none !important;
+}
+
+/* Toasts and menus use solid surfaces, not translucent glass. */
+:root[data-theme="light"] :is(.toast,.toast-item,.header-menu,.header-menu-panel,.sidebar-more-menu) {
+  background: var(--theme-surface) !important;
+  color: var(--theme-text) !important;
+  border-color: var(--theme-border) !important;
+  backdrop-filter: none !important;
+}
