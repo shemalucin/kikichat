@@ -217,3 +217,30 @@
 @media(max-width:560px){.ks .ks-studio>header .ks-secondary{min-width:auto;padding:9px 11px;font-size:11px}}
 
 .ks-story-caption{position:absolute;left:16px;right:16px;bottom:100px;max-height:28%;overflow:auto;background:#0008;border-radius:10px;padding:10px;color:#fff;z-index:5;}.ks-story-caption .kiki-inline-gif{max-height:100px;}
+
+/* White mode — Story Studio redesigned as a clean, bright creator workspace. */
+:root[data-theme="light"] .ks-modal:has(.ks-studio) { background: rgba(245,247,250,.96) !important; backdrop-filter: blur(10px) !important; }
+:root[data-theme="light"] .ks-studio { background:#fff !important; color:#111318 !important; border:1px solid #dfe3e9 !important; border-radius:24px !important; box-shadow:0 24px 80px rgba(15,23,42,.18) !important; }
+:root[data-theme="light"] .ks-studio > header { background:#fff !important; color:#111318 !important; border-bottom:1px solid #e5e7eb !important; }
+:root[data-theme="light"] .ks-studio > header strong,:root[data-theme="light"] .ks-panel h3 { color:#111318 !important; }
+:root[data-theme="light"] .ks-live-dot { background:#111318 !important; box-shadow:0 0 0 4px #e8ebef !important; }
+:root[data-theme="light"] .ks-stage { background:linear-gradient(145deg,#f7f8fa,#eef1f5) !important; }
+:root[data-theme="light"] .ks-stage .ks-canvas,:root[data-theme="light"] .ks-stage .ks-drop { box-shadow:0 16px 42px rgba(15,23,42,.14) !important; }
+:root[data-theme="light"] .ks-stage .ks-drop { background:#fff !important; border:2px dashed #aeb6c2 !important; color:#151922 !important; }
+:root[data-theme="light"] .ks-drop span,:root[data-theme="light"] .ks-drop small,:root[data-theme="light"] .ks-stage > small { color:#626b78 !important; }
+:root[data-theme="light"] .ks-panel { background:#fff !important; color:#17191f !important; scrollbar-color:#c5cbd4 transparent !important; }
+:root[data-theme="light"] .ks-panel nav { background:#f1f3f6 !important; border:1px solid #e0e4e9 !important; border-radius:14px !important; }
+:root[data-theme="light"] .ks-panel nav button { background:transparent !important; color:#4b5563 !important; }
+:root[data-theme="light"] .ks-panel nav button[aria-pressed="true"] { background:#111318 !important; color:#fff !important; box-shadow:0 2px 5px rgba(0,0,0,.15) !important; }
+:root[data-theme="light"] .ks .ks-panel .ks-chips button,:root[data-theme="light"] .ks .ks-panel .ks-tools button,:root[data-theme="light"] .ks .ks-panel .ks-tracks button { background:#f5f6f8 !important; color:#17191f !important; border:1px solid #dce1e7 !important; box-shadow:none !important; }
+:root[data-theme="light"] .ks .ks-panel .ks-chips button[aria-pressed="true"],:root[data-theme="light"] .ks .ks-panel .ks-tracks button[aria-pressed="true"] { background:#e8ebef !important; color:#111318 !important; border:2px solid #111318 !important; }
+:root[data-theme="light"] .ks .ks-panel input:not([type=range]),:root[data-theme="light"] .ks .ks-panel textarea,:root[data-theme="light"] .ks .ks-panel select { background:#fff !important; color:#111318 !important; border:1px solid #cbd2dc !important; }
+:root[data-theme="light"] .ks-panel input::placeholder,:root[data-theme="light"] .ks-panel textarea::placeholder { color:#737d8b !important; }
+:root[data-theme="light"] .ks-panel input:focus,:root[data-theme="light"] .ks-panel textarea:focus { outline:2px solid #111318 !important; outline-offset:1px; border-color:#111318 !important; }
+:root[data-theme="light"] .ks-record,:root[data-theme="light"] .ks-edit,:root[data-theme="light"] .ks-trim { background:#f5f6f8 !important; color:#17191f !important; border:1px solid #dce1e7 !important; }
+:root[data-theme="light"] .ks .ks-studio > header .ks-secondary { background:#f1f3f6 !important; border:1px solid #cbd2dc !important; color:#111318 !important; }
+:root[data-theme="light"] .ks .ks-studio > header .ks-secondary:hover { background:#e5e8ed !important; border-color:#8b95a3 !important; }
+:root[data-theme="light"] .ks .ks-studio > header .ks-primary { background:#111318 !important; border:1px solid #111318 !important; color:#fff !important; }
+:root[data-theme="light"] .ks-change { background:#fff !important; color:#111318 !important; border-color:#aeb6c2 !important; }
+:root[data-theme="light"] .ks-caption-count { color:#626b78 !important; }
+@media (min-width:761px) { :root[data-theme="light"] .ks-panel { border-left:1px solid #e5e7eb !important; } }
