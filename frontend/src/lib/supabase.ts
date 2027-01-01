@@ -1,7 +1,9 @@
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = window.KIKICHAT_SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL
-const supabaseKey = window.KIKICHAT_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+export const supabaseUrl = window.KIKICHAT_SUPABASE_URL || import.meta.env.VITE_SUPABASE_URL
+export const supabaseKey = window.KIKICHAT_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+const supabaseProjectRef = new URL(supabaseUrl || 'https://unconfigured.invalid').hostname.split('.')[0]
+export const supabaseStorageResumableEndpoint = `https://${supabaseProjectRef}.storage.supabase.co/storage/v1/upload/resumable`
 
 export const connectionConfigured = Boolean(supabaseUrl && supabaseKey)
 // This inert client is never queried while public configuration is missing.
