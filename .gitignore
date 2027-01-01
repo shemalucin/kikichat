@@ -1,0 +1,4 @@
+frontend/dist/
+admin/dist/
+backend/dist/
+*.tsbuildinfo

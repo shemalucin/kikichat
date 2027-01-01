@@ -1,9 +1,9 @@
 import { Router } from 'express'
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js'
-import { emailLimiter, loginLimiter, lookupLimiter, otpVerifyLimiter, registerLimiter } from '../middleware/rateLimit.js'
+import { emailLimiter, loginLimiter, lookupLimiter, otpVerifyLimiter, refreshLimiter, registerLimiter } from '../middleware/rateLimit.js'
 import { avatarUpload } from '../middleware/upload.js'
 import * as auth from '../services/auth.service.js'
-import { availabilitySchema, completePasswordResetSchema, forgotSchema, loginSchema, registerSchema, resetOtpSchema, verifyOtpSchema } from '../validation/auth.js'
+import { availabilitySchema, completePasswordResetSchema, forgotSchema, loginSchema, refreshSchema, registerSchema, resetOtpSchema, verifyOtpSchema } from '../validation/auth.js'
 
 export const authRouter = Router()
 
@@ -25,6 +25,11 @@ authRouter.post('/verify-otp', otpVerifyLimiter, async (req, res) => {
 authRouter.post('/login', loginLimiter, async (req, res) => {
   const { identifier, password } = loginSchema.parse(req.body ?? {})
   res.json(await auth.login(identifier, password))
+})
+
+authRouter.post('/refresh', refreshLimiter, async (req, res) => {
+  const { refreshToken } = refreshSchema.parse(req.body ?? {})
+  res.json(await auth.refresh(refreshToken))
 })
 
 authRouter.post('/forgot-password', emailLimiter, async (req, res) => {

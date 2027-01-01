@@ -5,6 +5,7 @@ import multer from 'multer'
 import { z } from 'zod'
 import { admin } from '../lib/supabase.js'
 import { ApiError } from '../lib/errors.js'
+import { requireAdminPermission } from '../lib/admin-access.js'
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js'
 import { detectImage } from '../middleware/upload.js'
 import { sendRecoveryEmail } from '../services/email.service.js'
@@ -74,10 +75,7 @@ recoveryRouter.post('/status', limit(30), async (req, res) => {
   res.json({ report: data })
 })
 
-recoveryRouter.use('/admin', requireAuth, async (req, _res, next) => {
-  const { data } = await admin.from('admin_users').select('user_id').eq('user_id', (req as AuthedRequest).user.id).maybeSingle()
-  next(data ? undefined : new ApiError(403, 'forbidden', 'Admins only.'))
-})
+recoveryRouter.use('/admin', requireAuth, requireAdminPermission('recovery.manage'))
 recoveryRouter.get('/admin', async (_req, res) => {
   const { data, error } = await admin.from('recovery_requests').select('id,reference,email,phone,username,details,email_matches,matched_user_id,status,admin_note,created_at').order('created_at', { ascending: false }).limit(200)
   if (error) throw new ApiError(503, 'database_error', 'Reports could not be loaded.')

@@ -26,7 +26,7 @@ export function HeaderMenu({ onLogout, admin = false }: { onLogout: () => void; 
       <button className="icon-button" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={21} /> : <Menu size={21} />}</button>
       <div className={`header-drop ${open ? 'open' : ''}`}>
         <button onClick={() => { setOpen(false); go('settings') }}><Settings size={18} /> Settings</button>
-        {admin && <button onClick={() => { setOpen(false); go(window.location.hash.includes('#/admin') ? 'home' : 'admin') }}>{window.location.hash.includes('#/admin') ? <ArrowLeft size={18}/> : <LayoutDashboard size={18}/>} {window.location.hash.includes('#/admin') ? 'Go to Website' : 'Admin Panel'}</button>}
+        {admin && <button onClick={() => { setOpen(false); if (window.KIKICHAT_ADMIN_URL) window.open(window.KIKICHAT_ADMIN_URL, '_blank', 'noopener,noreferrer'); else go(window.location.hash.includes('#/admin') ? 'home' : 'admin') }}>{window.KIKICHAT_ADMIN_URL ? <LayoutDashboard size={18}/> : window.location.hash.includes('#/admin') ? <ArrowLeft size={18}/> : <LayoutDashboard size={18}/>} {window.KIKICHAT_ADMIN_URL ? 'Open Admin Center' : window.location.hash.includes('#/admin') ? 'Go to Website' : 'Admin Panel'}</button>}
         <button className="danger" onClick={onLogout}><LogOut size={18} /> Log out</button>
       </div>
     </div>

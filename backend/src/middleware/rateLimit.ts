@@ -18,6 +18,7 @@ const limiter = (limit: number, skipSuccessfulRequests = false) =>
   })
 
 export const loginLimiter = limiter(10, true) // only failed sign-ins count
+export const refreshLimiter = limiter(60)
 export const registerLimiter = limiter(20)
 export const emailLimiter = limiter(5)
 export const lookupLimiter = limiter(120)
