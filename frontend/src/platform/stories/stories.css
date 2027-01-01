@@ -244,3 +244,72 @@
 :root[data-theme="light"] .ks-change { background:#fff !important; color:#111318 !important; border-color:#aeb6c2 !important; }
 :root[data-theme="light"] .ks-caption-count { color:#626b78 !important; }
 @media (min-width:761px) { :root[data-theme="light"] .ks-panel { border-left:1px solid #e5e7eb !important; } }
+
+/* White mode — polished Add Story card, visually distinct from story previews. */
+:root[data-theme="light"] .platform .ks button.ks-card.add {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 13px !important;
+  padding: 14px 10px 16px !important;
+  background: linear-gradient(155deg,#ffffff 0%,#f4f6f9 100%) !important;
+  color: #111318 !important;
+  border: 1.5px solid #d9dee6 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 5px 16px rgba(15,23,42,.08), inset 0 1px 0 #fff !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  letter-spacing: -.01em;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease !important;
+}
+:root[data-theme="light"] .platform .ks button.ks-card.add:hover {
+  transform: translateY(-3px);
+  border-color: #9ba4b1 !important;
+  box-shadow: 0 10px 24px rgba(15,23,42,.13) !important;
+  background: linear-gradient(155deg,#fff 0%,#eef1f5 100%) !important;
+}
+:root[data-theme="light"] .platform .ks-card.add span {
+  position: relative;
+  display: grid !important;
+  place-items: center !important;
+  width: 52px;
+  height: 52px;
+  padding: 0 !important;
+  border-radius: 17px !important;
+  background: #111318 !important;
+  color: #fff !important;
+  box-shadow: 0 5px 12px rgba(17,19,24,.2) !important;
+}
+:root[data-theme="light"] .platform .ks-card.add span::after {
+  content: "+";
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #fff;
+  color: #111318;
+  font-size: 17px;
+  line-height: 1;
+  font-weight: 900;
+}
+:root[data-theme="light"] .platform .ks-card.add span svg {
+  width: 23px;
+  height: 23px;
+  color: #fff !important;
+  stroke: #fff !important;
+  stroke-width: 2.6 !important;
+}
+:root[data-theme="light"] .platform .ks button.ks-card.add:focus-visible {
+  outline: 3px solid #111318 !important;
+  outline-offset: 3px;
+}
+@media (max-width: 639px) {
+  :root[data-theme="light"] .platform .ks button.ks-card.add { border-radius: 16px !important; }
+}
