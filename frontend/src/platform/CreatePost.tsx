@@ -223,7 +223,7 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
 
   const publish = async (audio?: AudioSelection | null) => {
     setError('')
-    if (picked.length && !requireDriveForMedia()) return
+    if ((picked.length || audio?.file) && !requireDriveForMedia()) return
     if (tab !== 'link' && !picked.length) return setError(`Choose ${tab === 'video' ? 'a video' : 'an image'} to publish.`)
     const link = tab === 'link' ? safeUrl(externalUrl) : null
     if (tab === 'link' && !link) return setError('Paste a full web address that starts with https://')
