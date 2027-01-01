@@ -262,3 +262,8 @@
   border-color: var(--theme-border) !important;
   backdrop-filter: none !important;
 }
+
+:root[data-theme="light"] {
+  background: var(--theme-bg) !important;
+  color: var(--theme-text) !important;
+}
