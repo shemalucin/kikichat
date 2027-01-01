@@ -574,3 +574,28 @@
     margin-top: 15px !important;
   }
 }
+
+
+/* Native country selector in the sign-up form */
+.au-control select {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #f0f0f0;
+  font: inherit;
+  font-size: 14px;
+  font-style: normal;
+  cursor: pointer;
+}
+.au-control select option {
+  background: #111111;
+  color: #f0f0f0;
+}
+.au-control select:focus-visible {
+  outline: 2px solid #e5e5e5;
+  outline-offset: 2px;
+}
