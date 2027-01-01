@@ -70,7 +70,7 @@ export async function register(account: NewAccount, avatar?: Buffer) {
     date_of_birth: account.dateOfBirth,
     country_of_birth: account.countryOfBirth,
     region: account.region,
-    onboarded: true,
+    onboarded: false,
   }, { onConflict: 'user_id' })
   if (settingsError) {
     await admin.auth.admin.deleteUser(user.id)
