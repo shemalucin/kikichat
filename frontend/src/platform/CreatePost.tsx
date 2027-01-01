@@ -121,7 +121,9 @@ export function CreatePost({ me, initial }: { me: string; initial: string }) {
     if (mimeType === 'application/octet-stream') throw new Error('This media file has no supported format. Choose an image, video or audio file.')
     const filename = path.split('/').pop() || (tab === 'video' ? 'kikichat-video.mp4' : 'kikichat-image.jpg')
     try {
-      return await uploadDriveMedia(body, filename)
+      return await uploadDriveMedia(body, filename, 'public', (done, total) => {
+        setProgress(`Uploading to Google Drive ${Math.min(100, Math.round(done / total * 100))}%`)
+      })
     } catch (error) {
       const message = (error as Error).message || 'Google Drive could not save this media file.'
       if (/size|large|payload|limit/i.test(message)) throw new Error('This file is too large for Google Drive upload.')
