@@ -6,7 +6,8 @@ import { createPortal } from 'react-dom'
 import { ChevronLeft, CircleHelp, ListChecks, Loader2, MapPin, Mic, Music2, UploadCloud, Pause, Play, Smile, Square, Timer } from 'lucide-react'
 import { useToast } from '../../components/toast-context'
 import { supabase } from '../../lib/supabase'
-import { uploadSupabaseMedia } from '../../lib/supabaseStorage'
+import { deleteDriveMedia, uploadDriveMedia } from '../driveMedia'
+import { GoogleDriveGate } from '../GoogleDriveGate'
 import { fetchMusicTracks, type MusicTrack } from '../../music/catalog'
 import { nameOf, type Profile } from '../data'
 import { Canvas, type Music, type Sticker, type Story } from './Stories'
@@ -160,9 +161,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
   const style = `none|${filter}|${gradient}`
 
   const uploadStoryMedia = async (file: Blob, filename: string) => {
-    const extension = filename.split('.').pop()?.toLowerCase() || 'bin'
-    const path = `${me}/${crypto.randomUUID()}.${extension}`
-    return uploadSupabaseMedia('stories-media', path, file, { cacheControl: '3600' })
+    return uploadDriveMedia(file, filename)
   }
   const saveDraft = async () => {
     setBusy(true);audio.current?.pause();setPlaying(false)
@@ -184,7 +183,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
       toast('success','Your edited story is saved in Drafts.')
       onClose()
     }catch(e){
-      if(path)void supabase.storage.from('stories-media').remove([path])
+      if(path)void deleteDriveMedia(path)
       toast('error',(e as Error).message||'Could not save story draft.')
     }finally{setBusy(false)}
   }
@@ -200,7 +199,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
       if (error) throw error
       onShared()
     } catch {
-      if (path) void supabase.storage.from('stories-media').remove([path])
+      if (path) void deleteDriveMedia(path)
       toast('error', 'Your story was not shared. Try again.'); setBusy(false)
     }
   }
@@ -210,6 +209,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
 
   return createPortal(
     <div className="ks ks-modal" role="dialog" aria-modal="true" aria-label="Create Kiki Story">
+      <GoogleDriveGate enabled={mode === 'media' || (mode === 'voice' && Boolean(file))} onCancel={onClose} />
       <div className="ks-studio">
         <header><button onClick={onClose} disabled={busy}><ChevronLeft size={16} /> Close</button><strong><span className="ks-live-dot" /> Create Story</strong>
           <button className="ks-secondary" disabled={!ready || busy} onClick={() => void saveDraft()}>{busy ? <Loader2 className="ks-spin" size={16} /> : 'Save draft'}</button><button className="ks-primary" disabled={!ready || busy} onClick={() => void share()}>{busy ? <Loader2 className="ks-spin" size={16} /> : 'Share story'}</button></header>
