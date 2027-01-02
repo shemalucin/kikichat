@@ -8,7 +8,7 @@ import { admin } from '../lib/supabase.js'
 import { resolveModerationStatus } from '../lib/moderation-status.js'
 import { downloadDriveMediaForModeration, deleteDriveMediaForModeration } from '../routes/googleDrive.js'
 
-type Job = { id: number; event_type: string; source_table: string; source_id: string; user_id: string | null; payload: Record<string, any> }
+type Job = { id: number; event_type: string; source_table: string; source_id: string; user_id: string | null; attempts: number; payload: Record<string, any> }
 type Verdict = { flagged: boolean; category?: string; score?: number }
 const ffmpeg = createRequire(import.meta.url)('ffmpeg-static') as string
 const must = <T>(r: { data: T; error: unknown }) => { if (r.error) throw r.error; return r.data }
@@ -30,8 +30,8 @@ export async function moderate(input: unknown): Promise<Verdict> {
   const model = process.env.GEMINI_VISION_MODEL?.trim() || process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash'
   const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(geminiKey), {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0, maxOutputTokens: 160 } }),
-    signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0, maxOutputTokens: 1024 } }),
+    signal: AbortSignal.timeout(60000),
   })
   if (!response.ok) throw new Error(`Gemini moderation failed (${response.status})`)
   const payload: any = await response.json()
@@ -79,11 +79,13 @@ async function handle(job: Job) {
   const p = job.payload
   const files: Array<StoredMedia | DriveMedia> = []
   let bad: Verdict | null = null, unscanned = false
+  const reasons: string[] = []
+  const defer = (error: unknown) => { unscanned = true; reasons.push(String((error as Error)?.message ?? error).slice(0, 300)) }
   // A provider timeout is not an approval and should not exhaust the queue retry budget.
   // Keep the item in review for a human moderator while preserving its private media.
   if (p.content) {
     try { const v = await moderate(p.content); if (v.flagged) bad = v }
-    catch (error) { unscanned = true; console.error('Text moderation deferred to review for job', job.id, error) }
+    catch (error) { defer(error); console.error('Text moderation deferred to review for job', job.id, error) }
   }
 
   for (const url of new Set<string>([p.media_url, ...(p.media_urls || [])].filter(Boolean))) {
@@ -101,7 +103,7 @@ async function handle(job: Job) {
         else unscanned = true
         if (verdict?.flagged) bad = verdict
       } catch (error) {
-        unscanned = true
+        defer(error)
         console.error('Drive media moderation deferred to review for job', job.id, error)
       }
       continue
@@ -119,9 +121,16 @@ async function handle(job: Job) {
       else unscanned = true
       if (verdict?.flagged) bad = verdict
     } catch (error) {
-      unscanned = true
+      defer(error)
       console.error('Stored media moderation deferred to review for job', job.id, error)
     }
+  }
+
+  // Story scans often fail for temporary reasons (timeout, rate limit). Retry before asking for a human review.
+  // The story stays 'pending', which followers cannot see.
+  if (!bad && reasons.length && job.source_table === 'stories' && job.attempts < 5) {
+    console.error(`Moderation retry for job ${job.id} (attempt ${job.attempts}): ${reasons.join('; ')}`)
+    return new Date(Date.now() + job.attempts * 30_000).toISOString()
   }
 
   const status = resolveModerationStatus(job.source_table, Boolean(bad), unscanned)
@@ -141,7 +150,7 @@ async function handle(job: Job) {
     }))
   }
   must(await admin.from('moderation_logs').insert({ user_id: job.user_id, event_type: job.event_type, source_table: job.source_table,
-    source_id: job.source_id, decision: status, confidence: bad?.score ?? null, model: process.env.GEMINI_VISION_MODEL?.trim() || process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash' }))
+    source_id: job.source_id, decision: status, confidence: bad?.score ?? null, details: reasons.length ? { reasons } : {}, model: process.env.GEMINI_VISION_MODEL?.trim() || process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash' }))
 }
 
 let busy = false, reviewedAt = 0, moderationSettingCheckedAt = 0, moderationEnabled = true
@@ -178,8 +187,12 @@ export async function runModerationBatch() {
     if (Date.now() - reviewedAt > 3_600_000) { reviewedAt = Date.now(); must(await admin.rpc('evaluate_suspensions')) }
     for (const job of (must(await admin.rpc('claim_moderation_jobs', { p_limit: 3 })) ?? []) as Job[]) {
       let status = 'done'
-      try { await handle(job) } catch (error) { status = 'failed'; console.error('moderation job', job.id, error) }
-      must(await admin.from('moderation_queue').update({ status }).eq('id', job.id))
+      let retryAfter: string | undefined
+      try {
+        retryAfter = await handle(job)
+        if (retryAfter) status = 'pending'
+      } catch (error) { status = 'failed'; console.error('moderation job', job.id, error) }
+      must(await admin.from('moderation_queue').update({ status, ...(retryAfter && { available_at: retryAfter }) }).eq('id', job.id))
     }
     retryAt = 0
     consecutiveFailures = 0
