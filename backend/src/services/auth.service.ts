@@ -157,35 +157,37 @@ export async function verifySignupOtp(email: string, code: string) {
   return { session: toSession(authData.session) }
 }
 
-async function clearLegacyAdminBan(identifier: string, resolvedEmail: string) {
-  // Older moderation code could leave a Supabase Auth ban on an administrator.
-  // Clear it only for accounts already present in the protected admin roster;
-  // password verification still happens normally below.
-  const { data: admins, error } = await admin.from('admin_users').select('user_id')
-  if (error) throw databaseError('Administrator roster lookup failed', error)
-  for (const row of admins ?? []) {
-    const { data, error: userError } = await admin.auth.admin.getUserById(row.user_id)
-    if (userError || !data.user?.email) continue
-    if (data.user.email.toLowerCase() === resolvedEmail.toLowerCase()) {
-      if (data.user.banned_until && Date.parse(data.user.banned_until) > Date.now()) {
-        const { error: updateError } = await admin.auth.admin.updateUserById(row.user_id, { ban_duration: 'none' })
-        if (updateError) throw fromAuthError(updateError)
-      }
-      return
-    }
-  }
-}
-
 export async function login(identifier: string, password: string) {
   let email = identifier.toLowerCase()
+  let userId: string | null = null
   if (!identifier.includes('@') || identifier.startsWith('@')) {
     const profile = await findProfileByUsername(identifier.replace(/^@/, ''))
     if (!profile) throw invalidCredentials()
+    userId = profile.id
     const { data, error } = await admin.auth.admin.getUserById(profile.id)
     if (error || !data.user.email) throw invalidCredentials()
     email = data.user.email
+  } else {
+    // Resolve the account before password verification only to clear legacy Auth bans
+    // for suspended members and admins. Password verification remains mandatory.
+    const { data: userRows, error: lookupError } = await admin.rpc('find_password_reset_user', { p_email: email })
+    if (lookupError) throw databaseError('Login account lookup failed', lookupError)
+    userId = Array.isArray(userRows) ? userRows[0]?.user_id ?? null : null
   }
-  await clearLegacyAdminBan(identifier, email)
+
+  if (userId) {
+    const [profileResult, adminResult] = await Promise.all([
+      admin.from('profiles').select('account_status').eq('id', userId).maybeSingle(),
+      admin.from('admin_users').select('user_id').eq('user_id', userId).maybeSingle(),
+    ])
+    if (profileResult.error || adminResult.error) throw databaseError('Login access status lookup failed', profileResult.error ?? adminResult.error!)
+    const needsAppGate = ['suspended', 'banned_forever'].includes(profileResult.data?.account_status ?? '')
+    if (needsAppGate || Boolean(adminResult.data)) {
+      const { error: unbanError } = await admin.auth.admin.updateUserById(userId, { ban_duration: 'none' })
+      if (unbanError) throw fromAuthError(unbanError)
+    }
+  }
+
   const { data, error } = await publicClient().auth.signInWithPassword({ email, password })
   if (error) throw fromAuthError(error)
   await provisionOwnerAdmin(data.user.id, data.user.email || email)
