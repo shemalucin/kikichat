@@ -68,8 +68,11 @@ export function HeaderNotifications({ me, count }: { me: string; count: number }
       .subscribe()
     const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false) }
     const key = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
+    const refresh = () => { if (!document.hidden) void load() }
+    const timer = window.setInterval(refresh, 15000)
     document.addEventListener('pointerdown', outside); document.addEventListener('keydown', key)
-    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', key); void supabase.removeChannel(channel) }
+    document.addEventListener('visibilitychange', refresh); window.addEventListener('pageshow', refresh)
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', refresh); window.removeEventListener('pageshow', refresh); window.clearInterval(timer); void supabase.removeChannel(channel) }
   }, [open, me, load])
 
   const markRead = async (n: Notice) => {

@@ -35,10 +35,11 @@ export function useUnreadTotal(me: string) {
     // Backup for networks that block the live connection.
     const timer = window.setInterval(() => { if (!document.hidden) soon() }, 10000)
     document.addEventListener('visibilitychange', soon)
+    window.addEventListener('pageshow', soon)
     void load()
     return () => {
       live = false; counts = []; recount(); off(); window.clearTimeout(wait); window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', soon); void supabase.removeChannel(channel)
+      document.removeEventListener('visibilitychange', soon); window.removeEventListener('pageshow', soon); void supabase.removeChannel(channel)
     }
   }, [me])
   return useSyncExternalStore(subscribe, () => total)

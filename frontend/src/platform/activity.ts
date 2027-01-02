@@ -77,11 +77,13 @@ export function useActivityBadge(me: string) {
     const timer = window.setInterval(() => { if (!document.hidden) soon() }, 30000)
     const shown = () => { paint(); if (!document.hidden) soon() }
     document.addEventListener('visibilitychange', shown)
+    window.addEventListener('pageshow', shown)
     void load()
     return () => {
       live = false; count = 0; known.clear(); paint()
       window.clearTimeout(wait); window.clearInterval(timer)
       document.removeEventListener('visibilitychange', shown)
+      window.removeEventListener('pageshow', shown)
       void supabase.removeChannel(channel)
     }
   }, [me])
