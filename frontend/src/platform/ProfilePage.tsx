@@ -28,7 +28,7 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
     const { data: person } = await (username ? lookup.eq('username', username) : lookup.eq('id', me)).maybeSingle()
     setProfile(person)
     if (!person) return
-    const [postsResult, followers, following] = await Promise.all([
+    const [postsResult, followers, following, activeStory] = await Promise.all([
       supabase.from('posts').select(POST_FIELDS).eq('user_id', person.id).order('created_at', { ascending: false }),
       supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', person.id),
       supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', person.id),
