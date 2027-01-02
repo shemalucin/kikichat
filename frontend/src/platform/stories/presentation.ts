@@ -1,9 +1,7 @@
-import type { Sticker } from './Stories'
-
 export type StoryMediaStatus = 'empty' | 'loading' | 'ready' | 'error'
 
-/** Music keeps playing as audio, but no automatic song card is overlaid on stories. */
-export function visibleStoryStickers(stickers: readonly Sticker[]): Sticker[] {
+/** Music keeps playing as audio, but no song card is overlaid on stories. */
+export function visibleStoryStickers<T extends { type: string }>(stickers: readonly T[]): T[] {
   return stickers.filter((sticker) => sticker.type !== 'music')
 }
 
