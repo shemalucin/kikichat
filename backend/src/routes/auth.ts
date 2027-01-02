@@ -86,6 +86,14 @@ authRouter.get('/data-export', requireAuth, async (req, res) => {
       exportData[key] = key === 'account' ? data?.[0] ?? null : data ?? []
     } catch { /* optional feature table */ }
   }
+  try {
+    const { data: conversations } = await db.from('conversations').select('id').or(`user1_id.eq.${userId},user2_id.eq.${userId}`).limit(5000)
+    const conversationIds = (conversations ?? []).map((row) => row.id)
+    if (conversationIds.length) {
+      const { data: messages } = await db.from('messages').select('*').in('conversation_id', conversationIds).order('created_at').limit(20000)
+      exportData.messages = messages ?? []
+    } else exportData.messages = []
+  } catch { exportData.messages = [] }
   res.setHeader('Content-Type', 'application/json; charset=utf-8')
   res.setHeader('Content-Disposition', 'attachment; filename="kikichat-my-information.json"')
   res.json(exportData)
