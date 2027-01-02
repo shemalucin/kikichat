@@ -1,3 +1,5 @@
+-- Keep the visibility safeguards from the social discovery migration while
+-- recognizing current YouTube Shorts, Vimeo, and direct video URL formats.
 create or replace function public.trending_posts(p_limit integer default 5, p_videos_only boolean default false)
 returns table(post_id uuid, views bigint, likes bigint, comments bigint, score double precision)
 language sql
@@ -24,9 +26,13 @@ as $function$
     left join activity a on a.post_id = p.id and a.user_id <> p.user_id
     where auth.uid() is not null
       and p.moderation_status = 'approved'
+      and exists (
+        select 1 from public.profiles owner_profile
+        where owner_profile.id = p.user_id and owner_profile.account_status = 'active'
+      )
       and not public.hidden_from_me(p.user_id)
       and (
-        not private.is_private_account(p.user_id)
+        not coalesce((select s.private_account from public.user_settings s where s.user_id = p.user_id), false)
         or p.user_id = auth.uid()
         or exists(select 1 from public.follows f where f.follower_id = auth.uid() and f.following_id = p.user_id)
       )
@@ -60,9 +66,13 @@ as $function$
     from public.posts p
     where auth.uid() is not null
       and p.moderation_status = 'approved'
+      and exists (
+        select 1 from public.profiles owner_profile
+        where owner_profile.id = p.user_id and owner_profile.account_status = 'active'
+      )
       and not public.hidden_from_me(p.user_id)
       and (
-        not private.is_private_account(p.user_id)
+        not coalesce((select s.private_account from public.user_settings s where s.user_id = p.user_id), false)
         or p.user_id = auth.uid()
         or exists(select 1 from public.follows f where f.follower_id = auth.uid() and f.following_id = p.user_id)
       )
