@@ -16,7 +16,7 @@ import { VerifiedName } from '../VerifiedBadge'
 type Act = { user_id: string; interaction_type: string; response_value: string }
 type Seen = { viewed_at: string; viewer: Profile }
 
-export function StoryViewer({ me, groups, start, onClose }: { me: string; groups: Group[]; start: number; onClose: () => void }) {
+export function StoryViewer({ me, groups, start, preparedMedia, onClose }: { me: string; groups: Group[]; start: number; preparedMedia?: { storyId: string; src: string }; onClose: () => void }) {
   const [at, setAt] = useState({ g: start, i: 0 })
   const [muted, setMuted] = useState(false)
   const group = groups[at.g]
@@ -29,12 +29,12 @@ export function StoryViewer({ me, groups, start, onClose }: { me: string; groups
   const prev = () => setAt(at.i > 0 ? { g: at.g, i: at.i - 1 } : at.g > 0 ? { g: at.g - 1, i: 0 } : at)
   return createPortal(
     <div className="ks ks-modal" role="dialog" aria-modal="true" aria-label="Story">
-      <One key={story.id} me={me} story={story} count={group.stories.length} index={at.i} muted={muted} setMuted={setMuted} next={next} prev={prev} close={onClose} />
+      <One key={story.id} me={me} story={story} preparedSrc={preparedMedia?.storyId === story.id ? preparedMedia.src : undefined} count={group.stories.length} index={at.i} muted={muted} setMuted={setMuted} next={next} prev={prev} close={onClose} />
     </div>, document.body)
 }
 
-function One({ me, story, count, index, muted, setMuted, next, prev, close }: { me: string; story: Story; count: number; index: number; muted: boolean; setMuted: (v: boolean) => void; next: () => void; prev: () => void; close: () => void }) {
-  const storyMedia = useStoryMediaUrl(story.media_url)
+function One({ me, story, preparedSrc, count, index, muted, setMuted, next, prev, close }: { me: string; story: Story; preparedSrc?: string; count: number; index: number; muted: boolean; setMuted: (v: boolean) => void; next: () => void; prev: () => void; close: () => void }) {
+  const storyMedia = useStoryMediaUrl(story.media_url, preparedSrc)
   const storyMediaUrl = storyMedia.src
   const toast = useToast()
   const mine = story.user_id === me
