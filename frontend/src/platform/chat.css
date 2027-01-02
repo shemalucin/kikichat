@@ -454,8 +454,10 @@
   background: #000 !important;
   border-right: 1px solid var(--line) !important;
 }
-:root .kchat > section,
-:root .kchat .kc-thread { background: #000 !important; }
+:root .kchat > section { background: #000 !important; }
+/* Keep the thread's selected .wp-* background-image visible. A forced
+   background shorthand here would erase every saved chat wallpaper. */
+:root .kchat .kc-thread { background-color: #000 !important; }
 :root .kchat > section > header {
   background: #000 !important;
   border-bottom: 1px solid var(--line) !important;
