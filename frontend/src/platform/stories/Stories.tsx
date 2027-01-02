@@ -6,6 +6,7 @@ import { avatarOf, onChange, type Profile } from '../data'
 import { suspendPostAudioAutoplay } from '../postAudioAutoplay'
 import { StoryStudio } from './StoryStudio'
 import { StoryViewer } from './StoryViewer'
+import { useResolvedDriveMediaUrl } from '../driveMedia'
 import './stories.css'
 
 export type Sticker = { id: string; type: 'text' | 'music' | 'poll' | 'qa' | 'mood' | 'location' | 'countdown'; x: number; y: number; text: string; a?: string; b?: string; color?: string; font?: string; date?: string }
@@ -18,6 +19,14 @@ export const Bars = () => <span className="ks-bars" aria-hidden="true">{Array.fr
 function left(date?: string) {
   const s = Math.max(0, Math.floor((new Date(date ?? 0).getTime() - Date.now()) / 1000))
   return `${Math.floor(s / 86400)}d ${Math.floor(s / 3600) % 24}h ${Math.floor(s / 60) % 60}m ${s % 60}s`
+}
+
+function StoryPreviewMedia({ path, type }: { path: string; type: 'image' | 'video' }) {
+  const src = useResolvedDriveMediaUrl(path)
+  if (!src) return <span className="ks-media ks-media-loading" aria-hidden="true" />
+  return type === 'image'
+    ? <img className="ks-media" src={src} alt="" loading="lazy" />
+    : <video className="ks-media" src={src + '#t=0.1'} preload="metadata" muted playsInline />
 }
 
 /** The 9:16 card, shared by the studio preview and the viewer. */
@@ -101,8 +110,8 @@ export function StoriesBar({ me }: { me: string }) {
             const s = g.stories[g.stories.length - 1]
             return (
               <button key={g.author.id} className={`ks-card ${g.seen ? '' : 'unseen'} bg-${s.background_style.split('|')[2] ?? 'ember'}`} onClick={() => setViewing({ groups, at })}>
-                {s.media_url && s.media_type === 'image' && <img className="ks-media" src={mediaUrl(s.media_url)} alt="" loading="lazy" />}
-                {s.media_url && s.media_type === 'video' && <video className="ks-media" src={`${mediaUrl(s.media_url)}#t=0.1`} preload="metadata" muted playsInline />}
+                {s.media_url && s.media_type === 'image' && <StoryPreviewMedia path={s.media_url} type="image" />}
+                {s.media_url && s.media_type === 'video' && <StoryPreviewMedia path={s.media_url} type="video" />}
                 <img className="ks-avatar" src={avatarOf(g.author)} alt="" />
                 <span className="ks-foot">
                   {s.music_data && <em>♫ Listening <Bars /></em>}

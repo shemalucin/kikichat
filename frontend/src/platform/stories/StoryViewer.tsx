@@ -6,11 +6,11 @@ import { createPortal } from 'react-dom'
 import { Heart, Lock, MessageCircle, MoreHorizontal, SendHorizontal, Volume2, VolumeX, X } from 'lucide-react'
 import { useToast } from '../../components/toast-context'
 import { supabase } from '../../lib/supabase'
-import { uploadDriveMedia, deleteDriveMedia } from '../driveMedia'
+import { uploadDriveMedia, deleteDriveMedia, resolveDriveMediaUrl, useResolvedDriveMediaUrl } from '../driveMedia'
 import { submitContentReport } from '../../lib/api'
 import { freshAudioUrl } from '../../music/catalog'
 import { avatarOf, nameOf, timeAgo, type Profile } from '../data'
-import { Canvas, mediaUrl, type Group, type Story } from './Stories'
+import { Canvas, type Group, type Story } from './Stories'
 
 type Act = { user_id: string; interaction_type: string; response_value: string }
 type Seen = { viewed_at: string; viewer: Profile }
@@ -33,6 +33,7 @@ export function StoryViewer({ me, groups, start, onClose }: { me: string; groups
 }
 
 function One({ me, story, count, index, muted, setMuted, next, prev, close }: { me: string; story: Story; count: number; index: number; muted: boolean; setMuted: (v: boolean) => void; next: () => void; prev: () => void; close: () => void }) {
+  const storyMediaUrl = useResolvedDriveMediaUrl(story.media_url)
   const toast = useToast()
   const mine = story.user_id === me
   const duration = story.media_type === 'video' || story.media_type === 'voice' || story.music_data ? 15000 : 6000
@@ -130,7 +131,8 @@ function One({ me, story, count, index, muted, setMuted, next, prev, close }: { 
       const row: Record<string, unknown> = { conversation_id: data.id, sender_id: me, content: `Replied to your story: ${text}`.slice(0, 4000) }
       if (story.media_url && (story.media_type === 'image' || story.media_type === 'video')) {
         // Copy the story into the chat, so the thumbnail outlives the 24 hours.
-        const blob = await (await fetch(mediaUrl(story.media_url))).blob()
+        const source = storyMediaUrl || await resolveDriveMediaUrl(story.media_url)
+        const blob = await (await fetch(source)).blob()
         const url = await uploadDriveMedia(blob, `${crypto.randomUUID()}.${blob.type.split('/')[1] || 'bin'}`, 'private')
         Object.assign(row, { media_url: url, storage_url: url, message_type: story.media_type, mime_type: blob.type })
       }
@@ -204,13 +206,13 @@ function One({ me, story, count, index, muted, setMuted, next, prev, close }: { 
           if (e.clientX - box.left < box.width * 0.3) prev(); else next()
         }}>
         <Canvas style={story.background_style} kind={story.media_type} music={story.music_data} stickers={story.sticker_data ?? []}
-          src={story.media_url && story.media_type !== 'voice' ? mediaUrl(story.media_url) : ''}
+          src={story.media_url && story.media_type !== 'voice' ? storyMediaUrl : ''}
           extra={(s) => s.type === 'poll' ? <span className="ks-opts">{(['a', 'b'] as const).map((k) => <button key={k} disabled={mine || voted} onClick={() => void act('poll_vote', k)}>{s[k]}{poll && ` ${total ? Math.round((poll[k] ?? 0) / total * 100) : 0}%`}</button>)}</span>
             : s.type === 'qa' && !mine ? <span className="ks-opts"><EmojiField grow onOpenChange={setEmojiOpen}><input aria-label="Your answer" maxLength={500} value={answer} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} onChange={(e) => setAnswer(e.target.value)} /></EmojiField><button onPointerDown={(e) => e.preventDefault()} onClick={() => { if (answer.trim()) { void act('qa_reply', answer.trim()); setAnswer('') } }}>Send</button></span>
             : s.type === 'mood' && !mine ? <button onClick={() => void act('reaction', s.text)}>React</button> : null} />
       </div>
       {story.caption&&<p className="ks-story-caption"><RichText text={story.caption}/></p>}
-      {story.media_url && story.media_type === 'voice' && <audio src={mediaUrl(story.media_url)} autoPlay />}
+      {story.media_url && story.media_type === 'voice' && <audio src={storyMediaUrl} autoPlay />}
       {story.music_data && song && <audio src={song} autoPlay loop onLoadedMetadata={(e) => { e.currentTarget.currentTime = story.music_data!.start }} />}
       {mine && <button className="ks-seen" onClick={() => setDrawer(true)}>Seen by {seen.length} · {likes.length} likes</button>}
       <form className="ks-actions" onSubmit={(e) => { e.preventDefault(); void send() }}>
