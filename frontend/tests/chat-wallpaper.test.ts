@@ -13,6 +13,8 @@ const wallpaperSource = readFileSync(join(platform, 'wallpaperLibrary.tsx'), 'ut
 test('chat thread preserves selected wallpaper background images', () => {
   expect(chatCss).toContain(':root .kchat .kc-thread { background-color: #000 !important; }')
   expect(chatCss).not.toContain(':root .kchat .kc-thread { background: #000 !important; }')
+  expect(chatCss).toContain('.kchat .kc-thread { background-color:#000; }')
+  expect(chatCss).not.toContain('.kchat .kc-thread { background:#000; }')
 })
 
 test('every wallpaper picker option has a matching visual style', () => {
