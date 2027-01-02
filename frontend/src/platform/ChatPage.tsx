@@ -221,8 +221,10 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
     // Keeps messages arriving even when the live connection is blocked or drops.
     const poll = window.setInterval(() => { if (!document.hidden) void load() }, 6000)
     const visible = () => void load()
+    const restored = () => { if (!document.hidden) void load() }
     document.addEventListener('visibilitychange', visible)
-    return () => { live = false; stopTyping(); window.clearInterval(poll); room.current = null; window.clearTimeout(timer); document.removeEventListener('visibilitychange', visible); void supabase.removeChannel(ch); void supabase.removeChannel(changes) }
+    window.addEventListener('pageshow', restored)
+    return () => { live = false; stopTyping(); window.clearInterval(poll); room.current = null; window.clearTimeout(timer); document.removeEventListener('visibilitychange', visible); window.removeEventListener('pageshow', restored); void supabase.removeChannel(ch); void supabase.removeChannel(changes) }
   }, [conv, me, loadList, stopTyping])
   useEffect(() => { if (limit > 40) reload.current() }, [limit])
 

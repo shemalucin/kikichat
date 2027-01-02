@@ -107,6 +107,36 @@ async function getAccessToken(userId: string, expectedEmail?: string) {
   const token = await tokenRequest(new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID!, client_secret: env.GOOGLE_CLIENT_SECRET!, refresh_token: refreshToken, grant_type: 'refresh_token' }))
   return token.access_token
 }
+/** Read a registered Google Drive object for moderation without exposing its OAuth token. */
+export async function downloadDriveMediaForModeration(userId: string, assetId: string): Promise<{ buffer: Buffer; mimeType: string }> {
+  const { data, error } = await admin.from('drive_media_assets').select('drive_file_id,mime_type,size_bytes')
+    .eq('id', assetId).eq('user_id', userId).maybeSingle()
+  if (error) throw new Error('Could not load the Drive media record: ' + error.message)
+  if (!data) throw new Error('Drive media record not found for moderation.')
+  if (Number(data.size_bytes ?? 0) > 100 * 1024 * 1024) throw new Error('Drive media exceeds the moderation scan limit.')
+  const accessToken = await getAccessToken(userId)
+  const response = await fetch(DRIVE_API + '/files/' + encodeURIComponent(data.drive_file_id) + '?alt=media', { headers: { Authorization: 'Bearer ' + accessToken } })
+  if (!response.ok) throw new Error('Google Drive media download failed for moderation (' + response.status + ').')
+  const buffer = Buffer.from(await response.arrayBuffer())
+  if (buffer.byteLength > 100 * 1024 * 1024) throw new Error('Drive media exceeds the moderation scan limit.')
+  return { buffer, mimeType: data.mime_type }
+}
+
+/** Remove a flagged Drive asset after its bytes have been copied to the private review quarantine. */
+export async function deleteDriveMediaForModeration(userId: string, assetId: string): Promise<void> {
+  const { data, error } = await admin.from('drive_media_assets').select('drive_file_id')
+    .eq('id', assetId).eq('user_id', userId).maybeSingle()
+  if (error) throw new Error('Could not load the Drive media record: ' + error.message)
+  if (!data) return
+  const accessToken = await getAccessToken(userId)
+  const response = await fetch(DRIVE_API + '/files/' + encodeURIComponent(data.drive_file_id), {
+    method: 'DELETE', headers: { Authorization: 'Bearer ' + accessToken },
+  })
+  if (!response.ok && response.status !== 404) throw new Error('Google Drive could not remove flagged media (' + response.status + ').')
+  const removed = await admin.from('drive_media_assets').delete().eq('id', assetId).eq('user_id', userId)
+  if (removed.error) throw new Error('Could not remove the Drive media record: ' + removed.error.message)
+}
+
 async function driveJson<T>(accessToken: string, url: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(url, { ...init, headers: { Authorization: 'Bearer ' + accessToken, ...(init.headers || {}) } })
   if (!response.ok) throw new ApiError(response.status === 404 ? 404 : 502, 'google_drive_error', 'Google Drive could not complete this request.')
@@ -355,6 +385,12 @@ googleDriveRouter.get('/media/:id/access', requireAuth, async (req, res) => {
           .maybeSingle()
         allowed = !!membership.data
       }
+    }
+
+    // Published post/reel media follows the signed-in viewer's existing posts RLS rules.
+    if (!allowed) {
+      const visible = await authenticatedClient(viewer.token).rpc('can_view_drive_media', { p_asset_id: parsed.data })
+      allowed = !visible.error && visible.data === true
     }
 
     // Story attachment: reuse the same follower / close-friends / block rules as story RLS.

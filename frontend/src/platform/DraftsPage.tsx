@@ -6,6 +6,7 @@ import { FileText,Trash2,RefreshCw,CalendarClock,Edit2,Save,X,ExternalLink,Image
 import { API_URL, fetchWithRetry } from '../config'
 import { supabase } from '../lib/supabase'
 import { Empty } from './ui'
+import { uploadDriveMedia, deleteDriveMedia, useResolvedDriveMediaUrl } from './driveMedia'
 import { href } from './route'
 import './drafts.css'
 
@@ -14,12 +15,18 @@ type EditorState={caption:string;targetType:'post'|'story';mediaType:'text'|'ima
 const blank:EditorState={caption:'',targetType:'post',mediaType:'text',mediaUrl:null,mediaUrls:[],externalUrl:'',audience:'followers',scheduledAt:''}
 const localDate=(value:string)=>{const date=new Date(value);date.setMinutes(date.getMinutes()-date.getTimezoneOffset());return date.toISOString().slice(0,16)}
 async function request(path:string,init?:RequestInit){const {data}=await supabase.auth.getSession();if(!data.session)throw new Error('Please sign in again.');const response=await fetchWithRetry(API_URL+'/api/content'+path,{...init,headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token,...init?.headers}});const body=await response.json().catch(()=>null);if(!response.ok)throw new Error(body?.error?.message||'Could not complete this action.');return body}
+function DraftMediaTile({url,video,alt,controls=false,muted=false}:{url:string;video:boolean;alt:string;controls?:boolean;muted?:boolean}) {
+ const src=useResolvedDriveMediaUrl(url)
+ return video?<video src={src||undefined} controls={controls} muted={muted} playsInline/>:<img src={src||undefined} alt={alt}/>
+}
+
 export function DraftsPage(){
  const [items,setItems]=useState<Draft[]>([])
  const [form,setForm]=useState<EditorState>(blank)
  const [editing,setEditing]=useState<string|null>(null)
  const [busy,setBusy]=useState(false),[uploading,setUploading]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const fileRef=useRef<HTMLInputElement>(null)
+ const pendingDriveUploads=useRef<string[]>([])
  const load=useCallback(async()=>{setError('');try{const result=await request('/drafts');setItems(result.drafts||[])}catch(e){setError((e as Error).message)}},[])
  useEffect(()=>{void load()},[load])
  const patch=(next:Partial<EditorState>)=>setForm(old=>({...old,...next}))
@@ -34,25 +41,24 @@ export function DraftsPage(){
   const max= form.targetType==='story'?25*1024*1024:100*1024*1024
   if(chosen.some(f=>f.size>max)){setError('A selected file is too large for this destination.');return}
   setUploading(true);setError('');setNotice('')
+  const urls:string[]=[]
   try{
-   const {data:{user}}=await supabase.auth.getUser()
-   if(!user)throw new Error('Please sign in again.')
-   const bucket=form.targetType==='story'?'stories-media':'post-media'
-   const urls:string[]=[]
    for(const file of chosen){
     const safe=file.name.normalize('NFKD').replace(/[^\w.-]/g,'_').slice(-90)
-    const path=user.id+'/drafts/'+crypto.randomUUID()+'-'+safe
-    const result=await supabase.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false,cacheControl:'3600'})
-    if(result.error)throw new Error(result.error.message)
-    const publicUrl=supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
-    urls.push(publicUrl)
+    const path='drafts/'+crypto.randomUUID()+'-'+safe
+    const url=await uploadDriveMedia(file,path,'private')
+    urls.push(url)
    }
+   pendingDriveUploads.current.push(...urls)
    patch({mediaType:type,mediaUrl:urls[0],mediaUrls:type==='image'&&form.targetType==='post'?urls:[],targetType:form.targetType})
-   setNotice(chosen.length>1?chosen.length+' images uploaded and attached.':'Media uploaded and attached to this draft.')
-  }catch(e){setError((e as Error).message||'Upload failed.')}
+   setNotice(chosen.length>1?chosen.length+' images uploaded to your private Google Drive and attached.':'Media uploaded to your private Google Drive and attached.')
+  }catch(e){
+   if(urls.length)await Promise.all(urls.map(deleteDriveMedia))
+   setError((e as Error).message||'Google Drive upload failed.')
+  }
   finally{setUploading(false);if(fileRef.current)fileRef.current.value=''}
  }
- const reset=()=>{setForm(blank);setEditing(null);setNotice('');if(fileRef.current)fileRef.current.value=''}
+ const reset=(cleanup=true)=>{if(cleanup){const unused=[...pendingDriveUploads.current];pendingDriveUploads.current=[];void Promise.all(unused.map(deleteDriveMedia))}setForm(blank);setEditing(null);setNotice('');if(fileRef.current)fileRef.current.value=''}
  const beginEdit=(item:Draft)=>{
   setEditing(item.id);setForm({caption:item.caption,targetType:item.target_type,mediaType:item.media_type,mediaUrl:item.media_url,mediaUrls:item.media_urls??[],externalUrl:item.external_url??'',audience:item.audience??'followers',scheduledAt:item.scheduled_at?localDate(item.scheduled_at):''})
   setNotice('');setError('')
@@ -65,14 +71,21 @@ export function DraftsPage(){
   setBusy(true);setError('');setNotice('')
   const body={caption:form.caption.trim(),mediaType:form.mediaType,targetType:form.targetType,mediaUrl:form.mediaUrl,mediaUrls:form.targetType==='story'?[]:form.mediaUrls,externalUrl:form.externalUrl||undefined,audience:form.audience,scheduledAt:!publishNow&&form.scheduledAt?new Date(form.scheduledAt).toISOString():null}
   try{
+   const previous=editing?items.find(item=>item.id===editing):undefined
    const result=await request(editing?'/drafts/'+editing:'/drafts',{method:editing?'PATCH':'POST',body:JSON.stringify(body)})
+   const keep=new Set([body.mediaUrl,...body.mediaUrls].filter((value):value is string=>!!value))
+   const oldUrls=[previous?.media_url,...(previous?.media_urls??[])].filter((value):value is string=>!!value&&!keep.has(value)&&value.includes('/api/drive/google/media/'))
+   if(oldUrls.length)await Promise.all(oldUrls.map(deleteDriveMedia))
+   const abandoned=pendingDriveUploads.current.filter(url=>!keep.has(url))
+   if(abandoned.length)await Promise.all(abandoned.map(deleteDriveMedia))
+   pendingDriveUploads.current=[]
    if(publishNow)await request('/drafts/'+result.draft.id+'/publish',{method:'POST'})
    const message=publishNow?'Your content is published.':form.scheduledAt?'Your content is scheduled.':'Your draft is safely saved.'
-   reset();await load();setNotice(message)
+   reset(false);await load();setNotice(message)
   }catch(e){setError((e as Error).message)}finally{setBusy(false)}
  }
  const publish=async(id:string)=>{if(busy)return;setBusy(true);setError('');try{await request('/drafts/'+id+'/publish',{method:'POST'});await load();setNotice('Your content is published.')}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
- const remove=async(id:string)=>{if(busy)return;setBusy(true);try{await request('/drafts/'+id,{method:'DELETE'});setItems(old=>old.filter(x=>x.id!==id));if(editing===id)reset()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
+ const remove=async(id:string)=>{if(busy)return;setBusy(true);try{const item=items.find(x=>x.id===id);await request('/drafts/'+id,{method:'DELETE'});const media=[item?.media_url,...(item?.media_urls??[])].filter((url):url is string=>!!url&&url.includes('/api/drive/google/media/'));if(media.length)await Promise.all(media.map(deleteDriveMedia));setItems(old=>old.filter(x=>x.id!==id));if(editing===id)reset()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
  const mediaList=(item:Draft)=>item.media_urls?.length?item.media_urls:item.media_url?[item.media_url]:[]
  const statusLabel=(item:Draft)=>item.status==='scheduled'&&item.scheduled_at?'Scheduled · '+new Date(item.scheduled_at).toLocaleString():item.status==='publishing'?'Publishing now':item.status==='published'?'Published successfully':item.status==='failed'?'Publishing failed':'Saved draft'
  const onFiles=(e:ChangeEvent<HTMLInputElement>)=>void uploadFiles(e.target.files)
@@ -90,7 +103,7 @@ export function DraftsPage(){
      <strong>{uploading?'Uploading your media…':'Add photos or video'}</strong><span>Drop files here or browse · JPG, PNG, WEBP, MP4, WEBM</span><small>{form.targetType==='story'?'Story media up to 25 MB':'Post media up to 100 MB · Up to 10 photos'}</small>
     </div>
     <input ref={fileRef} hidden type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" multiple={form.targetType==='post'} onChange={onFiles}/>
-    {(form.mediaUrl||form.mediaUrls.length>0)&&<div className="draft-media-preview"><div className="draft-preview-head"><b>Attached media</b><button type="button" onClick={()=>patch({mediaType:'text',mediaUrl:null,mediaUrls:[]})}><X size={14}/> Remove media</button></div><div className="draft-preview-grid">{(form.mediaUrls.length?form.mediaUrls:[form.mediaUrl!]).map((url,i)=><div className="draft-preview-tile" key={url}>{form.mediaType==='video'?<video src={url} controls playsInline/>:<img src={url} alt={'Draft media '+(i+1)}/>}</div>)}</div><button type="button" className="draft-replace" onClick={()=>fileRef.current?.click()}><ImagePlus size={15}/> Replace media</button></div>}
+    {(form.mediaUrl||form.mediaUrls.length>0)&&<div className="draft-media-preview"><div className="draft-preview-head"><b>Attached media</b><button type="button" onClick={()=>patch({mediaType:'text',mediaUrl:null,mediaUrls:[]})}><X size={14}/> Remove media</button></div><div className="draft-preview-grid">{(form.mediaUrls.length?form.mediaUrls:[form.mediaUrl!]).map((url,i)=><div className="draft-preview-tile" key={url}><DraftMediaTile url={url} video={form.mediaType==='video'} controls alt={'Draft media '+(i+1)}/></div>)}</div><button type="button" className="draft-replace" onClick={()=>fileRef.current?.click()}><ImagePlus size={15}/> Replace media</button></div>}
     {form.targetType==='story'&&<label className="draft-select-label">Story audience<select value={form.audience} onChange={e=>patch({audience:e.target.value as EditorState['audience']})}><option value="followers">Followers</option><option value="close_friends">Close friends</option></select></label>}
     <div className="draft-schedule-panel"><div><CalendarClock size={18}/><span><b>Publish automatically</b><small>Time zone: {Intl.DateTimeFormat().resolvedOptions().timeZone}</small></span></div><input aria-label="Schedule publishing date and time" type="datetime-local" min={localDate(new Date(Date.now()+60000).toISOString())} value={form.scheduledAt} onChange={e=>patch({scheduledAt:e.target.value})}/></div>
     <button type="button" className="draft-save draft-publish-now" disabled={busy||uploading} onClick={e=>void save(e,true)}><Send size={16}/> Publish now</button>
@@ -100,7 +113,7 @@ export function DraftsPage(){
   </div>
   {error&&<p className="drafts-error" role="alert">{error}</p>}{notice&&<p className="drafts-notice" role="status">{notice}</p>}
   <div className="drafts-list-heading"><div><span>YOUR LIBRARY</span><h2>Saved content <small>{items.length}</small></h2></div><button onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></div>
-  <div className="drafts-list">{items.map(item=><article className="draft-item" key={item.id}><div className="draft-item-media">{mediaList(item).length>0?(item.media_type==='video'?<video src={item.media_url??undefined} muted playsInline/>:<img src={mediaList(item)[0]} alt="Draft preview"/>):<span><FileText size={25}/></span>}</div><div className="draft-item-content"><div className="draft-item-meta"><span className={'draft-status '+item.status}>{statusLabel(item)}</span><span className="draft-kind">{item.target_type==='story'?'STORY':'POST'} · {item.media_type.toUpperCase()}</span></div><p><RichText text={item.caption||'Media draft'}/></p>{item.last_error&&<small className="draft-error-detail">{item.last_error}</small>}{item.status==='published'&&item.published_post_id&&<a href={href('p',item.published_post_id)}>View published post <ExternalLink size={13}/></a>}</div>{item.status!=='published'&&item.status!=='publishing'&&<div className="draft-item-actions"><button aria-label="Publish draft now" disabled={busy} onClick={()=>void publish(item.id)}><Send size={16}/></button><button aria-label="Edit draft" disabled={busy} onClick={()=>beginEdit(item)}><Edit2 size={16}/></button><button aria-label="Delete draft" disabled={busy} onClick={()=>void remove(item.id)}><Trash2 size={17}/></button></div>}</article>)}</div>
+  <div className="drafts-list">{items.map(item=><article className="draft-item" key={item.id}><div className="draft-item-media">{mediaList(item).length>0?(<DraftMediaTile url={mediaList(item)[0]!} video={item.media_type==='video'} muted alt="Draft preview"/>):<span><FileText size={25}/></span>}</div><div className="draft-item-content"><div className="draft-item-meta"><span className={'draft-status '+item.status}>{statusLabel(item)}</span><span className="draft-kind">{item.target_type==='story'?'STORY':'POST'} · {item.media_type.toUpperCase()}</span></div><p><RichText text={item.caption||'Media draft'}/></p>{item.last_error&&<small className="draft-error-detail">{item.last_error}</small>}{item.status==='published'&&item.published_post_id&&<a href={href('p',item.published_post_id)}>View published post <ExternalLink size={13}/></a>}</div>{item.status!=='published'&&item.status!=='publishing'&&<div className="draft-item-actions"><button aria-label="Publish draft now" disabled={busy} onClick={()=>void publish(item.id)}><Send size={16}/></button><button aria-label="Edit draft" disabled={busy} onClick={()=>beginEdit(item)}><Edit2 size={16}/></button><button aria-label="Delete draft" disabled={busy} onClick={()=>void remove(item.id)}><Trash2 size={17}/></button></div>}</article>)}</div>
   {items.length===0&&!error&&<Empty title="Your creative space is ready" text="Save your first post or story here. You can attach images, videos and schedule publishing."/>}
  </section>
 }

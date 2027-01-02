@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { admin } from '../lib/supabase.js'
+import { downloadDriveMediaForModeration, deleteDriveMediaForModeration } from '../routes/googleDrive.js'
 
 type Job = { id: number; event_type: string; source_table: string; source_id: string; user_id: string | null; payload: Record<string, any> }
 type Verdict = { flagged: boolean; category?: string; score?: number }
@@ -66,29 +67,52 @@ function locate(table: string, url: string) {
   return /^https?:/i.test(url) ? null : { bucket: buckets[table]!, path: url }
 }
 
+type StoredMedia = { kind: 'storage'; bucket: string; path: string; buf: Buffer; type: string }
+type DriveMedia = { kind: 'drive'; assetId: string; userId: string; buf: Buffer; type: string }
+
 async function handle(job: Job) {
-  const p = job.payload, files: { bucket: string; path: string; buf: Buffer; type: string }[] = []
+  const p = job.payload
+  const files: Array<StoredMedia | DriveMedia> = []
   let bad: Verdict | null = null, unscanned = false
   if (p.content) { const v = await moderate(p.content); if (v.flagged) bad = v }
+
   for (const url of new Set<string>([p.media_url, ...(p.media_urls || [])].filter(Boolean))) {
+    const driveMatch = String(url).match(/\/api\/drive\/google\/media\/([0-9a-f-]{36})(?:[?#].*)?$/i)
+    if (driveMatch) {
+      if (!job.user_id) throw new Error('Drive media moderation job has no owning user.')
+      const asset = await downloadDriveMediaForModeration(job.user_id, driveMatch[1]!)
+      const file: DriveMedia = { kind: 'drive', assetId: driveMatch[1]!, userId: job.user_id, buf: asset.buffer, type: asset.mimeType }
+      files.push(file)
+      if (bad) continue
+      let verdict: Verdict | null = null
+      if (file.type.startsWith('image/')) verdict = await image(file.buf, file.type)
+      else if (file.type.startsWith('video/')) verdict = await video(file.buf)
+      else unscanned = true
+      if (verdict?.flagged) bad = verdict
+      continue
+    }
     const at = locate(job.source_table, url)
     if (!at) { unscanned = true; continue }
     const blob = must(await admin.storage.from(at.bucket).download(at.path))!
-    const buf = Buffer.from(await blob.arrayBuffer())
-    files.push({ ...at, buf, type: blob.type })
+    const file: StoredMedia = { kind: 'storage', ...at, buf: Buffer.from(await blob.arrayBuffer()), type: blob.type }
+    files.push(file)
     if (bad) continue
-    let v: Verdict | null = null
-    if (blob.type.startsWith('image/')) v = await image(buf, blob.type)
-    else if (blob.type.startsWith('video/')) v = await video(buf)
+    let verdict: Verdict | null = null
+    if (file.type.startsWith('image/')) verdict = await image(file.buf, file.type)
+    else if (file.type.startsWith('video/')) verdict = await video(file.buf)
     else unscanned = true
-    if (v?.flagged) bad = v
+    if (verdict?.flagged) bad = verdict
   }
+
   const status = bad ? 'removed' : unscanned ? 'review' : 'approved'
   must(await admin.from(job.source_table).update({ moderation_status: status }).eq('id', job.source_id))
   if (bad) {
-    for (const f of files) { // private copy for review, public copy removed
-      must(await admin.storage.from('quarantine').upload(`${job.id}/${f.path}`, f.buf, { contentType: f.type, upsert: true }))
-      must(await admin.storage.from(f.bucket).remove([f.path]))
+    for (const file of files) {
+      // The quarantine bucket is private. Remove the original only after the private copy succeeds.
+      const safeName = file.kind === 'drive' ? file.assetId : file.path
+      must(await admin.storage.from('quarantine').upload(`${job.id}/${safeName}`, file.buf, { contentType: file.type, upsert: true }))
+      if (file.kind === 'storage') must(await admin.storage.from(file.bucket).remove([file.path]))
+      else await deleteDriveMediaForModeration(file.userId, file.assetId)
     }
     if (job.user_id) must(await admin.rpc('record_violation', {
       p_user: job.user_id, p_category: bad.category,

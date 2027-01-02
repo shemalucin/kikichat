@@ -146,7 +146,7 @@ export function GroupChatPage({me}:{me:string}) {
   if(!['video','image'].includes(kind))return toast('error','Please choose an image or video.')
   setBusy(true)
   let path:string
-  try { path=await uploadDriveMedia(file,crypto.randomUUID()+'-'+file.name.replace(/[^\w.-]/g,'_')) }
+  try { path=await uploadDriveMedia(file,crypto.randomUUID()+'-'+file.name.replace(/[^\w.-]/g,'_'),'private') }
   catch(error){setBusy(false);return toast('error',error instanceof Error?error.message:'Upload failed.')}
   const {error}=await supabase.from('chat_group_messages').insert({group_id:selected,sender_id:me,content:file.name,message_type:kind,media_path:path})
   setBusy(false);if(error){void deleteDriveMedia(path);toast('error','File uploaded but message could not be sent.')}
