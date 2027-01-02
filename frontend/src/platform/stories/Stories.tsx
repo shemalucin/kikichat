@@ -19,12 +19,26 @@ export const mediaUrl = (path: string) => /^https?:\/\//i.test(path) ? path : su
 
 /** Resolve public and private story media without silently leaving a gradient in its place. */
 export function useStoryMediaUrl(path: string | null | undefined) {
-  const [state, setState] = useState<{ path: string; src: string; status: StoryMediaStatus }>({
-    path: '', src: '', status: 'empty',
-  })
+  const direct = !path ? '' : (
+    path.startsWith('storage://stories-media-private/') ||
+    path.includes('/api/drive/google/media/')
+      ? ''
+      : mediaUrl(path)
+  )
+  const [state, setState] = useState<{ path: string; src: string; status: StoryMediaStatus }>(() => ({
+    path: path ?? '',
+    src: direct,
+    status: !path ? 'empty' : direct ? 'ready' : 'loading',
+  }))
   useEffect(() => {
     if (!path) {
       setState({ path: '', src: '', status: 'empty' })
+      return
+    }
+    // Public Supabase story URLs are deterministic: render them immediately rather
+    // than waiting for an unnecessary async resolver and flashing a black canvas.
+    if (!path.startsWith('storage://stories-media-private/') && !path.includes('/api/drive/google/media/')) {
+      setState({ path, src: mediaUrl(path), status: 'ready' })
       return
     }
     let active = true
@@ -35,7 +49,7 @@ export function useStoryMediaUrl(path: string | null | undefined) {
     return () => { active = false }
   }, [path])
   return state.path === (path ?? '') ? state : {
-    path: path ?? '', src: '', status: path ? 'loading' as const : 'empty' as const,
+    path: path ?? '', src: direct, status: !path ? 'empty' as const : direct ? 'ready' as const : 'loading' as const,
   }
 }
 export const Bars = () => <span className="ks-bars" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ animationDelay: `${i * -0.13}s` }} />)}</span>
