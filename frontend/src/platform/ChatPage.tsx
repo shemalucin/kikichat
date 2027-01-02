@@ -2,7 +2,7 @@ import { RichText } from '../emoji/RichText'
 import { href } from './route'
 import { PremiumBadge } from './PremiumBadge'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type TouchEvent } from 'react'
-import { ArrowDown, ArrowLeft, Check, CheckCheck, Clock, Copy, Images, MessageCircle, MoreHorizontal, MoreVertical, Palette, Pencil, Reply, Search, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, Check, CheckCheck, Clock, Copy, Images, MessageCircle, MoreHorizontal, MoreVertical, Palette, Pencil, Reply, Search, Trash2, X, UserPlus, FolderInput, Ban, Eye, Users } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { uploadDriveMedia, deleteDriveMedia } from './driveMedia'
@@ -57,6 +57,11 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   const [picking, setPicking] = useState(false)
   const [newOpen, setNewOpen] = useState(false)
   const [newQuery, setNewQuery] = useState('')
+  const [rowMenu, setRowMenu] = useState('')
+  const [photoOpen, setPhotoOpen] = useState(false)
+  const [groupPeer, setGroupPeer] = useState('')
+  const [groups, setGroups] = useState<Array<{id:string;name:string;owner_id:string}>>([])
+  const [groupsBusy, setGroupsBusy] = useState(false)
   const room = useRef<ReturnType<typeof supabase.channel> | null>(null)
   const list = useRef<HTMLDivElement>(null)
   const bottom = useRef(true)
@@ -403,6 +408,34 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
     void room.current?.send({ type: 'broadcast', event: 'typing', payload: { from: me } })
   }
 
+  const moveToGeneral = async (id: string) => {
+    const { error } = await supabase.from('chat_inbox_preferences').upsert({ user_id: me, peer_id: id, folder: 'general', hidden_at: null }, { onConflict: 'user_id,peer_id' })
+    if (error) return toast('error', 'Could not move this chat to General.')
+    setRowMenu(''); notifyChange(); await loadList(); toast('success', 'Chat moved to General.')
+  }
+  const deleteChat = async (id: string) => {
+    const { error } = await supabase.from('chat_inbox_preferences').upsert({ user_id: me, peer_id: id, hidden_at: new Date().toISOString() }, { onConflict: 'user_id,peer_id' })
+    if (error) return toast('error', 'Could not delete this chat.')
+    setRowMenu(''); if (peer === id) setPeer(''); notifyChange(); await loadList(); toast('success', 'Chat removed from your inbox.')
+  }
+  const blockChat = async (id: string) => {
+    const { error } = await supabase.from('blocks').upsert({ blocker_id: me, blocked_id: id }, { onConflict: 'blocker_id,blocked_id' })
+    if (error) return toast('error', 'Could not block this user.')
+    setRowMenu(''); if (peer === id) setPeer(''); notifyChange(); await loadList(); toast('success', 'User blocked.')
+  }
+  const openGroupPicker = async (id: string) => {
+    setGroupPeer(id); setRowMenu(''); setGroupsBusy(true)
+    const { data, error } = await supabase.from('chat_groups').select('id,name,owner_id').order('created_at', { ascending: false })
+    setGroupsBusy(false)
+    if (error) { toast('error', 'Could not load your groups.'); setGroupPeer(''); return }
+    setGroups((data ?? []) as Array<{id:string;name:string;owner_id:string}>)
+  }
+  const addPeerToGroup = async (groupId: string) => {
+    const { error } = await supabase.from('chat_group_members').insert({ group_id: groupId, user_id: groupPeer, role: 'member' })
+    if (error) return toast('error', error.code === '23505' ? 'This user is already in that group.' : 'Could not add this user. Only group admins can add members.')
+    setGroupPeer(''); toast('success', 'User added to group.')
+  }
+
   const follow = async () => {
     const { error } = await supabase.from('follows').insert({ follower_id: me, following_id: peer })
     if (error) toast('error', 'Could not follow.')
@@ -443,11 +476,20 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
           {!rows && [0, 1, 2, 3].map((i) => <div className="kc-ghost" key={i} />)}
           {rows && !visible.length && <p>{q ? 'No matches.' : unreadOnly ? 'You’re all caught up.' : 'Follow someone to start chatting.'}</p>}
           {visible.map((r) => (
-            <button key={r.person.id} className={`${r.person.id === peer ? 'active' : ''} ${unreadOf(r) ? 'unread' : ''}`} onClick={() => setPeer(r.person.id)}>
-              {face(r.person)}
-              <span className="kc-who"><strong><VerifiedName userId={r.person.id}>{nameOf(r.person)}</VerifiedName> <PremiumBadge userId={r.person.id} /></strong><small>{r.last?.sender_id === me && !r.last.is_deleted ? 'You: ' : ''}{r.last ? listPreview(r.last) : 'Say hello 👋'}</small></span>
-              <span className="kc-meta">{r.at && <small>{shortAgo(r.at)}</small>}{unreadOf(r) > 0 && <span className="kc-new"><b>{unreadOf(r) > 99 ? '99+' : unreadOf(r)}</b><i aria-label="Unread" /></span>}</span>
-            </button>
+            <div className={`kc-chat-row ${r.person.id === peer ? 'active' : ''} ${unreadOf(r) ? 'unread' : ''}`} key={r.person.id}>
+              <button className="kc-chat-open" onClick={() => { setPeer(r.person.id); setRowMenu('') }}>
+                {face(r.person)}
+                <span className="kc-who"><strong><VerifiedName userId={r.person.id}>{nameOf(r.person)}</VerifiedName> <PremiumBadge userId={r.person.id} /></strong><small>{r.last?.sender_id === me && !r.last.is_deleted ? 'You: ' : ''}{r.last ? listPreview(r.last) : 'Say hello 👋'}</small></span>
+                <span className="kc-meta">{r.at && <small>{shortAgo(r.at)}</small>}{unreadOf(r) > 0 && <span className="kc-new"><b>{unreadOf(r) > 99 ? '99+' : unreadOf(r)}</b><i aria-label="Unread" /></span>}</span>
+              </button>
+              <button className="kc-row-menu-trigger" aria-label={`Options for ${nameOf(r.person)}`} aria-expanded={rowMenu===r.person.id} onClick={() => setRowMenu(rowMenu===r.person.id?'':r.person.id)}><MoreHorizontal size={18}/></button>
+              {rowMenu===r.person.id && <div className="kc-row-menu">
+                <button onClick={() => void moveToGeneral(r.person.id)}><FolderInput size={16}/>Add to General</button>
+                <button onClick={() => void openGroupPicker(r.person.id)}><Users size={16}/>Add to Group</button>
+                <button className="danger" onClick={() => void blockChat(r.person.id)}><Ban size={16}/>Block Chat</button>
+                <button className="danger" onClick={() => void deleteChat(r.person.id)}><Trash2 size={16}/>Delete Chat</button>
+              </div>}
+            </div>
           ))}
         </div>
       </aside>
@@ -458,7 +500,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
         {!person ? <div className="kc-empty"><span className="kc-empty-icon"><MessageCircle size={34}/></span><strong>Your Messages</strong><span>Send a private message to a friend or start a conversation with someone in your community.</span><button type="button" onClick={() => { setNewQuery(''); setNewOpen(true) }}>Send Message</button></div> : <>
           <header>
             <button className="kc-back" aria-label="Back to chats" onClick={() => setPeer('')}><ArrowLeft size={20} /></button>
-            {face(person)}
+            <button type="button" className="kc-profile-photo-trigger" aria-label="View profile photo" onClick={() => setPhotoOpen(true)}>{face(person)}</button>
             <span className="kc-who"><strong><VerifiedName userId={person.id}>{nameOf(person)}</VerifiedName> <PremiumBadge userId={person.id} /></strong>
               <small className={typing || online.has(person.id) ? 'on' : ''}>{typing ? 'Typing…' : online.has(person.id) ? <><i className="kc-now" />Active now</> : lastActive(person) ? activeAgo(lastActive(person)) : `@${person.username}`}</small></span>
             <button aria-label="Shared media" title="Shared media" aria-pressed={Boolean(shared)} onClick={() => void showShared()}><Images size={20} /></button>
@@ -526,6 +568,17 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
         </>}
       </section>
 
+      {photoOpen && person && <div className="kc-profile-photo-viewer" role="dialog" aria-modal="true" aria-label={`${nameOf(person)} profile photo`} onClick={() => setPhotoOpen(false)}>
+        <button type="button" className="kc-photo-close" aria-label="Close photo" onClick={() => setPhotoOpen(false)}><X size={24}/></button>
+        <div className="kc-photo-caption">{nameOf(person)}</div>
+        <img src={avatarOf(person)} alt={`${nameOf(person)} profile`} onClick={(e) => e.stopPropagation()}/>
+      </div>}
+      {groupPeer && <div className="kc-picker-shade" role="presentation" onMouseDown={(e) => { if(e.target===e.currentTarget) setGroupPeer('') }}>
+        <section className="kc-picker" role="dialog" aria-modal="true" aria-labelledby="kc-group-picker-title">
+          <header><h2 id="kc-group-picker-title">Add to Group</h2><button type="button" aria-label="Close" onClick={() => setGroupPeer('')}><X size={20}/></button></header>
+          <div className="kc-picker-list">{groupsBusy ? <p>Loading groups…</p> : !groups.length ? <p>You have no groups yet. Create a group first.</p> : groups.map(g => <button type="button" key={g.id} onClick={() => void addPeerToGroup(g.id)}><span className="kc-who"><strong>{g.name}</strong><small>{g.owner_id===me?'You are the owner':'Group'}</small></span><span className="kc-picker-go">Add</span></button>)}</div>
+        </section>
+      </div>}
       {newOpen && (
         <div className="kc-picker-shade" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setNewOpen(false) }}>
           <section className="kc-picker" role="dialog" aria-modal="true" aria-labelledby="kc-picker-title">
