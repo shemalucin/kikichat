@@ -16,6 +16,53 @@ export type Music = { id: string; title: string; artist: string; art: string | n
 export type Story = { id: string; user_id: string; media_type: 'image' | 'video' | 'voice' | 'text'; media_url: string | null; caption: string; background_style: string; music_data: Music | null; sticker_data: Sticker[] | null; created_at: string; author: Profile }
 export type Group = { author: Profile; stories: Story[]; seen: boolean }
 export const mediaUrl = (path: string) => /^https?:\/\//i.test(path) ? path : supabase.storage.from('stories-media').getPublicUrl(path).data.publicUrl
+/** Resolve and decode the first story before showing the full-screen viewer. */
+export async function preloadStoryMedia(story: Story): Promise<string> {
+  const path = story.media_url
+  if (!path || (story.media_type !== 'image' && story.media_type !== 'video')) return ''
+  const privateMedia = path.startsWith('storage://stories-media-private/') || path.includes('/api/drive/google/media/')
+  const src = privateMedia ? await resolveDriveMediaUrl(path) : mediaUrl(path)
+  if (!src) return ''
+
+  if (story.media_type === 'image') {
+    const image = new Image()
+    image.decoding = 'async'
+    image.src = src
+    try {
+      if (typeof image.decode === 'function') await image.decode()
+      else if (!image.complete) await new Promise<void>((resolve) => {
+        image.addEventListener('load', () => resolve(), { once: true })
+        image.addEventListener('error', () => resolve(), { once: true })
+      })
+    } catch {
+      // The viewer's normal image error state handles an unavailable asset.
+    }
+    return src
+  }
+
+  const video = document.createElement('video')
+  video.preload = 'auto'
+  video.muted = true
+  video.playsInline = true
+  await new Promise<void>((resolve) => {
+    let settled = false
+    const finish = () => {
+      if (settled) return
+      settled = true
+      window.clearTimeout(timeout)
+      video.removeEventListener('loadeddata', finish)
+      video.removeEventListener('error', finish)
+      resolve()
+    }
+    const timeout = window.setTimeout(finish, 12000)
+    video.addEventListener('loadeddata', finish, { once: true })
+    video.addEventListener('error', finish, { once: true })
+    video.src = src
+    video.load()
+    if (video.readyState >= 2) finish()
+  })
+  return src
+}
 
 /** Resolve public and private story media without silently leaving a gradient in its place. */
 export function useStoryMediaUrl(path: string | null | undefined) {
@@ -114,7 +161,8 @@ export function StoriesBar({ me }: { me: string }) {
   const [groups, setGroups] = useState<Group[]>([])
   const [error, setError] = useState(false)
   const [studio, setStudio] = useState(false)
-  const [viewing, setViewing] = useState<{ groups: Group[]; at: number } | null>(null)
+  const [viewing, setViewing] = useState<{ groups: Group[]; at: number; preparedMedia?: { storyId: string; src: string } } | null>(null)
+  const [openingStory, setOpeningStory] = useState(false)
   const [all, setAll] = useState(false)
   const row = useRef<HTMLDivElement>(null)
 
@@ -146,6 +194,21 @@ export function StoriesBar({ me }: { me: string }) {
   useEffect(() => { suspendPostAudioAutoplay(studio || Boolean(viewing)); return () => suspendPostAudioAutoplay(false) }, [studio, viewing])
 
   const slide = (d: number) => row.current?.scrollBy({ left: d * 280, behavior: 'smooth' })
+  const openStories = async (at: number) => {
+    if (openingStory) return
+    const firstStory = groups[at]?.stories[0]
+    if (!firstStory) return
+    setOpeningStory(true)
+    try {
+      const src = await preloadStoryMedia(firstStory)
+      setViewing({ groups, at, preparedMedia: src ? { storyId: firstStory.id, src } : undefined })
+    } catch {
+      // Still open the viewer so its normal unavailable-media state can be shown.
+      setViewing({ groups, at })
+    } finally {
+      setOpeningStory(false)
+    }
+  }
   return (
     <section className="ks ks-bar">
       <header><strong>Stories <i /></strong><button onClick={() => setAll(!all)}>{all ? 'Show less' : 'See all'}</button></header>
@@ -156,7 +219,7 @@ export function StoriesBar({ me }: { me: string }) {
           {groups.map((g, at) => {
             const s = g.stories[g.stories.length - 1]
             return (
-              <button key={g.author.id} className={`ks-card ${g.seen ? '' : 'unseen'} bg-${s.background_style.split('|')[2] ?? 'ember'}`} onClick={() => setViewing({ groups, at })}>
+              <button key={g.author.id} className={`ks-card ${g.seen ? '' : 'unseen'} bg-${s.background_style.split('|')[2] ?? 'ember'}`} disabled={openingStory} aria-busy={openingStory} onClick={() => void openStories(at)}>
                 {s.media_url && s.media_type === 'image' && <StoryPreviewMedia path={s.media_url} type="image" />}
                 {s.media_url && s.media_type === 'video' && <StoryPreviewMedia path={s.media_url} type="video" />}
                 <img className="ks-avatar" src={avatarOf(g.author)} alt="" />
@@ -172,7 +235,7 @@ export function StoriesBar({ me }: { me: string }) {
       </div>
       {error && <small role="alert">Stories could not load.</small>}
       {studio && <StoryStudio me={me} onClose={() => setStudio(false)} onShared={() => { setStudio(false); void load() }} />}
-      {viewing && <StoryViewer me={me} groups={viewing.groups} start={viewing.at} onClose={() => { setViewing(null); void load() }} />}
+      {viewing && <StoryViewer me={me} groups={viewing.groups} start={viewing.at} preparedMedia={viewing.preparedMedia} onClose={() => { setViewing(null); void load() }} />}
     </section>
   )
 }
