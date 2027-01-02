@@ -57,6 +57,15 @@ authRouter.get('/account-status', requireAuth, async (req, res) => {
     .eq('id', user.id).maybeSingle()
   if (error) throw new ApiError(503, 'account_status_unavailable', 'Your account status could not be checked. Please retry.')
   if (!data) throw new ApiError(404, 'profile_not_found', 'Your profile could not be found.')
+  const { data: adminMember, error: adminLookupError } = await db.from('admin_users').select('user_id').eq('user_id', user.id).maybeSingle()
+  if (adminLookupError) throw new ApiError(503, 'account_status_unavailable', 'Your account status could not be checked. Please retry.')
+  if (adminMember) {
+    if (data.account_status === 'suspended' || data.account_status === 'banned_forever') {
+      await db.from('profiles').update({ account_status: 'active', suspended_until: null, suspension_reason: null, suspension_started_at: null, suspended_by: null, restored_at: new Date().toISOString() }).eq('id', user.id)
+    }
+    await db.auth.admin.updateUserById(user.id, { ban_duration: 'none' })
+    return res.json({ status: 'active', profile: { ...data, account_status: 'active', suspended_until: null, suspension_reason: null } })
+  }
   if (data.account_status === 'suspended' && data.suspended_until && Date.parse(data.suspended_until) <= Date.now()) {
     await db.from('profiles').update({ account_status: 'active', suspended_until: null, suspension_reason: null, suspension_started_at: null, restored_at: new Date().toISOString() }).eq('id', user.id)
     return res.json({ status: 'active', profile: data })
