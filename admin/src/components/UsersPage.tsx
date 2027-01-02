@@ -17,7 +17,8 @@ export function UsersPage({ token, role, adminId }: { token: string; role: Admin
   const rows = (result.data?.users ?? []).filter((user) => [user.full_name, user.username, user.email, user.id].some((part) => part?.toLowerCase().includes(search.trim().toLowerCase())))
 
   const action = async (user: UserRow, kind: 'suspend' | 'restore' | 'ban') => {
-    if (kind === 'ban' && !window.confirm(`Ban ${user.email ?? user.id} for future access?`)) return
+    if (kind === 'ban' && !window.confirm(`Permanently ban ${user.email ?? user.id} from future access?`)) return
+    if (kind === 'restore' && !window.confirm(`Unsuspend ${user.email ?? user.id}? This restores normal access and clears any Supabase Auth ban so they can sign in again.`)) return
     const reason = kind === 'suspend' ? window.prompt(`Reason for suspending ${user.email ?? user.id}:`, 'Violation of KikiChat Community Guidelines') : ''
     if (kind === 'suspend' && (!reason || reason.trim().length < 5 || !window.confirm(`Suspend ${user.email ?? user.id} for 30 days? They will still be able to sign in to download their information and contact Help Center.`))) return
     setNotice('')
@@ -79,7 +80,7 @@ export function UsersPage({ token, role, adminId }: { token: string; role: Admin
               <td>{canManageRoles ? <select className="table-select" value={user.adminRole ?? 'none'} aria-label={`Administrator role for ${user.email ?? user.id}`} disabled={user.id === adminId} onChange={(event) => void setRole(user, event.target.value)}><option value="none">Member</option><option value="support_agent">Support Agent</option><option value="moderator">Moderator</option><option value="super_admin">Super Admin</option></select> : <StatusPill value={user.adminRole ?? 'member'} />}</td>
               <td><StatusPill value={user.banned ? 'suspended' : 'active'} /></td>
               <td><div className="button-row">
-                {canManage && !user.adminRole && <button className="button button-small button-ghost" onClick={() => void action(user, user.banned ? 'restore' : 'suspend')}><UserRound size={13} /> {user.banned ? 'Restore' : 'Suspend'}</button>}
+                {canManage && !user.adminRole && <button className="button button-small button-ghost" onClick={() => void action(user, user.banned ? 'restore' : 'suspend')}><UserRound size={13} /> {user.banned ? 'Unsuspend account' : 'Suspend account'}</button>}
                 {role === 'super_admin' && !user.adminRole && <button className="button button-small button-danger" onClick={() => void action(user, 'ban')}><UserRoundX size={13} /> Ban</button>}
               </div></td>
             </tr>)}
