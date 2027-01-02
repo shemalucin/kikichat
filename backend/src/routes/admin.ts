@@ -30,7 +30,7 @@ async function act(adminId: string, userId: string, action: string, reason = 'Ac
     if (await isAdmin(userId)) throw new ApiError(400, 'bad_request', 'Admin accounts cannot be suspended.')
     check(await admin.auth.admin.updateUserById(userId, { ban_duration: action === 'suspend' || action === 'restore' ? 'none' : DURATION[action as keyof typeof DURATION] }))
     const accountStatus = action === 'ban' ? 'banned_forever' : action === 'suspend' ? 'suspended' : 'active'
-    check(await admin.from('profiles').update({ account_status: accountStatus, suspended_until: action === 'suspend' ? new Date(Date.now() + 30 * 86400000).toISOString() : null, suspension_reason: action === 'suspend' ? reason : null, suspension_started_at: action === 'suspend' ? new Date().toISOString() : null, suspended_by: action === 'suspend' ? adminId : null, restored_at: action === 'restore' ? new Date().toISOString() : null }).eq('id', userId))
+    check(await admin.from('profiles').update({ account_status: accountStatus, suspended_until: action === 'suspend' ? new Date(Date.now() + 30 * 86400000).toISOString() : null, suspension_reason: action === 'suspend' ? reason : null, suspension_started_at: action === 'suspend' ? new Date().toISOString() : null, suspended_by: action === 'suspend' ? adminId : null }).eq('id', userId))
   } else throw new ApiError(400, 'bad_request', 'Unknown action.')
   await log(adminId, action, userId)
 }
