@@ -3,6 +3,7 @@ import { Heart, Link2, Play, X } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { markActivityIdsRead, markAllActivityRead, onActivity, rememberActivity } from './activity'
+import { notificationActorIds } from './notificationActorIds'
 import { avatarOf, imagesOf, mediaOf, onChange, type Post, type Profile } from './data'
 import { suspendPostAudioAutoplay } from './postAudioAutoplay'
 import { href } from './route'
@@ -156,7 +157,7 @@ export function NotificationsPage({ me, active }: { me: string; active: boolean 
   }, [])
 
   // Story rings. The database only returns stories this person is allowed to watch.
-  const actorKey = [...new Set((items ?? []).flatMap((item) => item.actors[0]?.id ? [item.actors[0].id] : []))].sort().join()
+  const actorKey = notificationActorIds(items ?? []).join()
   const loadStories = useCallback(async () => {
     if (!actorKey) return
     const { data, error } = await supabase.from('stories').select('*, author:profiles!stories_user_id_fkey(*)')
