@@ -40,7 +40,6 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
 
   if (profile === undefined) return <div className="page narrow"><p className="muted">Loading profile…</p></div>
   if (profile === null) return <div className="page narrow"><Empty title="Profile not found" text="This account may no longer exist." /></div>
-  const mine = profile.id === me
 
   const uploadAvatar = async (file: File) => {
     const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1] || 'jpg'
