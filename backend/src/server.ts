@@ -2,9 +2,15 @@ import { app, checkDatabase } from './app.js'
 import { env } from './config/env.js'
 import { runModerationBatch } from './services/moderation.service.js'
 import { publishScheduledDrafts } from './services/content-scheduler.service.js'
+import { cleanupExpiredStoryMedia } from './services/story-expiry.service.js'
 
 const moderationTimer = setInterval(() => { void runModerationBatch() }, 2500)
 moderationTimer.unref()
+
+// Database cron expires Story rows every five minutes. This worker cleans up their media files.
+void cleanupExpiredStoryMedia()
+const storyCleanupTimer = setInterval(() => { void cleanupExpiredStoryMedia() }, 60_000)
+storyCleanupTimer.unref()
 
 // Requires an always-on Node service. Publication is never before scheduled_at; network latency can delay it.
 void publishScheduledDrafts()

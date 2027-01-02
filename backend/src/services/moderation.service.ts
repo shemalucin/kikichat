@@ -62,6 +62,10 @@ async function video(buf: Buffer): Promise<Verdict> {
 
 const buckets: Record<string, string> = { messages: 'chat-attachments', stories: 'stories-media', posts: 'post-media', post_media: 'post-media' }
 function locate(table: string, url: string) {
+  const privateStory = url.startsWith('storage://stories-media-private/')
+    ? url.slice('storage://stories-media-private/'.length)
+    : null
+  if (privateStory) return { bucket: 'stories-media-private', path: decodeURIComponent(privateStory) }
   const m = url.match(/\/object\/(?:public|sign|authenticated)\/([^/]+)\/([^?]+)/)
   if (m) return { bucket: m[1]!, path: decodeURIComponent(m[2]!) }
   return /^https?:/i.test(url) ? null : { bucket: buckets[table]!, path: url }

@@ -1982,3 +1982,51 @@ textarea.field { min-height: 90px; resize: vertical; }
 
 
 
+
+
+/* Profile tabs use compact icon-only controls like a social media profile. */
+.platform .profile-page {
+  min-height: calc(100vh - 64px);
+  background: transparent;
+}
+.platform .profile-page .profile-card {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.platform .profile-page .profile-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(48px, 11vw, 116px);
+  min-height: 54px;
+  margin-top: 24px;
+  border-top: 1px solid var(--stroke);
+  border-bottom: 1px solid var(--stroke);
+}
+.platform .profile-page .profile-tabs button {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border: 0;
+  border-top: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+  transition: color .16s ease, border-color .16s ease;
+}
+.platform .profile-page .profile-tabs button.active {
+  color: var(--text);
+  border-top-color: var(--text);
+  background: transparent;
+}
+.platform .profile-page .profile-tabs button svg {
+  stroke-width: 2.4;
+}
+.platform .profile-page .profile-tabs button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -5px;
+}

@@ -162,9 +162,27 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
   const style = `none|${filter}|${gradient}`
 
   const uploadStoryMedia = async (file: Blob, filename: string) => {
+    if (file.type.startsWith('image/')) {
+      const safeName = filename.replace(/[^\\w.-]/g, '_').slice(-80)
+      const path = `${me}/${crypto.randomUUID()}-${safeName}`
+      setUploadProgress('Uploading private story image…')
+      const { data, error } = await supabase.storage.from('stories-media-private').upload(path, file, {
+        cacheControl: '3600', contentType: file.type, upsert: false,
+      })
+      if (error) throw error
+      return 'storage://stories-media-private/' + data.path
+    }
     return uploadDriveMedia(file, filename, 'private', (done, total) => {
       setUploadProgress(`Uploading privately to Google Drive ${Math.min(100, Math.round(done / total * 100))}%`)
     })
+  }
+  const deleteStoryMedia = async (url: string) => {
+    const prefix = 'storage://stories-media-private/'
+    if (url.startsWith(prefix)) {
+      await supabase.storage.from('stories-media-private').remove([url.slice(prefix.length)])
+      return
+    }
+    await deleteDriveMedia(url)
   }
   const saveDraft = async () => {
     setBusy(true);setUploadProgress('Preparing story draft…');audio.current?.pause();setPlaying(false)
@@ -187,7 +205,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
       toast('success','Your edited story is saved in Drafts.')
       onClose()
     }catch(e){
-      if(path)void deleteDriveMedia(path)
+      if(path)void deleteStoryMedia(path)
       toast('error',(e as Error).message||'Could not save story draft.')
     }finally{setBusy(false);setUploadProgress('')}
   }
@@ -204,7 +222,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
       if (error) throw error
       onShared()
     } catch (caught) {
-      if (path) void deleteDriveMedia(path)
+      if (path) void deleteStoryMedia(path)
       toast('error', (caught as Error).message || 'Your story was not shared. Try again.'); setBusy(false); setUploadProgress('')
     }
   }
@@ -214,7 +232,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
 
   return createPortal(
     <div className="ks ks-modal" role="dialog" aria-modal="true" aria-label="Create Kiki Story">
-      <GoogleDriveGate enabled={(mode === 'media' || mode === 'voice') && Boolean(file)} onCancel={onClose} />
+      <GoogleDriveGate enabled={Boolean(file && (file.type.startsWith('video/') || mode === 'voice'))} onCancel={onClose} />
       <div className="ks-studio">
         <header><button onClick={onClose} disabled={busy}><ChevronLeft size={16} /> Close</button><strong><span className="ks-live-dot" /> Create Story</strong>
           <button className="ks-secondary" disabled={!ready || busy} onClick={() => void saveDraft()}>{busy ? <><Loader2 className="ks-spin" size={16} /> {uploadProgress || 'Saving…'}</> : 'Save draft'}</button><button className="ks-primary" disabled={!ready || busy} onClick={() => void share()}>{busy ? <><Loader2 className="ks-spin" size={16} /> {uploadProgress || 'Publishing…'}</> : 'Share story'}</button></header>

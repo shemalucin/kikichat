@@ -145,7 +145,24 @@ function One({ me, story, count, index, muted, setMuted, next, prev, close }: { 
   const remove = async () => {
     const { error } = await supabase.from('stories').delete().eq('id', story.id)
     if (error) return toast('error', 'Could not delete the story.')
-    if (story.media_url) { if (/^https?:\/\//i.test(story.media_url)) await deleteDriveMedia(story.media_url); else await supabase.storage.from('stories-media').remove([story.media_url]) }
+    if (story.media_url) {
+      const privatePrefix = 'storage://stories-media-private/'
+      if (story.media_url.startsWith(privatePrefix)) {
+        await supabase.storage.from('stories-media-private').remove([story.media_url.slice(privatePrefix.length)])
+      } else if (story.media_url.includes('/api/drive/google/media/')) {
+        await deleteDriveMedia(story.media_url)
+      } else {
+        const markers = ['/object/public/stories-media/', '/object/sign/stories-media/', '/object/authenticated/stories-media/']
+        let storagePath = story.media_url
+        for (const marker of markers) {
+          const at = story.media_url.indexOf(marker)
+          if (at >= 0) { storagePath = decodeURIComponent(story.media_url.slice(at + marker.length).split('?')[0]!); break }
+        }
+        if (storagePath && !storagePath.startsWith('http://') && !storagePath.startsWith('https://')) {
+          await supabase.storage.from('stories-media').remove([storagePath])
+        }
+      }
+    }
     close()
   }
   const report = async () => {

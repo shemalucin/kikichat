@@ -1,6 +1,6 @@
 import { RichText } from '../emoji/RichText'
 import { useCallback, useEffect, useState } from 'react'
-import { Image as ImageIcon } from 'lucide-react'
+import { Clapperboard, Grid3X3, Image as ImageIcon } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { PremiumBadge } from './PremiumBadge'
 import { supabase } from '../lib/supabase'
@@ -10,7 +10,6 @@ import { Empty, FollowButton, PostGrid } from './ui'
 import { FollowPanel } from './FollowPanel'
 import { ProfileMenu } from './ProfileMenu'
 import { MessageButton } from './MessageButton'
-import { SavedCollections } from './SavedCollections'
 import { VerifiedName } from './VerifiedBadge'
 
 /** Your own profile (no username) or anyone else's. */
@@ -19,10 +18,8 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
 }) {
   const toast = useToast()
   const [profile, setProfile] = useState<Profile | null>()
-  const [tab, setTab] = useState(initialTab)
+  const [tab, setTab] = useState(initialTab === 'Videos' ? 'Videos' : 'Posts')
   const [posts, setPosts] = useState<Post[]>([])
-  const [saved, setSaved] = useState<Post[]>([])
-  const [liked, setLiked] = useState<Post[]>([])
   const [counts, setCounts] = useState({ followers: 0, following: 0 })
   const [followPanel, setFollowPanel] = useState<{ type: 'followers' | 'following' } | null>(null)
   const load = useCallback(async () => {
@@ -31,19 +28,12 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
     setProfile(person)
     if (!person) return
     const mine = person.id === me
-    const [postsResult, savedResult, followers, following] = await Promise.all([
+    const [postsResult, followers, following] = await Promise.all([
       supabase.from('posts').select(POST_FIELDS).eq('user_id', person.id).order('created_at', { ascending: false }),
-      mine ? supabase.from('saved_items').select('item_id,item_type,created_at').eq('user_id', me).in('item_type', ['post','video','spotlight']).order('created_at', { ascending: false }) : null,
       supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', person.id),
       supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', person.id),
     ])
     setPosts(asPosts(postsResult.data))
-    if (mine) {
-      // Loaded after the main posts are already on screen.
-      const likes = await supabase.from('likes').select(`posts(${POST_FIELDS})`).eq('user_id', me).order('created_at', { ascending: false }).limit(60)
-      setLiked(((likes.data ?? []) as unknown as { posts: Post | null }[]).flatMap((row) => row.posts ?? []))
-    }
-    if (mine) { const ids = (savedResult?.data ?? []).map((row: any) => row.item_id); if (ids.length) { const savedPosts = await supabase.from('posts').select(POST_FIELDS).in('id', ids); const byId = new Map(asPosts(savedPosts.data).map(post => [post.id, post])); setSaved(ids.flatMap((id: string) => byId.has(id) ? [byId.get(id)!] : [])) } else setSaved([]) }
     setCounts({ followers: followers.count || 0, following: following.count || 0 })
   }, [me, username])
   useEffect(() => { load(); return onChange(load) }, [load])
@@ -66,15 +56,11 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
     toast('success', 'Photo updated.')
   }
 
-  const visible = tab === 'Saved' && mine ? saved
-    : tab === 'Liked' && mine ? liked
-    : tab === 'Videos' ? posts.filter(isVideo)
-    : tab === 'Images' ? posts.filter((post) => post.media_type === 'image')
-    : posts
+  const visible = tab === 'Videos' ? posts.filter(isVideo) : posts
 
   return (
     <div className="profile-page">
-      <section className={`card profile-card ${tab === 'Liked' ? 'is-liked-view' : ''}`}>
+      <section className="profile-card">
         <header>
           <label className={`profile-avatar ${mine ? 'editable' : ''}`}>
             <img src={avatarOf(profile)} alt="" />
@@ -105,10 +91,10 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
             <strong>{counts.following}</strong><span>Following</span>
           </div>
         </div>
-        <nav className="tabs">{['Posts', 'Videos', 'Images', ...(mine ? ['Saved', 'Liked'] : [])].map((name) => (
-          <button key={name} className={tab === name ? 'active' : ''} onClick={() => setTab(name)}>{name}</button>
-        ))}</nav>
-        {tab === 'Saved' && mine && <SavedCollections me={me} />}
+        <nav className="profile-tabs" aria-label="Profile content" role="tablist">
+          <button type="button" role="tab" aria-label="Posts" aria-selected={tab === 'Posts'} title="Posts" className={tab === 'Posts' ? 'active' : ''} onClick={() => setTab('Posts')}><Grid3X3 size={21} strokeWidth={2.4} /></button>
+          <button type="button" role="tab" aria-label="Videos" aria-selected={tab === 'Videos'} title="Videos" className={tab === 'Videos' ? 'active' : ''} onClick={() => setTab('Videos')}><Clapperboard size={21} strokeWidth={2.4} /></button>
+        </nav>
         {visible.length ? <PostGrid posts={visible} /> : <Empty title={`No ${tab.toLowerCase()} yet`} />}
       </section>
       {followPanel && profile && (

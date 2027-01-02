@@ -100,6 +100,17 @@ export async function uploadDriveMedia(
 
 /** Resolves a private Drive attachment only after the backend checks conversation membership. */
 export async function resolveDriveMediaUrl(url: string): Promise<string> {
+  const privateStoryPrefix = 'storage://stories-media-private/'
+  if (url.startsWith(privateStoryPrefix)) {
+    const cached = resolved.get(url)
+    if (cached && cached.until > Date.now()) return cached.url
+    const path = url.slice(privateStoryPrefix.length)
+    if (!path || path.startsWith('/') || path.split('/').some((part) => part === '..')) throw new Error('Story image link is invalid.')
+    const { data, error } = await supabase.storage.from('stories-media-private').createSignedUrl(path, 60 * 60)
+    if (error || !data?.signedUrl) throw new Error(error?.message || 'You do not have access to this story image.')
+    resolved.set(url, { url: data.signedUrl, until: Date.now() + 50 * 60 * 1000 })
+    return data.signedUrl
+  }
   const parsed = new URL(url, apiBase())
   if (!parsed.pathname.includes('/api/drive/google/media/')) return url
   if (parsed.searchParams.has('signature')) return parsed.toString()
