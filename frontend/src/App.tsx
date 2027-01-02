@@ -87,6 +87,18 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    let active = true
+    if (!session?.access_token) { setAccountGate(null); setStatusChecked(true); return }
+    setStatusChecked(false)
+    fetch(`${API_URL}/api/auth/account-status`, { headers: { Authorization: `Bearer ${session.access_token}` } })
+      .then(async response => { if (!response.ok) throw new Error('Could not verify account status'); return response.json() })
+      .then(result => { if (active) setAccountGate({ status: result.status, profile: result.profile }) })
+      .catch(() => { if (active) setAccountGate({ status: 'unavailable', profile: null }) })
+      .finally(() => { if (active) setStatusChecked(true) })
+    return () => { active = false }
+  }, [session?.access_token])
+
+  useEffect(() => {
     if (!linkError || linkErrorShown) return
     linkErrorShown = true
     toast('error', /denied|cancel/i.test(linkError) ? 'Google sign-in was cancelled.' : `${linkError}. Please try again.`)
