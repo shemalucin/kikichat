@@ -256,10 +256,14 @@ adminRouter.patch('/reports/:id', requireAdminPermission('reports.review'), asyn
       }
     } else if (report.target_type === 'user') {
       if (await isAdmin(report.target_id)) throw new ApiError(400, 'bad_request', 'Admin accounts cannot be suspended from a user report.')
-      check(await admin.auth.admin.updateUserById(report.target_id, { ban_duration: DURATION.suspend }))
+      // Suspensions are enforced by the app-level account gate, not Supabase Auth, so users can still sign in to view the notice and export their data.
+      check(await admin.auth.admin.updateUserById(report.target_id, { ban_duration: 'none' }))
       check(await admin.from('profiles').update({
         account_status: 'suspended',
         suspended_until: new Date(Date.now() + 30 * 86400000).toISOString(),
+        suspension_reason: String(report.details || report.reason || 'Your account was suspended after a community report.').slice(0, 1000),
+        suspension_started_at: new Date().toISOString(),
+        suspended_by: adminId,
       }).eq('id', report.target_id))
     }
   }
