@@ -92,10 +92,16 @@ async function tokenRequest(params: URLSearchParams): Promise<{ access_token: st
   if (!response.ok || !data.access_token) throw new ApiError(502, 'google_oauth_failed', 'Google could not authorize KikiChat. Please reconnect and try again.')
   return { ...data, access_token: data.access_token }
 }
-async function getAccessToken(userId: string) {
-  const { data, error } = await admin.from('google_drive_connections').select('refresh_token_encrypted').eq('user_id', userId).maybeSingle()
+async function getAccessToken(userId: string, expectedEmail?: string) {
+  const { data, error } = await admin.from('google_drive_connections')
+    .select('refresh_token_encrypted,drive_email')
+    .eq('user_id', userId)
+    .maybeSingle()
   if (error) throw new ApiError(500, 'database_error', 'Could not load your Google Drive connection.')
   if (!data) throw new ApiError(409, 'google_drive_not_connected', 'Connect your Google Drive before uploading media.')
+  if (expectedEmail && data.drive_email?.trim().toLowerCase() !== expectedEmail.trim().toLowerCase()) {
+    throw new ApiError(409, 'google_drive_email_mismatch', 'Your KikiChat email no longer matches the connected Google account. Reconnect Google Drive using your current verified KikiChat email.')
+  }
   let refreshToken: string
   try { refreshToken = decrypt(data.refresh_token_encrypted) } catch { throw new ApiError(503, 'google_token_unavailable', 'Your Google Drive connection needs to be reset. Please reconnect it.') }
   const token = await tokenRequest(new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID!, client_secret: env.GOOGLE_CLIENT_SECRET!, refresh_token: refreshToken, grant_type: 'refresh_token' }))
@@ -127,7 +133,7 @@ googleDriveRouter.get('/connect', requireAuth, (req, res) => {
   configured()
   const account = req as AuthedRequest
   const accountEmail = account.user.email?.trim().toLowerCase()
-  if (!accountEmail) throw new ApiError(400, 'account_email_required', 'Add and verify an email address on your KikiChat account before connecting Google Drive.')
+  if (!accountEmail || !account.user.email_confirmed_at) throw new ApiError(400, 'account_email_required', 'Verify your KikiChat email address before connecting Google Drive.')
   const state = signState(owner(account), accountEmail, String(req.query.return_to || '#/settings'))
   const url = new URL('https://accounts.google.com/o/oauth2/v2/auth')
   url.search = new URLSearchParams({
@@ -214,11 +220,14 @@ googleDriveRouter.get('/status', requireAuth, async (req, res) => {
     .eq('user_id', owner(account))
     .maybeSingle()
   if (error) throw new ApiError(500, 'database_error', 'Could not check Google Drive connection.')
+  const accountEmail = account.user.email?.trim().toLowerCase() ?? ''
+  const sameEmail = Boolean(data?.drive_email && accountEmail && data.drive_email.trim().toLowerCase() === accountEmail)
   res.json({
     configured: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.GOOGLE_REDIRECT_URI),
-    connected: !!data,
+    connected: Boolean(data && sameEmail),
     email: data?.drive_email ?? null,
     accountEmail: account.user.email ?? null,
+    emailMismatch: Boolean(data && !sameEmail),
     connectedAt: data?.connected_at ?? null,
   })
 })
@@ -248,7 +257,7 @@ googleDriveRouter.post('/upload', requireAuth, (req, res, next) => upload(req, r
   }
   const userId = owner(req as AuthedRequest)
   const isPrivate = req.body?.visibility === 'private'
-  const accessToken = await getAccessToken(userId)
+  const accessToken = await getAccessToken(userId, (req as AuthedRequest).user.email || '')
   const folderId = await ensureFolder(accessToken, userId)
   const metadata = { name: file.originalname.replace(/[\\/\u0000-\u001f]/g, '_').slice(0, 180) || 'KikiChat media', parents: [folderId] }
   const fileBytes = file.buffer.buffer.slice(file.buffer.byteOffset, file.buffer.byteOffset + file.buffer.byteLength) as ArrayBuffer
@@ -297,7 +306,7 @@ googleDriveRouter.delete('/media/:id', requireAuth, async (req, res) => {
   const { data, error } = await admin.from('drive_media_assets').select('drive_file_id').eq('id', parsed.data).eq('user_id', userId).maybeSingle()
   if (error) throw new ApiError(500, 'database_error', 'Could not remove this upload.')
   if (!data) return void res.status(204).end()
-  const accessToken = await getAccessToken(userId)
+  const accessToken = await getAccessToken(userId, (req as AuthedRequest).user.email || '')
   const response = await fetch(DRIVE_API + '/files/' + encodeURIComponent(data.drive_file_id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + accessToken } })
   if (!response.ok && response.status !== 404) throw new ApiError(502, 'google_drive_error', 'Google Drive could not remove this upload.')
   const removed = await admin.from('drive_media_assets').delete().eq('id', parsed.data).eq('user_id', userId)
