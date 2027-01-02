@@ -8,6 +8,8 @@ import { StoryStudio } from './StoryStudio'
 import { StoryViewer } from './StoryViewer'
 import { resolveDriveMediaUrl } from '../driveMedia'
 import { storyMediaFallbackMessage, visibleStoryStickers, type StoryMediaStatus } from './presentation'
+import { prepareDecodedStoryMedia, storyVideoPoster } from './mediaPreparation'
+import { useToast } from '../../components/toast-context'
 import { VerifiedName } from '../VerifiedBadge'
 import './stories.css'
 
@@ -22,45 +24,9 @@ export async function preloadStoryMedia(story: Story): Promise<string> {
   if (!path || (story.media_type !== 'image' && story.media_type !== 'video')) return ''
   const privateMedia = path.startsWith('storage://stories-media-private/') || path.includes('/api/drive/google/media/')
   const src = privateMedia ? await resolveDriveMediaUrl(path) : mediaUrl(path)
-  if (!src) return ''
+  if (!src) throw new Error('Story media unavailable.')
 
-  if (story.media_type === 'image') {
-    const image = new Image()
-    image.decoding = 'async'
-    image.src = src
-    try {
-      if (typeof image.decode === 'function') await image.decode()
-      else if (!image.complete) await new Promise<void>((resolve) => {
-        image.addEventListener('load', () => resolve(), { once: true })
-        image.addEventListener('error', () => resolve(), { once: true })
-      })
-    } catch {
-      // The viewer's normal image error state handles an unavailable asset.
-    }
-    return src
-  }
-
-  const video = document.createElement('video')
-  video.preload = 'auto'
-  video.muted = true
-  video.playsInline = true
-  await new Promise<void>((resolve) => {
-    let settled = false
-    const finish = () => {
-      if (settled) return
-      settled = true
-      window.clearTimeout(timeout)
-      video.removeEventListener('loadeddata', finish)
-      video.removeEventListener('error', finish)
-      resolve()
-    }
-    const timeout = window.setTimeout(finish, 12000)
-    video.addEventListener('loadeddata', finish, { once: true })
-    video.addEventListener('error', finish, { once: true })
-    video.src = src
-    video.load()
-    if (video.readyState >= 2) finish()
-  })
+  await prepareDecodedStoryMedia(src, story.media_type)
   return src
 }
 
@@ -110,29 +76,42 @@ function left(date?: string) {
   return `${Math.floor(s / 86400)}d ${Math.floor(s / 3600) % 24}h ${Math.floor(s / 60) % 60}m ${s % 60}s`
 }
 
-function StoryPreviewMedia({ path, type }: { path: string; type: 'image' | 'video' }) {
+export function StoryPreviewMedia({ path, type }: { path: string; type: 'image' | 'video' }) {
   const media = useStoryMediaUrl(path)
   const [failed, setFailed] = useState(false)
-  useEffect(() => { setFailed(false) }, [media.src])
+  const [poster, setPoster] = useState<{ src: string; url?: string } | null>(null)
+  useEffect(() => {
+    let active = true
+    setFailed(false)
+    if (media.src && type === 'video') void prepareDecodedStoryMedia(media.src, 'video')
+      .then((asset) => { if (active) setPoster({ src: media.src, url: asset.poster }) })
+      .catch(() => { if (active) setFailed(true) })
+    return () => { active = false }
+  }, [media.src, type])
   const fallback = storyMediaFallbackMessage(media.status, failed)
   if (fallback) return <span className="ks-media ks-media-state" role="status">{fallback}</span>
   return type === 'image'
-    ? <img className="ks-media" src={media.src} alt="" loading="lazy" onError={() => setFailed(true)} />
-    : <video className="ks-media" src={media.src + '#t=0.1'} preload="metadata" muted playsInline onError={() => setFailed(true)} />
+    ? <img className="ks-media" src={media.src} alt="" loading="eager" decoding="async" onError={() => setFailed(true)} />
+    : poster?.src === media.src && poster.url
+      ? <img className="ks-media" src={poster.url} alt="" />
+      : <video className="ks-media" src={media.src} preload="auto" muted playsInline onError={() => setFailed(true)} />
 }
 
 /** The 9:16 card, shared by the studio preview and the viewer. */
-export function Canvas({ style, kind, src, music, stickers, onMove, onTap, extra, mediaStatus }: {
+export function Canvas({ style, kind, src, music, stickers, onMove, onTap, extra, mediaStatus, onMediaReady }: {
   style: string; kind: Story['media_type']; src?: string; music: Music | null; stickers: Sticker[]
   onMove?: (id: string, x: number, y: number) => void; onTap?: (id: string) => void; extra?: (s: Sticker) => ReactNode
-  mediaStatus?: StoryMediaStatus
+  mediaStatus?: StoryMediaStatus; onMediaReady?: () => void
 }) {
   const [frame, filter = 'original', gradient = 'ember'] = style.split('|')
   const moved = useRef(false)
   const [, tick] = useState(0)
+  const [videoReady, setVideoReady] = useState(false)
+  const poster = src ? storyVideoPoster(src) : undefined
   const [mediaFailed, setMediaFailed] = useState(false)
-  useEffect(() => { setMediaFailed(false) }, [src])
+  useEffect(() => { setMediaFailed(false); setVideoReady(false) }, [src])
   useEffect(() => { const t = window.setInterval(() => tick((n) => n + 1), 1000); return () => window.clearInterval(t) }, [])
+  useEffect(() => { if (kind !== 'image' && kind !== 'video') onMediaReady?.() }, [kind, onMediaReady])
   const mediaKind = kind === 'image' || kind === 'video'
   const mediaFallback = storyMediaFallbackMessage(mediaStatus ?? (src ? 'ready' : 'empty'), mediaFailed)
   const drag = (e: PointerEvent<HTMLDivElement>, id: string) => {
@@ -144,8 +123,9 @@ export function Canvas({ style, kind, src, music, stickers, onMove, onTap, extra
   }
   return (
     <div className={`ks-canvas frame-${frame} bg-${gradient} ${mediaKind ? 'ks-media-canvas' : ''}`}>
-      {src && kind === 'image' && <img className={`ks-media f-${filter}`} src={src} alt="" draggable={false} onError={() => setMediaFailed(true)} />}
-      {src && kind === 'video' && <video className={`ks-media f-${filter}`} src={src} autoPlay playsInline muted={Boolean(onMove)} loop={Boolean(onMove)} onError={() => setMediaFailed(true)} />}
+      {src && kind === 'image' && <img className={`ks-media f-${filter}`} src={src} alt="" draggable={false} onLoad={onMediaReady} onError={() => { setMediaFailed(true); onMediaReady?.() }} />}
+      {src && kind === 'video' && poster && !videoReady && <img className={`ks-media f-${filter}`} src={poster} alt="" onLoad={onMediaReady} />}
+      {src && kind === 'video' && <video className={`ks-media f-${filter}`} src={src} poster={poster} preload="auto" style={poster && !videoReady ? { visibility: 'hidden' } : undefined} onLoadedData={() => { setVideoReady(true); onMediaReady?.() }} autoPlay playsInline muted={Boolean(onMove)} loop={Boolean(onMove)} onError={() => { setMediaFailed(true); onMediaReady?.() }} />}
       {mediaKind && mediaFallback && <span className="ks-media-state" role="status">{mediaFallback}</span>}
       {visibleStoryStickers(stickers).map((s) => (
         <div key={s.id} className={`ks-sticker ks-${s.type} ${s.color ?? ''} ${s.font ?? ''} ${onMove ? 'drag' : ''}`} style={{ left: `${s.x}%`, top: `${s.y}%` }}
@@ -162,6 +142,8 @@ export function Canvas({ style, kind, src, music, stickers, onMove, onTap, extra
 }
 
 export function StoriesBar({ me }: { me: string }) {
+  const toast = useToast()
+  const opening = useRef(false)
   const [groups, setGroups] = useState<Group[]>([])
   const [error, setError] = useState(false)
   const [studio, setStudio] = useState(false)
@@ -199,17 +181,18 @@ export function StoriesBar({ me }: { me: string }) {
 
   const slide = (d: number) => row.current?.scrollBy({ left: d * 280, behavior: 'smooth' })
   const openStories = async (at: number) => {
-    if (openingStory) return
+    if (opening.current) return
     const firstStory = groups[at]?.stories[0]
     if (!firstStory) return
+    opening.current = true
     setOpeningStory(true)
     try {
       const src = await preloadStoryMedia(firstStory)
       setViewing({ groups, at, preparedMedia: src ? { storyId: firstStory.id, src } : undefined })
-    } catch {
-      // Still open the viewer so its normal unavailable-media state can be shown.
-      setViewing({ groups, at })
+    } catch (error) {
+      toast('error', error instanceof Error ? error.message : 'Story media unavailable.')
     } finally {
+      opening.current = false
       setOpeningStory(false)
     }
   }
@@ -221,7 +204,8 @@ export function StoriesBar({ me }: { me: string }) {
         <div className={`ks-row ${all ? 'all' : ''}`} ref={row}>
           <button className="ks-card add" onClick={() => setStudio(true)}><span><Camera size={22} /></span>Add Story</button>
           {groups.map((g, at) => {
-            const s = g.stories[g.stories.length - 1]
+            // The card previews the same story that opens on click.
+            const s = g.stories[0]
             return (
               <button key={g.author.id} className={`ks-card ${g.seen ? '' : 'unseen'} bg-${s.background_style.split('|')[2] ?? 'ember'}`} disabled={openingStory} aria-busy={openingStory} onClick={() => void openStories(at)}>
                 {s.media_url && s.media_type === 'image' && <StoryPreviewMedia path={s.media_url} type="image" />}

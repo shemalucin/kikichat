@@ -10,7 +10,7 @@ import { uploadDriveMedia, deleteDriveMedia, resolveDriveMediaUrl } from '../dri
 import { submitContentReport } from '../../lib/api'
 import { freshAudioUrl } from '../../music/catalog'
 import { avatarOf, nameOf, timeAgo, type Profile } from '../data'
-import { Canvas, useStoryMediaUrl, type Group, type Story } from './Stories'
+import { Canvas, preloadStoryMedia, useStoryMediaUrl, type Group, type Story } from './Stories'
 import { VerifiedName } from '../VerifiedBadge'
 
 type Act = { user_id: string; interaction_type: string; response_value: string }
@@ -18,22 +18,43 @@ type Seen = { viewed_at: string; viewer: Profile }
 
 export function StoryViewer({ me, groups, start, preparedMedia, onClose }: { me: string; groups: Group[]; start: number; preparedMedia?: { storyId: string; src: string }; onClose: () => void }) {
   const [at, setAt] = useState({ g: start, i: 0 })
+  const toast = useToast()
+  const navigating = useRef(false)
+  const mounted = useRef(true)
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
+  const [ready, setReady] = useState(false)
+  const mediaReady = useCallback(() => setReady(true), [])
+  const [prepared, setPrepared] = useState(preparedMedia)
+  const move = useCallback(async (target: { g: number; i: number }) => {
+    if (navigating.current) return
+    navigating.current = true
+    try {
+      const targetStory = groups[target.g].stories[target.i]
+      const src = await preloadStoryMedia(targetStory)
+      if (!mounted.current) return
+      setPrepared(src ? { storyId: targetStory.id, src } : undefined)
+      setReady(false)
+      setAt(target)
+    } catch (error) {
+      if (mounted.current) toast('error', error instanceof Error ? error.message : 'Story media unavailable.')
+    } finally { navigating.current = false }
+  }, [groups, toast])
   const [muted, setMuted] = useState(false)
   const group = groups[at.g]
   const story = group.stories[at.i]
   const next = useCallback(() => {
-    if (at.i + 1 < groups[at.g].stories.length) setAt({ g: at.g, i: at.i + 1 })
-    else if (at.g + 1 < groups.length) setAt({ g: at.g + 1, i: 0 })
+    if (at.i + 1 < groups[at.g].stories.length) void move({ g: at.g, i: at.i + 1 })
+    else if (at.g + 1 < groups.length) void move({ g: at.g + 1, i: 0 })
     else onClose()
-  }, [at, groups, onClose])
-  const prev = () => setAt(at.i > 0 ? { g: at.g, i: at.i - 1 } : at.g > 0 ? { g: at.g - 1, i: 0 } : at)
+  }, [at, groups, onClose, move])
+  const prev = () => { if (at.i > 0) void move({ g: at.g, i: at.i - 1 }); else if (at.g > 0) void move({ g: at.g - 1, i: 0 }) }
   return createPortal(
-    <div className="ks ks-modal" role="dialog" aria-modal="true" aria-label="Story">
-      <One key={story.id} me={me} story={story} preparedSrc={preparedMedia?.storyId === story.id ? preparedMedia.src : undefined} count={group.stories.length} index={at.i} muted={muted} setMuted={setMuted} next={next} prev={prev} close={onClose} />
+    <div className="ks ks-modal" style={{ visibility: ready ? 'visible' : 'hidden' }} role="dialog" aria-modal="true" aria-label="Story">
+      <One key={story.id} me={me} story={story} onMediaReady={mediaReady} preparedSrc={prepared?.storyId === story.id ? prepared.src : undefined} count={group.stories.length} index={at.i} muted={muted} setMuted={setMuted} next={next} prev={prev} close={onClose} />
     </div>, document.body)
 }
 
-function One({ me, story, preparedSrc, count, index, muted, setMuted, next, prev, close }: { me: string; story: Story; preparedSrc?: string; count: number; index: number; muted: boolean; setMuted: (v: boolean) => void; next: () => void; prev: () => void; close: () => void }) {
+function One({ me, story, preparedSrc, onMediaReady, count, index, muted, setMuted, next, prev, close }: { me: string; story: Story; preparedSrc?: string; onMediaReady: () => void; count: number; index: number; muted: boolean; setMuted: (v: boolean) => void; next: () => void; prev: () => void; close: () => void }) {
   const storyMedia = useStoryMediaUrl(story.media_url, preparedSrc)
   const storyMediaUrl = storyMedia.src
   const toast = useToast()
@@ -80,7 +101,9 @@ function One({ me, story, preparedSrc, count, index, muted, setMuted, next, prev
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
-  const paused = held || menu || typing || emojiOpen || drawer || sheet
+  const [mediaReady, setMediaReady] = useState(story.media_type !== 'image' && story.media_type !== 'video')
+  const markMediaReady = useCallback(() => { setMediaReady(true); onMediaReady() }, [onMediaReady])
+  const paused = !mediaReady || held || menu || typing || emojiOpen || drawer || sheet
 
   const loadPoll = useCallback(async () => {
     const { data } = await supabase.rpc('story_poll', { story: story.id })
@@ -225,7 +248,7 @@ function One({ me, story, preparedSrc, count, index, muted, setMuted, next, prev
           if (e.clientX - box.left < box.width * 0.3) prev(); else next()
         }}>
         <Canvas style={story.background_style} kind={story.media_type} music={story.music_data} stickers={story.sticker_data ?? []}
-          src={story.media_url && story.media_type !== 'voice' ? storyMediaUrl : ''} mediaStatus={storyMedia.status}
+          src={story.media_url && story.media_type !== 'voice' ? storyMediaUrl : ''} mediaStatus={storyMedia.status} onMediaReady={markMediaReady}
           extra={(s) => s.type === 'poll' ? <span className="ks-opts">{(['a', 'b'] as const).map((k) => <button key={k} disabled={mine || voted} onClick={() => void act('poll_vote', k)}>{s[k]}{poll && ` ${total ? Math.round((poll[k] ?? 0) / total * 100) : 0}%`}</button>)}</span>
             : s.type === 'qa' && !mine ? <span className="ks-opts"><EmojiField grow onOpenChange={setEmojiOpen}><input aria-label="Your answer" maxLength={500} value={answer} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} onChange={(e) => setAnswer(e.target.value)} /></EmojiField><button onPointerDown={(e) => e.preventDefault()} onClick={() => { if (answer.trim()) { void act('qa_reply', answer.trim()); setAnswer('') } }}>Send</button></span>
             : s.type === 'mood' && !mine ? <button onClick={() => void act('reaction', s.text)}>React</button> : null} />

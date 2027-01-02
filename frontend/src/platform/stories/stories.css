@@ -343,6 +343,8 @@
   background-color: #050505;
 }
 
+.ks button.ks-card:disabled { opacity: 1; }
+
 .ks-card > .ks-media {
   z-index: 0;
   opacity: 1 !important;
