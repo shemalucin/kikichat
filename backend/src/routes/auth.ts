@@ -1,4 +1,6 @@
 import { Router } from 'express'
+import { admin as db } from '../lib/supabase.js'
+import { ApiError } from '../lib/errors.js'
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js'
 import { emailLimiter, loginLimiter, lookupLimiter, otpVerifyLimiter, refreshLimiter, registerLimiter } from '../middleware/rateLimit.js'
 import { avatarUpload } from '../middleware/upload.js'
@@ -45,6 +47,48 @@ authRouter.post('/verify-reset-otp', otpVerifyLimiter, async (req, res) => {
 authRouter.post('/complete-password-reset', otpVerifyLimiter, async (req, res) => {
   const { email, resetToken, password } = completePasswordResetSchema.parse(req.body ?? {})
   res.json(await auth.completePasswordReset(email, resetToken, password))
+})
+
+
+authRouter.get('/account-status', requireAuth, async (req, res) => {
+  const { user } = req as AuthedRequest
+  const { data, error } = await db.from('profiles')
+    .select('id,username,full_name,avatar_url,account_status,suspended_until,suspension_reason,suspension_started_at')
+    .eq('id', user.id).maybeSingle()
+  if (error) throw new ApiError(503, 'account_status_unavailable', 'Your account status could not be checked. Please retry.')
+  if (!data) throw new ApiError(404, 'profile_not_found', 'Your profile could not be found.')
+  if (data.account_status === 'suspended' && data.suspended_until && Date.parse(data.suspended_until) <= Date.now()) {
+    await db.from('profiles').update({ account_status: 'active', suspended_until: null, suspension_reason: null, suspension_started_at: null, restored_at: new Date().toISOString() }).eq('id', user.id)
+    return res.json({ status: 'active', profile: data })
+  }
+  res.json({ status: data.account_status ?? 'active', profile: data })
+})
+
+authRouter.get('/data-export', requireAuth, async (req, res) => {
+  const userId = (req as AuthedRequest).user.id
+  const exportData: Record<string, unknown> = {
+    exportedAt: new Date().toISOString(),
+    account: null,
+    posts: [], stories: [], follows: [], followers: [], likes: [], comments: [],
+    messagesSent: [], notifications: [], drafts: [], supportRequests: [],
+  }
+  const jobs: Array<[string, string, string]> = [
+    ['account','profiles','id'], ['posts','posts','user_id'], ['stories','stories','user_id'],
+    ['follows','follows','follower_id'], ['followers','follows','following_id'],
+    ['likes','likes','user_id'], ['comments','comments','user_id'],
+    ['messagesSent','messages','sender_id'], ['notifications','notifications','recipient_id'],
+    ['drafts','content_drafts','user_id'], ['supportRequests','help_support_tickets','user_id'],
+  ]
+  for (const [key, table, column] of jobs) {
+    try {
+      const { data, error } = await db.from(table).select('*').eq(column, userId).limit(10000)
+      if (error) continue
+      exportData[key] = key === 'account' ? data?.[0] ?? null : data ?? []
+    } catch { /* optional feature table */ }
+  }
+  res.setHeader('Content-Type', 'application/json; charset=utf-8')
+  res.setHeader('Content-Disposition', 'attachment; filename="kikichat-my-information.json"')
+  res.json(exportData)
 })
 
 authRouter.get('/me', requireAuth, async (req, res) => {
