@@ -74,7 +74,12 @@ async function handle(job: Job) {
   const p = job.payload
   const files: Array<StoredMedia | DriveMedia> = []
   let bad: Verdict | null = null, unscanned = false
-  if (p.content) { const v = await moderate(p.content); if (v.flagged) bad = v }
+  // A provider timeout is not an approval and should not exhaust the queue retry budget.
+  // Keep the item in review for a human moderator while preserving its private media.
+  if (p.content) {
+    try { const v = await moderate(p.content); if (v.flagged) bad = v }
+    catch (error) { unscanned = true; console.error('Text moderation deferred to review for job', job.id, error) }
+  }
 
   for (const url of new Set<string>([p.media_url, ...(p.media_urls || [])].filter(Boolean))) {
     const driveMatch = String(url).match(/\/api\/drive\/google\/media\/([0-9a-f-]{36})(?:[?#].*)?$/i)
@@ -84,11 +89,16 @@ async function handle(job: Job) {
       const file: DriveMedia = { kind: 'drive', assetId: driveMatch[1]!, userId: job.user_id, buf: asset.buffer, type: asset.mimeType }
       files.push(file)
       if (bad) continue
-      let verdict: Verdict | null = null
-      if (file.type.startsWith('image/')) verdict = await image(file.buf, file.type)
-      else if (file.type.startsWith('video/')) verdict = await video(file.buf)
-      else unscanned = true
-      if (verdict?.flagged) bad = verdict
+      try {
+        let verdict: Verdict | null = null
+        if (file.type.startsWith('image/')) verdict = await image(file.buf, file.type)
+        else if (file.type.startsWith('video/')) verdict = await video(file.buf)
+        else unscanned = true
+        if (verdict?.flagged) bad = verdict
+      } catch (error) {
+        unscanned = true
+        console.error('Drive media moderation deferred to review for job', job.id, error)
+      }
       continue
     }
     const at = locate(job.source_table, url)
@@ -97,11 +107,16 @@ async function handle(job: Job) {
     const file: StoredMedia = { kind: 'storage', ...at, buf: Buffer.from(await blob.arrayBuffer()), type: blob.type }
     files.push(file)
     if (bad) continue
-    let verdict: Verdict | null = null
-    if (file.type.startsWith('image/')) verdict = await image(file.buf, file.type)
-    else if (file.type.startsWith('video/')) verdict = await video(file.buf)
-    else unscanned = true
-    if (verdict?.flagged) bad = verdict
+    try {
+      let verdict: Verdict | null = null
+      if (file.type.startsWith('image/')) verdict = await image(file.buf, file.type)
+      else if (file.type.startsWith('video/')) verdict = await video(file.buf)
+      else unscanned = true
+      if (verdict?.flagged) bad = verdict
+    } catch (error) {
+      unscanned = true
+      console.error('Stored media moderation deferred to review for job', job.id, error)
+    }
   }
 
   const status = bad ? 'removed' : unscanned ? 'review' : 'approved'
