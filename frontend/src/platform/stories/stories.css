@@ -433,3 +433,9 @@
     border-radius: 0;
   }
 }
+
+
+/* Do not flash a black placeholder while the first story asset URL resolves. */
+.ks-canvas.ks-media-canvas { background: transparent !important; }
+.ks-canvas.ks-media-canvas > .ks-media-state { display: none !important; }
+.ks-viewer .ks-tap { background: transparent !important; }
