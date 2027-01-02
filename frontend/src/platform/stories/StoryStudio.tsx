@@ -163,7 +163,7 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
 
   const uploadStoryMedia = async (file: Blob, filename: string) => {
     if (file.type.startsWith('image/')) {
-      const safeName = filename.replace(/[^\\w.-]/g, '_').slice(-80)
+      const safeName = filename.replace(/[^a-zA-Z0-9_.-]/g, '_').slice(-80)
       const path = `${me}/${crypto.randomUUID()}-${safeName}`
       setUploadProgress('Uploading private story image…')
       const { data, error } = await supabase.storage.from('stories-media-private').upload(path, file, {
