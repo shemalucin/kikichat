@@ -193,10 +193,10 @@ export async function login(identifier: string, password: string) {
     // writing the profile. Convert that orphaned Auth-only ban into the
     // application suspension gate, so the user can authenticate to read the
     // notice and contact support instead of being rejected by Supabase.
-    if (authBanActive && !isAdminMember && !['suspended', 'banned_forever'].includes(accountStatus)) {
+    if (authBanActive && !isAdminMember && !['suspended_review', 'banned_forever'].includes(accountStatus)) {
       const startedAt = new Date()
       const { error: profileUpdateError } = await admin.from('profiles').update({
-        account_status: 'suspended',
+        account_status: 'suspended_review',
         suspended_until: new Date(startedAt.getTime() + 30 * 86400000).toISOString(),
         suspension_reason: 'Your account has been suspended by KikiChat administration. Sign in to review this notice and contact the Help Center if you believe this is a mistake.',
         suspension_started_at: startedAt.toISOString(),
@@ -206,7 +206,7 @@ export async function login(identifier: string, password: string) {
 
     // Suspended users must still be able to sign in to the restricted notice
     // page. Their app-level account status, not a Supabase Auth ban, blocks access.
-    if (authBanActive || ['suspended', 'banned_forever'].includes(accountStatus) || isAdminMember) {
+    if (authBanActive || ['suspended_review', 'banned_forever'].includes(accountStatus) || isAdminMember) {
       const { data: cleared, error: unbanError } = await admin.auth.admin.updateUserById(userId, { ban_duration: 'none' })
       if (unbanError) throw fromAuthError(unbanError)
       if (cleared.user?.banned_until && Date.parse(cleared.user.banned_until) > Date.now()) {
