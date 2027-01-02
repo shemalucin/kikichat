@@ -156,7 +156,7 @@ export function NotificationsPage({ me, active }: { me: string; active: boolean 
   }, [])
 
   // Story rings. The database only returns stories this person is allowed to watch.
-  const actorKey = [...new Set((items ?? []).map((item) => item.actors[0].id))].sort().join()
+  const actorKey = [...new Set((items ?? []).flatMap((item) => item.actors[0]?.id ? [item.actors[0].id] : []))].sort().join()
   const loadStories = useCallback(async () => {
     if (!actorKey) return
     const { data, error } = await supabase.from('stories').select('*, author:profiles!stories_user_id_fkey(*)')
