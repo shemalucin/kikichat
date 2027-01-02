@@ -2030,3 +2030,20 @@ textarea.field { min-height: 90px; resize: vertical; }
   outline: 2px solid var(--accent);
   outline-offset: -5px;
 }
+
+
+/* Profile avatar ring while the account has an active 24-hour Story. */
+.profile-avatar.has-active-story {
+  position: relative;
+  padding: 4px !important;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg,#ff3b30,#ff9500,#ffcc00,#34c759,#00c7be,#007aff,#af52de,#ff2d55,#ff3b30);
+  animation: profile-story-rainbow 8s linear infinite;
+}
+.profile-avatar.has-active-story > img {
+  border: 3px solid #050505;
+  box-sizing: border-box;
+  border-radius: 50%;
+}
+@keyframes profile-story-rainbow { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .profile-avatar.has-active-story { animation: none; } }
