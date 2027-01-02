@@ -241,20 +241,20 @@ export function VideoStudio({ source, saved, onClose, onDone, doneLabel = 'Use v
   }
 
   const clipMedia = clip && media.get(clip.media)
-  const needClip = clip ? <p className="st-hint">Applies to clip {current!.index + 1}. Tap a clip on the timeline to change which.</p> : null
+  const needClip = clip ? <p className="ed-hint">Applies to clip {current!.index + 1}. Tap a clip on the timeline to change which.</p> : null
   const everyClip = (change: Partial<Clip>, label: string) => project.clips.length > 1 && <button type="button" onClick={() => patch({ clips: project.clips.map((c) => ({ ...c, ...change })) })}>{label}</button>
 
   const panel = <>
     {tool === 'clip' && clip && <>
       {needClip}
-      <div className="st-tiles">
+      <div className="ed-tiles">
         <button type="button" onClick={split}><Scissors />Split</button>
         <button type="button" onClick={() => patch({ clips: project.clips.flatMap((c) => c.id === clip.id ? [c, { ...c, id: uid() }] : [c]) })}><Copy />Duplicate</button>
         <button type="button" onClick={() => patchClip({ turns: (clip.turns + 1) % 4 })}><RotateCw />Rotate</button>
         <button type="button" aria-pressed={clip.flip} onClick={() => patchClip({ flip: !clip.flip })}><FlipVertical2 />Mirror</button>
         <button type="button" disabled={current!.index === 0} onClick={() => reorder(clip.id, current!.index - 1)}><ArrowLeft />Earlier</button>
         <button type="button" disabled={current!.index === project.clips.length - 1} onClick={() => reorder(clip.id, current!.index + 1)}><ArrowRight />Later</button>
-        <button type="button" className="st-danger" disabled={project.clips.length < 2} onClick={() => { patch({ clips: project.clips.filter((c) => c.id !== clip.id) }); setSelection(null) }}><Trash2 />Delete</button>
+        <button type="button" className="ed-danger" disabled={project.clips.length < 2} onClick={() => { patch({ clips: project.clips.filter((c) => c.id !== clip.id) }); setSelection(null) }}><Trash2 />Delete</button>
       </div>
       {clipMedia?.kind === 'image'
         ? <Section title="Length"><Slider label="Photo duration" min={.5} max={30} step={.1} reset={3} unit="s" value={clip.out} set={(out) => patchClip({ out }, 'out')} /></Section>
@@ -275,53 +275,53 @@ export function VideoStudio({ source, saved, onClose, onDone, doneLabel = 'Use v
       </Section>
     </>}
     {tool === 'media' && <>
-      <div className="st-drop"><FileButton accept="video/*,image/*" multiple onFiles={(f) => void addFiles(f)}><FilePlus2 size={22} />Add videos or photos</FileButton></div>
-      <p className="st-hint">New clips join the end of the timeline and merge into one video.</p>
+      <div className="ed-drop"><FileButton accept="video/*,image/*" multiple onFiles={(f) => void addFiles(f)}><FilePlus2 size={22} />Add videos or photos</FileButton></div>
+      <p className="ed-hint">New clips join the end of the timeline and merge into one video.</p>
       <Chips label="Video shape" options={['9:16', '4:5', '1:1', '16:9']} value={project.ratio} set={(ratio) => patch({ ratio })} />
       <Chips label="Background behind fitted clips" options={[['black', 'Black'], ['white', 'White'], ['blur', 'Blur']]} value={project.background} set={(background) => patch({ background })} />
     </>}
     {tool === 'audio' && <>
-      {clip && clipMedia?.kind === 'video' && <div className="st-group"><h4>Sound of clip {current!.index + 1}</h4>
+      {clip && clipMedia?.kind === 'video' && <div className="ed-group"><h4>Sound of clip {current!.index + 1}</h4>
         <button type="button" aria-pressed={clip.muted} onClick={() => patchClip({ muted: !clip.muted })}>{clip.muted ? <><VolumeX size={16} />Muted</> : <><Volume2 size={16} />Mute clip</>}</button>
         <Slider label="Clip volume" min={0} max={2} step={.05} reset={1} value={clip.volume} set={(volume) => patchClip({ volume }, 'vol')} />
         <Slider label="Fade in" min={0} max={5} step={.1} unit="s" value={clip.fadeIn} set={(fadeIn) => patchClip({ fadeIn }, 'fi')} />
         <Slider label="Fade out" min={0} max={5} step={.1} unit="s" value={clip.fadeOut} set={(fadeOut) => patchClip({ fadeOut }, 'fo')} />
       </div>}
       <Section title="Overall"><Slider label="All clip sound" min={0} max={2} step={.05} reset={1} value={project.master} set={(master) => patch({ master }, 'master')} /></Section>
-      <div className="st-group"><h4>Music and voiceover</h4>
-        <button type="button" className="st-primary" onClick={() => { pause(); setMusic(true) }}><Music2 size={16} />Add a song at {clock(time)}</button>
+      <div className="ed-group"><h4>Music and voiceover</h4>
+        <button type="button" className="ed-primary" onClick={() => { pause(); setMusic(true) }}><Music2 size={16} />Add a song at {clock(time)}</button>
         <button type="button" onClick={() => void record()}>{mic ? <><Square size={15} />Stop recording</> : <><Mic size={15} />Record voiceover at playhead</>}</button>
         {project.sounds.length > 1 && <Chips options={project.sounds.map((s, i) => [s.id, `Track ${i + 1}`] as [string, string])} value={sound?.id ?? ''} set={(id) => setSelection({ type: 'sound', id })} />}
       </div>
-      {sound && <div className="st-group st-selected"><h4>{media.get(sound.media)?.file.name}</h4>
+      {sound && <div className="ed-group ed-selected"><h4>{media.get(sound.media)?.file.name}</h4>
         <Slider label="Volume" min={0} max={1.5} step={.05} reset={.8} value={sound.volume} set={(volume) => patchSound({ volume }, 'v')} />
         <Slider label="Starts at" min={0} max={total} step={.1} unit="s" value={sound.start} set={(start) => patchSound({ start }, 's')} />
         <Slider label="Skip into track" min={0} max={Math.max(0, sound.out - .2)} step={.1} unit="s" value={sound.in} set={(v) => patchSound({ in: v }, 'in')} />
         <Slider label="Fade in" min={0} max={8} step={.1} unit="s" value={sound.fadeIn} set={(fadeIn) => patchSound({ fadeIn }, 'fi')} />
         <Slider label="Fade out" min={0} max={8} step={.1} unit="s" value={sound.fadeOut} set={(fadeOut) => patchSound({ fadeOut }, 'fo')} />
-        <button type="button" className="st-danger" onClick={() => { patch({ sounds: project.sounds.filter((s) => s.id !== sound.id) }); setSelection(null) }}><Trash2 size={15} />Remove track</button>
+        <button type="button" className="ed-danger" onClick={() => { patch({ sounds: project.sounds.filter((s) => s.id !== sound.id) }); setSelection(null) }}><Trash2 size={15} />Remove track</button>
       </div>}
     </>}
     {(tool === 'text' || tool === 'sticker') && <OverlayPanel mode={tool} layers={project.layers} selected={selectedLayer} select={(id) => setSelection(id ? { type: 'layer', id } : null)} change={layerChange} addAt={Math.min(time, Math.max(0, total - 1))} duration={total} />}
     {tool === 'subtitles' && <>
-      <button type="button" className="st-primary" onClick={() => { const start = Math.min(time, Math.max(0, total - .5)), id = uid(); patch({ cues: [...project.cues, { id, start, end: Math.min(total, start + 2.5), text: '' }].sort((a, b) => a.start - b.start) }); setSelection({ type: 'cue', id }); pause() }}><Captions size={16} />Add subtitle at {clock(time)}</button>
-      <div className="st-row">
+      <button type="button" className="ed-primary" onClick={() => { const start = Math.min(time, Math.max(0, total - .5)), id = uid(); patch({ cues: [...project.cues, { id, start, end: Math.min(total, start + 2.5), text: '' }].sort((a, b) => a.start - b.start) }); setSelection({ type: 'cue', id }); pause() }}><Captions size={16} />Add subtitle at {clock(time)}</button>
+      <div className="ed-row">
         <FileButton accept=".srt,.vtt,text/vtt" onFiles={([f]) => void f.text().then((t) => { const cues = parseSubtitles(t); if (!cues.length) return setError('No subtitles were found in that file.'); patch({ cues }) })}>Import .srt or .vtt</FileButton>
         <button type="button" disabled={!project.cues.length} onClick={() => download(new Blob([toSrt(project.cues)], { type: 'text/plain' }), `${baseName(source.name)}.srt`)}>Save .srt</button>
       </div>
-      {project.cues.map((c) => <div key={c.id} className={`st-cue ${selection?.id === c.id ? 'st-selected' : ''}`} onFocus={() => setSelection({ type: 'cue', id: c.id })}>
+      {project.cues.map((c) => <div key={c.id} className={`ed-cue ${selection?.id === c.id ? 'ed-selected' : ''}`} onFocus={() => setSelection({ type: 'cue', id: c.id })}>
         <EmojiField><textarea rows={2} aria-label="Subtitle text" placeholder="Type what is said" value={c.text} onChange={(e) => patchCue(c.id, { text: e.target.value }, 't')} /></EmojiField>
         <label>From<input type="number" step={.1} min={0} value={Number(c.start.toFixed(1))} onChange={(e) => patchCue(c.id, { start: Math.max(0, Math.min(Number(e.target.value), c.end - .2)) })} /></label>
         <label>To<input type="number" step={.1} min={0} value={Number(c.end.toFixed(1))} onChange={(e) => patchCue(c.id, { end: Math.max(Number(e.target.value), c.start + .2) })} /></label>
         <button type="button" aria-label="Delete subtitle" onClick={() => patch({ cues: project.cues.filter((x) => x.id !== c.id) })}><Trash2 size={15} /></button>
       </div>)}
-      <div className="st-group"><h4>Subtitle style</h4>
+      <div className="ed-group"><h4>Subtitle style</h4>
         <Chips options={Object.keys(FONTS)} value={project.subStyle.font} set={(font) => patch({ subStyle: { ...project.subStyle, font } })} />
         <Slider label="Size" min={.03} max={.12} step={.005} reset={.05} value={project.subStyle.size} set={(size) => patch({ subStyle: { ...project.subStyle, size } }, 'ssize')} />
         <Slider label="Height on screen" min={.08} max={.92} step={.01} reset={.84} value={project.subStyle.y} set={(y) => patch({ subStyle: { ...project.subStyle, y } }, 'sy')} />
-        <div className="st-row">
-          <label className="st-color">Text<input type="color" value={project.subStyle.color} onChange={(e) => patch({ subStyle: { ...project.subStyle, color: e.target.value } }, 'sc')} /></label>
-          <label className="st-color"><input type="checkbox" checked={Boolean(project.subStyle.bg)} onChange={(e) => patch({ subStyle: { ...project.subStyle, bg: e.target.checked ? '#000000b0' : '' } })} />Background</label>
+        <div className="ed-row">
+          <label className="ed-color">Text<input type="color" value={project.subStyle.color} onChange={(e) => patch({ subStyle: { ...project.subStyle, color: e.target.value } }, 'sc')} /></label>
+          <label className="ed-color"><input type="checkbox" checked={Boolean(project.subStyle.bg)} onChange={(e) => patch({ subStyle: { ...project.subStyle, bg: e.target.checked ? '#000000b0' : '' } })} />Background</label>
         </div>
       </div>
     </>}
@@ -329,13 +329,13 @@ export function VideoStudio({ source, saved, onClose, onDone, doneLabel = 'Use v
     {tool === 'adjust' && clip && <>{needClip}<AdjustPanel look={clip.look} set={setLook} />{everyClip({ look: clip.look }, 'Apply to all clips')}</>}
     {tool === 'effects' && clip && <>{needClip}<EffectPanel look={clip.look} set={setLook} sample={sampleCanvas} />{everyClip({ look: clip.look }, 'Apply to all clips')}</>}
     {tool === 'transitions' && (project.clips.length < 2
-      ? <><p className="st-hint">A transition joins two clips. Split a clip under Edit, or add another one.</p><FileButton accept="video/*,image/*" multiple onFiles={(f) => void addFiles(f)}>Add a clip</FileButton></>
+      ? <><p className="ed-hint">A transition joins two clips. Split a clip under Edit, or add another one.</p><FileButton accept="video/*,image/*" multiple onFiles={(f) => void addFiles(f)}>Add a clip</FileButton></>
       : current && (() => {
         const target = current.index === 0 ? project.clips[1] : current.clip, index = project.clips.indexOf(target)
         const change = (c: Partial<Clip>, key = '') => history.set((p) => ({ ...p, clips: p.clips.map((x) => x.id === target.id ? { ...x, ...c } : x) }), key)
         return <>
-          <p className="st-hint">Between clip {index} and clip {index + 1}.</p>
-          <div className="st-tiles">{TRANSITIONS.map(([transition, label]) => <button type="button" key={transition} aria-pressed={target.transition === transition}
+          <p className="ed-hint">Between clip {index} and clip {index + 1}.</p>
+          <div className="ed-tiles">{TRANSITIONS.map(([transition, label]) => <button type="button" key={transition} aria-pressed={target.transition === transition}
             onClick={() => { change({ transition }); const at = layout(project.clips.map((c) => c === target ? { ...c, transition } : c))[index]; seek(Math.max(0, at.start - .5)); void engine.current?.play() }}>{TRANSITION_ICONS[transition]}{label}</button>)}</div>
           {target.transition !== 'none' && <Slider label="Duration" min={.2} max={2} step={.1} reset={.6} unit="s" value={target.transitionTime} set={(transitionTime) => change({ transitionTime }, 'tt')} />}
           {project.clips.length > 2 && <button type="button" onClick={() => patch({ clips: project.clips.map((c, i) => i ? { ...c, transition: target.transition, transitionTime: target.transitionTime } : c) })}>Use between all clips</button>}
@@ -345,18 +345,18 @@ export function VideoStudio({ source, saved, onClose, onDone, doneLabel = 'Use v
 
   return <Shell title="Video editor" tools={TOOLS} tool={tool} setTool={(t) => { setTool(t); if (selection?.type === 'layer') setSelection(null) }} history={history} onClose={onClose}
     dirty={history.value !== (opened.project ?? history.value)} busy={job} panel={panel}
-    actions={<button className="st-primary" disabled={!project.clips.length || Boolean(loading) || job} onClick={() => { pause(); setDialog(true) }}><Download size={16} />Export</button>}
+    actions={<button className="ed-primary" disabled={!project.clips.length || Boolean(loading) || job} onClick={() => { pause(); setDialog(true) }}><Download size={16} />Export</button>}
     view={<>
-      {(error || loading) && <p className={error ? 'st-error' : 'st-note'} role={error ? 'alert' : 'status'}>{error || loading}</p>}
+      {(error || loading) && <p className={error ? 'ed-error' : 'ed-note'} role={error ? 'alert' : 'status'}>{error || loading}</p>}
       <Stage canvas={canvas} width={width} height={height} layers={job ? [] : project.layers.filter((l) => time >= l.start && time < l.end)} selected={selectedLayer}
         select={(id) => select(id ? { type: 'layer', id } : null)} patch={(id, p, key) => layerChange((all) => all.map((l) => l.id === id ? { ...l, ...p } : l), key)} />
-      <div className="st-bar">
-        <div className="st-transport">
-          <button className="st-icon" aria-label="Back to start" title="Back to start" disabled={job} onClick={() => seek(0)}><SkipBack size={18} /></button>
-          <button className="st-play" aria-label={playing ? 'Pause' : 'Play'} disabled={job || !project.clips.length} onClick={toggle}>{playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}</button>
+      <div className="ed-bar">
+        <div className="ed-transport">
+          <button className="ed-icon" aria-label="Back to start" title="Back to start" disabled={job} onClick={() => seek(0)}><SkipBack size={18} /></button>
+          <button className="ed-play" aria-label={playing ? 'Pause' : 'Play'} disabled={job || !project.clips.length} onClick={toggle}>{playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}</button>
           <output>{clock(time)} <small>/ {clock(total)}</small></output>
-          <button className="st-icon" aria-label="Split at playhead" title="Split (S)" disabled={job} onClick={split}><Scissors size={18} /></button>
-          <button className="st-icon" aria-label="Delete selected" title="Delete" disabled={job} onClick={removeSelected}><Trash2 size={18} /></button>
+          <button className="ed-icon" aria-label="Split at playhead" title="Split (S)" disabled={job} onClick={split}><Scissors size={18} /></button>
+          <button className="ed-icon" aria-label="Delete selected" title="Delete" disabled={job} onClick={removeSelected}><Trash2 size={18} /></button>
         </div>
       </div>
       {music && <Dialog title="Add a song" close={() => setMusic(false)}>
@@ -366,25 +366,25 @@ export function VideoStudio({ source, saved, onClose, onDone, doneLabel = 'Use v
       {(dialog || job) && <Dialog title={job ? 'Exporting your video' : result ? 'Your video is ready' : 'Export video'} close={job ? undefined : () => { setDialog(false); dropResult() }}>
         {job ? <>
           <progress max={total} value={time} />
-          <p className="st-hint">{Math.round(time / (total || 1) * 100)}%. Export runs in real time. Keep this screen open.</p>
+          <p className="ed-hint">{Math.round(time / (total || 1) * 100)}%. Export runs in real time. Keep this screen open.</p>
           <button onClick={() => engine.current?.cancel()}>Cancel export</button>
         </> : result ? <>
-          <video className="st-result" src={result.url} controls playsInline />
-          <p className="st-hint">{megabytes(result.file.size)}, {res}p {result.file.type.split('/')[1].toUpperCase()}</p>
+          <video className="ed-result" src={result.url} controls playsInline />
+          <p className="ed-hint">{megabytes(result.file.size)}, {res}p {result.file.type.split('/')[1].toUpperCase()}</p>
           {(result.file.size > maxBytes) && <p role="alert">This is over the {Math.round(maxBytes / 1048576)} MB upload limit. You can still download it, or export again at a lower resolution.</p>}
-          <div className="st-row end">
+          <div className="ed-row end">
             <button onClick={dropResult}>Change settings</button>
             <button onClick={() => download(result.file, result.file.name)}><Download size={16} />Download</button>
-            <button className="st-primary" disabled={result.file.size > maxBytes} onClick={() => onDone(result.file, { media: [...media.values()], project })}>{doneLabel}</button>
+            <button className="ed-primary" disabled={result.file.size > maxBytes} onClick={() => onDone(result.file, { media: [...media.values()], project })}>{doneLabel}</button>
           </div>
         </> : !VIDEO_FORMATS.length ? <p role="alert">This browser cannot export video. Update it, or use Chrome, Edge or Safari.</p> : <>
           <Chips label="Resolution" options={[[480, '480p'], [720, '720p'], [1080, '1080p'], [1440, '1440p']]} value={res} set={setRes} />
           <Chips label="Frame rate" options={[[24, '24 fps'], [30, '30 fps'], [60, '60 fps']]} value={fps} set={setFps} />
           <Chips label="Format" options={VIDEO_FORMATS} value={format} set={setFormat} />
           <Chips label="Quality" options={[[1.5, 'Best'], [1, 'High'], [.55, 'Smaller file']]} value={quality} set={setQuality} />
-          <p className="st-hint">{clock(total)} long, about {megabytes(total * (bitrate + 192000) / 8)}.</p>
+          <p className="ed-hint">{clock(total)} long, about {megabytes(total * (bitrate + 192000) / 8)}.</p>
           {tooLong && <p role="alert">Keep it to {maxSeconds} seconds or less. Trim or delete clips first.</p>}
-          <div className="st-row end"><button className="st-primary" disabled={tooLong} onClick={() => void exportVideo()}>Start export</button></div>
+          <div className="ed-row end"><button className="ed-primary" disabled={tooLong} onClick={() => void exportVideo()}>Start export</button></div>
         </>}
       </Dialog>}
     </>}

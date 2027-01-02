@@ -54,7 +54,7 @@ function CropBox({ crop, ratio, set }: { crop: Crop; ratio: number; set: (c: Cro
     }
     set({ x: left, y: top, w: right - left, h: bottom - top })
   }
-  return <div className="st-crop" style={{ left: `${crop.x * 100}%`, top: `${crop.y * 100}%`, width: `${crop.w * 100}%`, height: `${crop.h * 100}%` }}
+  return <div className="ed-crop" style={{ left: `${crop.x * 100}%`, top: `${crop.y * 100}%`, width: `${crop.w * 100}%`, height: `${crop.h * 100}%` }}
     onPointerDown={down} onPointerMove={move} onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}>
     {(ratio ? ['nw', 'ne', 'sw', 'se'] : ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']).map((edge) => <i key={edge} data-edge={edge} className={edge} />)}
   </div>
@@ -161,17 +161,17 @@ export function PhotoStudio({ photos: given, edits: saved, onBack, onDone, doneL
     {!canGrade() && ['filters', 'adjust', 'effects'].includes(tool) && <p role="alert">This browser has graphics acceleration off, so colour tools are unavailable.</p>}
     {tool === 'crop' && <>
       <Chips label="Aspect ratio" options={['Free', 'Original', ...Object.keys(RATIOS)]} value={edit.aspect} set={setAspect} />
-      <div className="st-group"><h4>Rotate and flip</h4><div className="st-row">
+      <div className="ed-group"><h4>Rotate and flip</h4><div className="ed-row">
         <button type="button" onClick={() => rotate(-1)}><RotateCcw size={16} />Left</button>
         <button type="button" onClick={() => rotate(1)}><RotateCw size={16} />Right</button>
         <button type="button" aria-pressed={edit.flipH} onClick={() => update({ flipH: !edit.flipH, crop: { ...edit.crop, x: 1 - edit.crop.x - edit.crop.w } })}><FlipVertical2 size={16} />Mirror</button>
         <button type="button" aria-pressed={edit.flipV} onClick={() => update({ flipV: !edit.flipV, crop: { ...edit.crop, y: 1 - edit.crop.y - edit.crop.h } })}><FlipHorizontal2 size={16} />Flip</button>
       </div></div>
       <Slider label="Straighten" min={-45} max={45} step={.5} value={edit.angle} set={(angle) => update({ angle }, 'angle')} unit="°" />
-      <div className="st-group"><h4>Resize</h4>
-        <label className="st-field">Width in pixels<input type="number" min={16} max={4096} placeholder={String(out.w)} value={edit.outWidth || ''} onChange={(e) => update({ outWidth: Math.min(4096, Math.max(0, Math.round(Number(e.target.value)))) }, 'width')} /></label>
+      <div className="ed-group"><h4>Resize</h4>
+        <label className="ed-field">Width in pixels<input type="number" min={16} max={4096} placeholder={String(out.w)} value={edit.outWidth || ''} onChange={(e) => update({ outWidth: Math.min(4096, Math.max(0, Math.round(Number(e.target.value)))) }, 'width')} /></label>
         <Chips options={[[0, 'Original'], [2048, '2048'], [1080, '1080'], [720, '720']]} value={edit.outWidth} set={(outWidth) => update({ outWidth })} />
-        <p className="st-hint">Saves at {out.w} × {out.h}. Height follows the crop.</p>
+        <p className="ed-hint">Saves at {out.w} × {out.h}. Height follows the crop.</p>
       </div>
       <button type="button" onClick={() => update({ crop: FULL, aspect: 'Free', turns: 0, angle: 0, flipH: false, flipV: false, outWidth: 0 })}>Reset crop and size</button>
     </>}
@@ -181,9 +181,9 @@ export function PhotoStudio({ photos: given, edits: saved, onBack, onDone, doneL
     {(tool === 'text' || tool === 'sticker') && <OverlayPanel mode={tool} layers={edit.layers} selected={selected} select={select} change={setLayers} addAt={0} />}
     {tool === 'draw' && <>
       <Chips label="Brush" options={[['pen', 'Pen'], ['marker', 'Highlighter'], ['eraser', 'Eraser']]} value={brush.tool} set={(t) => setBrush({ ...brush, tool: t })} />
-      <label className="st-color">Colour<input type="color" value={brush.color} onChange={(e) => setBrush({ ...brush, color: e.target.value })} /></label>
+      <label className="ed-color">Colour<input type="color" value={brush.color} onChange={(e) => setBrush({ ...brush, color: e.target.value })} /></label>
       <Slider label="Brush size" min={.003} max={.1} step={.001} reset={.015} value={brush.width} set={(width) => setBrush({ ...brush, width })} />
-      <div className="st-row">
+      <div className="ed-row">
         <button type="button" disabled={!edit.strokes.length} onClick={() => update((e) => ({ strokes: e.strokes.slice(0, -1) }))}>Remove last stroke</button>
         <button type="button" disabled={!edit.strokes.length} onClick={() => update({ strokes: [] })}>Clear drawing</button>
       </div>
@@ -193,29 +193,29 @@ export function PhotoStudio({ photos: given, edits: saved, onBack, onDone, doneL
 
   return <Shell title="Photo editor" tools={TOOLS} tool={tool} setTool={(t) => { setTool(t); select('') }} history={history} onClose={onBack} dirty={history.value !== start} busy={busy} panel={panel}
     actions={<>
-      <button disabled={busy || !img} onClick={() => setExporting(true)}><Download size={16} /><span className="st-wide">Export</span></button>
-      <button className="st-primary" disabled={busy || !img} onClick={() => void finish()}>{busy ? 'Saving…' : doneLabel}</button>
+      <button disabled={busy || !img} onClick={() => setExporting(true)}><Download size={16} /><span className="ed-wide">Export</span></button>
+      <button className="ed-primary" disabled={busy || !img} onClick={() => void finish()}>{busy ? 'Saving…' : doneLabel}</button>
     </>}
     view={<>
-      {error && <p className="st-error" role="alert">{error}</p>}
+      {error && <p className="ed-error" role="alert">{error}</p>}
       <Stage canvas={canvas} width={size.w} height={size.h} layers={cropping ? [] : edit.layers} selected={selected} draw={draw}
         select={(id) => { select(id); const l = edit.layers.find((x) => x.id === id); if (l) setTool(l.kind === 'text' ? 'text' : 'sticker') }}
         patch={(id, p, key) => setLayers((all) => all.map((l) => l.id === id ? { ...l, ...p } : l), key)}>
         {cropping && !compare && <CropBox crop={edit.crop} ratio={ratio} set={(crop) => update({ crop }, 'crop')} />}
       </Stage>
-      <div className="st-bar">
+      <div className="ed-bar">
         <button aria-pressed={compare} onPointerDown={() => setCompare(true)} onPointerUp={() => setCompare(false)} onPointerLeave={() => setCompare(false)} onPointerCancel={() => setCompare(false)}
           onKeyDown={(e) => { if (e.key === ' ') setCompare(true) }} onKeyUp={() => setCompare(false)}><Eye size={16} />Hold to compare</button>
-        {photos.length > 1 && <div className="st-thumbs">{photos.map((p, i) => <button key={p.id} aria-label={`Edit photo ${i + 1}`} aria-pressed={i === at} onClick={() => { setAt(i); select('') }}><img src={p.url} alt="" /></button>)}</div>}
+        {photos.length > 1 && <div className="ed-thumbs">{photos.map((p, i) => <button key={p.id} aria-label={`Edit photo ${i + 1}`} aria-pressed={i === at} onClick={() => { setAt(i); select('') }}><img src={p.url} alt="" /></button>)}</div>}
       </div>
       {exporting && <Dialog title="Export photo" close={busy ? undefined : () => setExporting(false)}>
         <Chips label="Format" options={FORMATS} value={format} set={setFormat} />
         {format !== 'image/png' && <Slider label="Quality" min={40} max={100} reset={92} value={quality} set={setQuality} unit="%" />}
         <Chips label="Width" options={[[0, 'Original'], [4096, '4096'], [2048, '2048'], [1080, '1080'], [720, '720']]} value={edit.outWidth} set={(outWidth) => update({ outWidth })} />
-        <p className="st-hint">{out.w} × {out.h} pixels</p>
-        <div className="st-row end">
+        <p className="ed-hint">{out.w} × {out.h} pixels</p>
+        <div className="ed-row end">
           {photos.length > 1 && <button disabled={busy} onClick={() => void run(async () => { for (const p of photos) { const f = await render(p); download(f, f.name) } })}>Download all {photos.length}</button>}
-          <button className="st-primary" disabled={busy} onClick={() => void run(async () => { const f = await render(photo); download(f, f.name); setError(''); console.info(`Saved ${f.name} (${megabytes(f.size)})`) })}><Download size={16} />{busy ? 'Saving…' : 'Download photo'}</button>
+          <button className="ed-primary" disabled={busy} onClick={() => void run(async () => { const f = await render(photo); download(f, f.name); setError(''); console.info(`Saved ${f.name} (${megabytes(f.size)})`) })}><Download size={16} />{busy ? 'Saving…' : 'Download photo'}</button>
         </div>
       </Dialog>}
     </>} />

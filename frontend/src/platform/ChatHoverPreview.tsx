@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { avatarOf, nameOf, timeAgo } from './data'
 import { type Conversation } from './chatTypes'
 import { href } from './route'
+import { VerifiedName } from './VerifiedBadge'
 
 export function ChatHoverPreview({ me }: { me: string }) {
   const [conversations, setConversations] = useState<Conversation[]>([])
@@ -79,7 +80,7 @@ export function ChatHoverPreview({ me }: { me: string }) {
                     <img src={avatarOf(user)} alt="" />
                   </div>
                   <div className="preview-item-content">
-                    <strong>{nameOf(user)}</strong>
+                    <strong><VerifiedName userId={user?.id}>{nameOf(user)}</VerifiedName></strong>
                     <small>
                       {lastMsg
                         ? lastMsg.content.length > 30

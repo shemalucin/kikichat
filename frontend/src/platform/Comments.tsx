@@ -8,6 +8,7 @@ import { submitContentReport } from '../lib/api'
 import { avatarOf, notifyChange, timeAgo, type Post, type Profile } from './data'
 import { href } from './route'
 import { PremiumBadge } from './PremiumBadge'
+import { VerifiedName } from './VerifiedBadge'
 
 type Reply = { id: string; comment_id: string; user_id: string; body: string; created_at: string; profiles: Profile }
 type Comment = Omit<Reply, 'comment_id'> & { comment_likes: { user_id: string }[] }
@@ -82,7 +83,7 @@ export function Comments({ post, me, autoFocus, focus }: { post: Post; me: strin
   const line = (item: Reply | Comment) => (
     <>
       <img src={avatarOf(item.profiles)} alt="" />
-      <p><a href={href('u', item.profiles?.username)}>{item.profiles?.username}</a> <PremiumBadge userId={item.profiles?.id} /> <RichText text={item.body}/></p>
+      <p><a href={href('u', item.profiles?.username)}><VerifiedName userId={item.profiles?.id}>{item.profiles?.username}</VerifiedName></a> <PremiumBadge userId={item.profiles?.id} /> <RichText text={item.body}/></p>
     </>
   )
 

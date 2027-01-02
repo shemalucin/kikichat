@@ -13,6 +13,7 @@ import { Onboarding } from './Onboarding'
 import { HeaderMenu } from './HeaderMenu'
 import { SidebarMoreMenu } from './SidebarMoreMenu'
 import { HeaderNotifications } from './HeaderNotifications'
+import { UnreadBadge } from './UnreadBadge'
 import { useUnreadTotal } from './unread'
 import { useActivityBadge } from './activity'
 import { getPrefs, setPrefs, usePrefs } from './prefs'
@@ -22,6 +23,9 @@ import './refined-ui.css'
 import './platform-completion.css'
 import './black-orange.css'
 import './theme-overrides.css'
+// Part of the shell, so Settings and its skeleton are styled before either renders.
+import './settings.css'
+import { SettingsSkeleton } from './SettingsSkeleton'
 
 const LegalPage = lazy(() => import('./LegalPage').then((m) => ({ default: m.LegalPage })))
 const HomeFeed = lazy(() => import('./HomeFeed').then((m) => ({ default: m.HomeFeed })))
@@ -82,9 +86,13 @@ export function Platform({ session }: { session: Session }) {
     notifications: { count: unreadActivity, what: 'notifications' },
   }
 
+  const [profileFailed, setProfileFailed] = useState(false)
   const loadProfile = useCallback(async () => {
-    const { data } = await supabase.from('profiles').select('*').eq('id', me).maybeSingle()
-    setProfile(data)
+    setProfileFailed(false)
+    const { data, error } = await supabase.from('profiles').select('*').eq('id', me).maybeSingle()
+    // A failed refresh keeps the profile already on screen.
+    if (error || !data) setProfileFailed(true)
+    else setProfile(data)
   }, [me])
 
   useEffect(() => { loadProfile() }, [loadProfile])
@@ -146,7 +154,7 @@ export function Platform({ session }: { session: Session }) {
               {group.items.map(({ name, page, icon: Icon, hasPreview }) => (
                 <div key={page} className={`nav-${page} ${hasPreview ? 'sidebar-chat-wrap' : ''}`}>
                   <button className={base.page === page ? 'active' : ''} title={t(name)} aria-current={base.page === page ? 'page' : undefined} onClick={() => go(page)}>
-                    {badges[page] ? <i className="nav-icon"><Icon size={23} />{badges[page].count > 0 && <b className="nav-badge" aria-label={`${badges[page].count} unread ${badges[page].what}`}>{badges[page].count > 99 ? '99+' : badges[page].count}</b>}</i> : <Icon size={23} />}<span>{t(name)}</span>
+                    {badges[page] ? <i className="nav-icon"><Icon size={23} /><UnreadBadge count={badges[page].count} what={badges[page].what} /></i> : <Icon size={23} />}<span>{t(name)}</span>
                   </button>
                 </div>
               ))}
@@ -165,7 +173,7 @@ export function Platform({ session }: { session: Session }) {
         </div>
       </aside></>}
       <main className="main-content">
-        <Suspense fallback={<p className="muted page">Loading…</p>}>
+        <Suspense fallback={base.page === 'settings' ? <SettingsSkeleton /> : <p className="muted page">Loading…</p>}>
         {base.page === 'help' ? <HelpCenterPage />
           : base.page === 'terms' ? <LegalPage kind="terms" />
           : base.page === 'privacy' ? <LegalPage kind="privacy" />
@@ -180,6 +188,7 @@ export function Platform({ session }: { session: Session }) {
           : base.page === 'drafts' ? <DraftsPage />
           : base.page === 'notifications' ? <NotificationsPage me={me} active={route.page !== 'p'} />
           : base.page === 'profile' ? <ProfilePage key={`me-${base.arg}`} me={me} initialTab={base.arg || 'Posts'} onChanged={loadProfile} />
+          : base.page === 'settings' && !profile ? <SettingsSkeleton failed={profileFailed} onRetry={() => void loadProfile()} />
           : base.page === 'settings' ? <Settings me={me} email={session.user.email ?? ''} profile={profile} onChanged={loadProfile} />
           : base.page === 'u' ? <ProfilePage key={base.arg} me={me} username={base.arg} onChanged={loadProfile} />
           : <HomeFeed me={me} profile={profile} />}
@@ -190,4 +199,3 @@ export function Platform({ session }: { session: Session }) {
     </div>
   )
 }
-

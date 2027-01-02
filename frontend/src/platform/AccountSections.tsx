@@ -6,6 +6,7 @@ import { CountryInput } from './CountryInput'
 import { nameOf, type Profile } from './data'
 import { translate } from './i18n'
 import { usePrefs } from './prefs'
+import { VerifiedName } from './VerifiedBadge'
 
 type Row = Record<string, string | boolean | string[] | null>
 
@@ -21,13 +22,15 @@ export function AccountSections({ section, me, email }: { section: string; me: s
   const [password, setPassword] = useState('')
   const [noticePrefs,setNoticePrefs]=useState<Record<string,boolean>>({})
   const [saving,setSaving]=useState(false)
+  const [failed,setFailed]=useState(false)
+  const [attempt,setAttempt]=useState(0)
   const [hiddenWords,setHiddenWords]=useState('')
   const [searchResults,setSearchResults]=useState<Profile[]>([])
 
   useEffect(() => {
     let live = true
     void supabase.from('user_settings').select('*').eq('user_id', me).maybeSingle()
-      .then(({ data, error }) => { if (live && !error) { setRow(data ?? {}); setHiddenWords((data?.hidden_words ?? []).join(', ')) } })
+      .then(({ data, error }) => { if (live && error) setFailed(true); if (live && !error) { setRow(data ?? {}); setHiddenWords((data?.hidden_words ?? []).join(', ')) } })
     void supabase.from('notification_preferences').select('*').eq('user_id',me).maybeSingle()
       .then(({data})=>{ if(live) setNoticePrefs({
         likes:data?.likes??true,comments:data?.comments??true,follows:data?.follows??true,
@@ -40,7 +43,7 @@ export function AccountSections({ section, me, email }: { section: string; me: s
     void loadPeople('muted_accounts','muted_user_id').then((items)=>{if(live)setMuted(items)})
     void loadPeople('restricted_accounts','restricted_user_id').then((items)=>{if(live)setRestricted(items)})
     return () => { live = false }
-  }, [me])
+  }, [me, attempt])
 
   async function loadPeople(table: 'blocks'|'muted_accounts'|'restricted_accounts', key: string) {
     const owner = table === 'blocks' ? 'blocker_id' : 'user_id'
@@ -61,7 +64,8 @@ export function AccountSections({ section, me, email }: { section: string; me: s
     return ()=>{live=false;window.clearTimeout(timer)}
   },[query,section,me])
 
-  if (!row) return <p className="muted">Loading your settings…</p>
+  if (failed) return <p className="muted" role="alert">Could not load these settings. <button type="button" className="secondary-button" onClick={() => { setFailed(false); setAttempt((n) => n + 1) }}>Try again</button></p>
+  if (!row || (section === 'Notifications' && !Object.keys(noticePrefs).length)) return <p className="muted" role="status">Loading your settings…</p>
 
   const save = async (change: Row) => {
     setSaving(true)
@@ -122,8 +126,8 @@ export function AccountSections({ section, me, email }: { section: string; me: s
   const listPeople = (items: Profile[], kind: 'blocked'|'muted'|'restricted') => (
     <div className="setting-list">
       <EmojiField><input className="field" placeholder={`Search ${kind} accounts`} value={query} onChange={(e)=>setQuery(e.target.value)} /></EmojiField>
-      {items.filter((p)=>`${p.username} ${nameOf(p)}`.toLowerCase().includes(query.toLowerCase())).map((p)=><div className="setting-row" key={p.id}><span>@{p.username}</span><button className="secondary-button" onClick={()=>kind==='blocked'?void unblock(p.id):void removePerson(kind==='muted'?'muted_accounts':'restricted_accounts',p.id)}>{kind==='blocked'?t('Unblock'):t('Remove')}</button></div>)}
-      {kind !== 'blocked' && searchResults.filter((p)=>!items.some((item)=>item.id===p.id)).map((p)=><div className="setting-row" key={p.id}><span>@{p.username}</span><button className="secondary-button" onClick={()=>void addPerson(kind==='muted'?'muted_accounts':'restricted_accounts',p)}>{kind==='muted'?t('Mute'):t('Restrict')}</button></div>)}
+      {items.filter((p)=>`${p.username} ${nameOf(p)}`.toLowerCase().includes(query.toLowerCase())).map((p)=><div className="setting-row" key={p.id}><span><VerifiedName userId={p.id}>@{p.username}</VerifiedName></span><button className="secondary-button" onClick={()=>kind==='blocked'?void unblock(p.id):void removePerson(kind==='muted'?'muted_accounts':'restricted_accounts',p.id)}>{kind==='blocked'?t('Unblock'):t('Remove')}</button></div>)}
+      {kind !== 'blocked' && searchResults.filter((p)=>!items.some((item)=>item.id===p.id)).map((p)=><div className="setting-row" key={p.id}><span><VerifiedName userId={p.id}>@{p.username}</VerifiedName></span><button className="secondary-button" onClick={()=>void addPerson(kind==='muted'?'muted_accounts':'restricted_accounts',p)}>{kind==='muted'?t('Mute'):t('Restrict')}</button></div>)}
       {!items.length&&<p className="muted">{t('No accounts yet')} ({t(kind)}).</p>}
     </div>
   )

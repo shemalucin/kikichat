@@ -15,7 +15,10 @@ export type AdminIdentity = {
 
 export type Overview = Record<string, number>
 
+export type BadgeTier = 'blue' | 'white'
+
 export type UserRow = {
+  verification: BadgeTier | null
   id: string
   email?: string
   username?: string

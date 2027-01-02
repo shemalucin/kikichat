@@ -877,3 +877,9 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Loading placeholder --------------------------------------------------- */
+.settings-v3 .st-skel { display: block; height: 44px; border-radius: 12px; background: #111113; animation: st-pulse 1.2s ease-in-out infinite alternate; }
+.settings-v3 .st-skel-list { display: grid; align-content: start; gap: 12px; }
+@keyframes st-pulse { to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .settings-v3 .st-skel { animation: none; } }

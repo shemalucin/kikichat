@@ -5,6 +5,7 @@ import { avatarOf, nameOf } from './data'
 import { go, href } from './route'
 import { Thumb } from './ui'
 import { useSearch } from './searchHooks'
+import { VerifiedName } from './VerifiedBadge'
 
 export function SearchBox({ initial = '', autoFocus }: { initial?: string; autoFocus?: boolean }) {
   const [text, setText] = useState(initial)
@@ -16,11 +17,11 @@ export function SearchBox({ initial = '', autoFocus }: { initial?: string; autoF
 
   const options = loading || !wanted ? [] : [
     ...people.map((person) => ({
-      key: person.id, to: href('u', person.username), group: 'People',
+      key: person.id, userId: person.id as string | undefined, to: href('u', person.username), group: 'People',
       image: <img src={avatarOf(person)} alt="" />, title: nameOf(person), detail: `@${person.username}`,
     })),
     ...posts.slice(0, 5).map((post) => ({
-      key: post.id, to: href('p', post.id), group: 'Videos and posts',
+      key: post.id, userId: undefined, to: href('p', post.id), group: 'Videos and posts',
       image: <Thumb post={post} />, title: post.caption || `Post by ${nameOf(post.profiles)}`, detail: `@${post.profiles?.username}`,
     })),
   ]
@@ -71,7 +72,7 @@ export function SearchBox({ initial = '', autoFocus }: { initial?: string; autoF
               <div key={option.key}>
                 {option.group !== options[index - 1]?.group && <h4>{option.group}</h4>}
                 <button type="button" role="option" id={`${listId}-${index}`} aria-selected={index === active} onClick={() => choose(option.to)}>
-                  {option.image}<span><strong>{option.title}</strong><small>{option.detail}</small></span>
+                  {option.image}<span><strong><VerifiedName userId={option.userId}>{option.title}</VerifiedName></strong><small>{option.detail}</small></span>
                 </button>
               </div>
             ))}

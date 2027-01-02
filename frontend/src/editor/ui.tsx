@@ -56,29 +56,29 @@ export function Shell({ title, tools, tool, setTool, history, actions, panel, vi
   }, [history, busy])
   return createPortal(
     <div className={`st ${timeline ? 'has-time' : ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={root}>
-      <header className="st-top">
-        <button className="st-icon" aria-label="Close editor" disabled={busy} onClick={() => dirty ? setAsking(true) : onClose()}><X size={20} /></button>
+      <header className="ed-top">
+        <button className="ed-icon" aria-label="Close editor" disabled={busy} onClick={() => dirty ? setAsking(true) : onClose()}><X size={20} /></button>
         <h2>{title}</h2>
-        <button className="st-icon" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!history.canUndo || busy} onClick={history.undo}><Undo2 size={18} /></button>
-        <button className="st-icon" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!history.canRedo || busy} onClick={history.redo}><Redo2 size={18} /></button>
-        <div className="st-actions">{actions}</div>
+        <button className="ed-icon" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!history.canUndo || busy} onClick={history.undo}><Undo2 size={18} /></button>
+        <button className="ed-icon" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!history.canRedo || busy} onClick={history.redo}><Redo2 size={18} /></button>
+        <div className="ed-actions">{actions}</div>
       </header>
-      <nav className="st-rail" aria-label="Editing tools">
+      <nav className="ed-rail" aria-label="Editing tools">
         {tools.map((t) => <button key={t.id} aria-pressed={tool === t.id} onClick={() => setTool(t.id)}>{t.icon}<span>{t.label}</span></button>)}
       </nav>
-      <aside className="st-panel"><h3>{tools.find((t) => t.id === tool)?.label}</h3><fieldset disabled={busy}>{panel}</fieldset></aside>
-      <main className="st-view">{view}</main>
-      {timeline && <section className="st-time">{timeline}</section>}
+      <aside className="ed-panel"><h3>{tools.find((t) => t.id === tool)?.label}</h3><fieldset disabled={busy}>{panel}</fieldset></aside>
+      <main className="ed-view">{view}</main>
+      {timeline && <section className="ed-time">{timeline}</section>}
       {asking && <Dialog title="Discard your edits?" close={() => setAsking(false)}>
         <p>Your changes in this editor will be lost.</p>
-        <div className="st-row end"><button onClick={() => setAsking(false)}>Keep editing</button><button className="st-danger" onClick={onClose}>Discard</button></div>
+        <div className="ed-row end"><button onClick={() => setAsking(false)}>Keep editing</button><button className="ed-danger" onClick={onClose}>Discard</button></div>
       </Dialog>}
     </div>, document.body)
 }
 
 export function Dialog({ title, close, children }: { title: string; close?: () => void; children: ReactNode }) {
-  return <div className="st-shade"><div className="st-dialog" role="dialog" aria-label={title}>
-    <header><h3>{title}</h3>{close && <button className="st-icon" aria-label="Close" onClick={close}><X size={18} /></button>}</header>
+  return <div className="ed-shade"><div className="ed-dialog" role="dialog" aria-label={title}>
+    <header><h3>{title}</h3>{close && <button className="ed-icon" aria-label="Close" onClick={close}><X size={18} /></button>}</header>
     {children}
   </div></div>
 }
@@ -86,21 +86,21 @@ export function Dialog({ title, close, children }: { title: string; close?: () =
 export function Slider({ label, value, set, min = -100, max = 100, step = 1, reset = 0, unit = '' }: {
   label: string; value: number; set: (n: number) => void; min?: number; max?: number; step?: number; reset?: number; unit?: string
 }) {
-  return <div className="st-slider">
+  return <div className="ed-slider">
     <span>{label}</span>
     <button type="button" title="Reset" aria-label={`Reset ${label}`} onClick={() => set(reset)}>{Math.round(value * 100) / 100}{unit}</button>
     <input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => set(Number(e.target.value))} />
   </div>
 }
 export function Chips<T extends string | number>({ label, options, value, set }: { label?: string; options: (T | [T, ReactNode])[]; value: T; set: (v: T) => void }) {
-  return <div className="st-group">{label && <h4>{label}</h4>}<div className="st-chips">
+  return <div className="ed-group">{label && <h4>{label}</h4>}<div className="ed-chips">
     {options.map((o) => { const [v, text] = (Array.isArray(o) ? o : [o, o]) as [T, ReactNode]; return <button type="button" key={v} aria-pressed={value === v} onClick={() => set(v)}>{text}</button> })}
   </div></div>
 }
 /** A titled card that keeps related controls together. */
 export function Section({ title, children }: { title: string; children: ReactNode }) {
-  return <div className="st-group"><h4>{title}</h4>{children}</div>
+  return <div className="ed-group"><h4>{title}</h4>{children}</div>
 }
 export function FileButton({ accept, multiple, onFiles, children }: { accept: string; multiple?: boolean; onFiles: (files: File[]) => void; children: ReactNode }) {
-  return <label className="st-file">{children}<input type="file" accept={accept} multiple={multiple} onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) onFiles(f) }} /></label>
+  return <label className="ed-file">{children}<input type="file" accept={accept} multiple={multiple} onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) onFiles(f) }} /></label>
 }

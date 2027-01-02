@@ -37,7 +37,7 @@ export function Timeline({ project, media, time, playing, selection, onSelect, o
       }
       setShift({ id: '', px: 0 })
     }
-    return <div key={id} role="button" tabIndex={0} aria-pressed={on} aria-label={label} className={`st-block ${type}`}
+    return <div key={id} role="button" tabIndex={0} aria-pressed={on} aria-label={label} className={`ed-block ${type}`}
       style={{ left: start * zoom + (shift.id === id ? shift.px : 0), width: Math.max(14, (end - start) * zoom - 2) }}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect({ type, id }) } }}
       onPointerDown={(e) => {
@@ -61,33 +61,33 @@ export function Timeline({ project, media, time, playing, selection, onSelect, o
         else onRange({ type, id }, d.edge === 'l' ? d.from + delta : d.from, d.edge === 'r' ? d.to + delta : d.to, d.key)
       }}
       onPointerUp={release} onPointerCancel={() => { drag.current = null; setShift({ id: '', px: 0 }) }}>
-      {images.length > 0 && <span className="st-strip">{images.map((src, i) => <img key={i} src={src} alt="" draggable={false} />)}</span>}
-      <span className="st-label">{label}</span>
+      {images.length > 0 && <span className="ed-strip">{images.map((src, i) => <img key={i} src={src} alt="" draggable={false} />)}</span>}
+      <span className="ed-label">{label}</span>
       {on && <><i data-edge="l" className="l" /><i data-edge="r" className="r" /></>}
     </div>
   }
 
   const step = zoom > 90 ? 1 : zoom > 35 ? 2 : zoom > 14 ? 5 : 15
   return <>
-    <div className="st-time-head">
+    <div className="ed-time-head">
       <h4>Timeline <small>{placed.length} {placed.length === 1 ? 'clip' : 'clips'} · {clock(total)}</small></h4>
       <label><ZoomOut size={15} /><input type="range" aria-label="Timeline zoom" min={6} max={200} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} /><ZoomIn size={15} /></label>
     </div>
-    <div className="st-scroll" ref={scroller}>
-      <div className="st-tracks" style={{ width: total * zoom + 80 }}>
-        <div className="st-ruler" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); seekTo(e) }} onPointerMove={(e) => { if (e.buttons) seekTo(e) }}>
+    <div className="ed-scroll" ref={scroller}>
+      <div className="ed-tracks" style={{ width: total * zoom + 80 }}>
+        <div className="ed-ruler" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); seekTo(e) }} onPointerMove={(e) => { if (e.buttons) seekTo(e) }}>
           {Array.from({ length: Math.floor(total / step) + 1 }, (_, i) => <span key={i} style={{ left: i * step * zoom }}>{i * step}s</span>)}
         </div>
-        <div className="st-track video"><b className="st-kind" title="Video"><Film size={14} /></b>{placed.map(({ clip: c, start, end, index, overlap }) => {
+        <div className="ed-track video"><b className="ed-kind" title="Video"><Film size={14} /></b>{placed.map(({ clip: c, start, end, index, overlap }) => {
           const m = media.get(c.media)
           const shots = m?.thumbs ?? [], count = Math.min(40, Math.ceil((end - start) * zoom / 56))
           const images = shots.length ? Array.from({ length: count }, (_, i) => shots[Math.min(shots.length - 1, Math.floor((c.in + (c.out - c.in) * i / count) / (m!.duration || 1) * shots.length))]) : []
           return block('clip', c.id, start + (overlap / 2), end - ((placed[index + 1]?.overlap ?? 0) / 2), c.in, c.out, `${index + 1}${c.speed !== 1 ? `, ${c.speed}x` : ''}${c.transition !== 'none' && index ? ', transition' : ''}`, images)
         })}</div>
-        {project.layers.length > 0 && <div className="st-track"><b className="st-kind" title="Text and stickers"><Type size={14} /></b>{project.layers.map((l) => block('layer', l.id, l.start, Math.min(l.end, total), l.start, Math.min(l.end, total), l.kind === 'image' ? 'Picture' : l.text))}</div>}
-        {project.cues.length > 0 && <div className="st-track"><b className="st-kind" title="Subtitles"><Captions size={14} /></b>{project.cues.map((c) => block('cue', c.id, c.start, c.end, c.start, c.end, c.text || 'Subtitle'))}</div>}
-        {project.sounds.map((s) => { const m = media.get(s.media); return <div className="st-track" key={s.id}><b className="st-kind" title="Audio"><AudioLines size={14} /></b>{block('sound', s.id, s.start, s.start + s.out - s.in, s.start, s.start + s.out - s.in, m?.file.name ?? 'Audio', m?.thumbs)}</div> })}
-        <div className="st-playhead" style={{ left: time * zoom }} />
+        {project.layers.length > 0 && <div className="ed-track"><b className="ed-kind" title="Text and stickers"><Type size={14} /></b>{project.layers.map((l) => block('layer', l.id, l.start, Math.min(l.end, total), l.start, Math.min(l.end, total), l.kind === 'image' ? 'Picture' : l.text))}</div>}
+        {project.cues.length > 0 && <div className="ed-track"><b className="ed-kind" title="Subtitles"><Captions size={14} /></b>{project.cues.map((c) => block('cue', c.id, c.start, c.end, c.start, c.end, c.text || 'Subtitle'))}</div>}
+        {project.sounds.map((s) => { const m = media.get(s.media); return <div className="ed-track" key={s.id}><b className="ed-kind" title="Audio"><AudioLines size={14} /></b>{block('sound', s.id, s.start, s.start + s.out - s.in, s.start, s.start + s.out - s.in, m?.file.name ?? 'Audio', m?.thumbs)}</div> })}
+        <div className="ed-playhead" style={{ left: time * zoom }} />
       </div>
     </div>
   </>

@@ -77,10 +77,10 @@ export function Stage({ canvas, width, height, layers = [], selected = '', selec
     setOutline({ x: l.x * box.w, y: l.y * box.h, w: w * k, h: h * k, r: l.rotation })
   }, [layers, selected, box, width, height, canvas])
 
-  return <div ref={host} className={`st-stage ${draw ? 'drawing' : ''}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-    <div className="st-frame" style={{ width: box.w, height: box.h }}>
+  return <div ref={host} className={`ed-stage ${draw ? 'drawing' : ''}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+    <div className="ed-frame" style={{ width: box.w, height: box.h }}>
       <canvas ref={canvas} width={width} height={height} aria-label="Live preview" />
-      {outline && !draw && <div className="st-outline" style={{ left: outline.x, top: outline.y, width: outline.w, height: outline.h, transform: `translate(-50%,-50%) rotate(${outline.r}deg)` }}><i data-handle="1" /></div>}
+      {outline && !draw && <div className="ed-outline" style={{ left: outline.x, top: outline.y, width: outline.w, height: outline.h, transform: `translate(-50%,-50%) rotate(${outline.r}deg)` }}><i data-handle="1" /></div>}
       {children}
     </div>
   </div>

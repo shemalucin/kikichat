@@ -6,6 +6,7 @@ import { avatarOf, nameOf, type Profile } from './data'
 import { FollowButton } from './ui'
 import { MessageButton } from './MessageButton'
 import { href } from './route'
+import { VerifiedName } from './VerifiedBadge'
 
 type Liker = Profile & { relationshipRank: number }
 type LikeJoin = { user_id: string; profiles: Profile | Profile[] | null }
@@ -119,7 +120,7 @@ export function LikesPeople({ postId, me, count }: { postId: string; me: string;
                   <div className="likes-person" key={person.id}>
                     <a href={href('u', person.username)} onClick={() => setOpen(false)} className="likes-person-profile">
                       <img src={avatarOf(person)} alt="" />
-                      <span><strong>{nameOf(person)}</strong><small>@{person.username}{person.relationshipRank === 0 ? ' · Friends' : person.relationshipRank === 1 ? ' · Connected' : ''}</small></span>
+                      <span><strong><VerifiedName userId={person.id}>{nameOf(person)}</VerifiedName></strong><small>@{person.username}{person.relationshipRank === 0 ? ' · Friends' : person.relationshipRank === 1 ? ' · Connected' : ''}</small></span>
                     </a>
                     {person.id !== me && <div className="likes-person-actions"><FollowButton me={me} userId={person.id}/><MessageButton me={me} userId={person.id}/></div>}
                   </div>

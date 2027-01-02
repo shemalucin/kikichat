@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Heart, MessageCircle, Play } from 'lucide-react'
 import { avatarOf, mediaOf, nameOf, type Post } from './data'
 import { openPost } from './route'
+import { VerifiedName } from './VerifiedBadge'
 
 interface ReelCardProps {
   post: Post
@@ -79,7 +80,7 @@ export function ReelCard({ post }: ReelCardProps) {
         <div className="reel-creator">
           <img src={avatarOf(post.profiles)} alt="" className="reel-avatar" />
           <div className="reel-creator-info">
-            <span className="reel-username">@{post.profiles?.username}</span>
+            <span className="reel-username"><VerifiedName userId={post.user_id}>@{post.profiles?.username}</VerifiedName></span>
             <span className="reel-fullname">{nameOf(post.profiles)}</span>
           </div>
         </div>

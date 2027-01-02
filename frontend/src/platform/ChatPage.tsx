@@ -15,6 +15,7 @@ import { MessageMedia } from './chat/MessageMedia'
 import { Composer } from './chat/Composer'
 import { useWallpaper, WallpaperPicker } from './chat/wallpapers'
 import { prepareUpload } from '../lib/media'
+import { VerifiedName } from './VerifiedBadge'
 import './chat.css'
 
 type Person = Profile & { last_seen_at?: string | null }
@@ -414,7 +415,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
           {visible.map((r) => (
             <button key={r.person.id} className={`${r.person.id === peer ? 'active' : ''} ${unreadOf(r) ? 'unread' : ''}`} onClick={() => setPeer(r.person.id)}>
               {face(r.person)}
-              <span className="kc-who"><strong>{nameOf(r.person)} <PremiumBadge userId={r.person.id} /></strong><small>{r.last?.sender_id === me && !r.last.is_deleted ? 'You: ' : ''}{r.last ? listPreview(r.last) : 'Say hello 👋'}</small></span>
+              <span className="kc-who"><strong><VerifiedName userId={r.person.id}>{nameOf(r.person)}</VerifiedName> <PremiumBadge userId={r.person.id} /></strong><small>{r.last?.sender_id === me && !r.last.is_deleted ? 'You: ' : ''}{r.last ? listPreview(r.last) : 'Say hello 👋'}</small></span>
               <span className="kc-meta">{r.at && <small>{shortAgo(r.at)}</small>}{unreadOf(r) > 0 && <span className="kc-new"><b>{unreadOf(r) > 99 ? '99+' : unreadOf(r)}</b><i aria-label="Unread" /></span>}</span>
             </button>
           ))}
@@ -428,7 +429,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
           <header>
             <button className="kc-back" aria-label="Back to chats" onClick={() => setPeer('')}><ArrowLeft size={20} /></button>
             {face(person)}
-            <span className="kc-who"><strong>{nameOf(person)} <PremiumBadge userId={person.id} /></strong>
+            <span className="kc-who"><strong><VerifiedName userId={person.id}>{nameOf(person)}</VerifiedName> <PremiumBadge userId={person.id} /></strong>
               <small className={typing || online.has(person.id) ? 'on' : ''}>{typing ? 'Typing…' : online.has(person.id) ? <><i className="kc-now" />Active now</> : lastActive(person) ? activeAgo(lastActive(person)) : `@${person.username}`}</small></span>
             <button aria-label="Shared media" title="Shared media" aria-pressed={Boolean(shared)} onClick={() => void showShared()}><Images size={20} /></button>
             <div className="kc-menu" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false) }}>
@@ -509,7 +510,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
                 return people.map((r) => (
                   <button type="button" key={r.person.id} onClick={() => { setPeer(r.person.id); setNewOpen(false); setNewQuery('') }}>
                     {face(r.person)}
-                    <span className="kc-who"><strong>{nameOf(r.person)} <PremiumBadge userId={r.person.id} /></strong><small>@{r.person.username}</small></span>
+                    <span className="kc-who"><strong><VerifiedName userId={r.person.id}>{nameOf(r.person)}</VerifiedName> <PremiumBadge userId={r.person.id} /></strong><small>@{r.person.username}</small></span>
                     <span className="kc-picker-go">Message</span>
                   </button>
                 ))

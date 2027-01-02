@@ -4,9 +4,11 @@ import { API_URL } from '../config'
 import { supabase } from '../lib/supabase'
 import { ArrowLeft, Check, ChevronDown, CircleAlert, FileImage, LayoutDashboard, Megaphone, RefreshCw, ShieldCheck, Trash2, Users, X, Flag, LifeBuoy, MessageSquare } from 'lucide-react'
 import './admin.css'
+import { BadgeIcon } from './VerifiedBadge'
+import { setCachedBadge, type BadgeTier } from './verification'
 
 type Overview = Record<string, number>
-type UserRow = { id:string; email?:string; username?:string; full_name?:string; banned:boolean }
+type UserRow = { id:string; email?:string; username?:string; full_name?:string; banned:boolean; verification:BadgeTier|null }
 type PostRow = { id:string; user_id:string; caption?:string; media_type?:string; media_url?:string; created_at:string }
 type RequestRow = { id:string; action:string; recommendation:string; priority:string; evidence:Record<string,unknown>; target_user_id:string; created_at:string }
 type LogRow = { id:number; action:string; target?:string; created_at:string }
@@ -71,6 +73,10 @@ export function AdminDashboard({ onWebsite }: { onWebsite:()=>void }) {
     if(!window.confirm(`Confirm ${action} for this account?`))return
     try {await adminFetch(`/users/${id}/${action}`,{method:'POST'});await load()} catch(e){setError((e as Error).message)}
   }
+  const setBadge=async(id:string,tier:BadgeTier|null)=>{
+    if(!window.confirm(tier?`Give this account the ${tier} tick?`:'Remove the verification tick from this account?'))return
+    try {await adminFetch(`/users/${id}/verification`,tier?{method:'PUT',body:JSON.stringify({tier})}:{method:'DELETE'});setCachedBadge(id,tier);await load()} catch(e){setError((e as Error).message)}
+  }
   const decide=async(id:string,decision:'approve'|'reject')=>{
     try {await adminFetch(`/requests/${id}/${decision}`,{method:'POST'});await load()}catch(e){setError((e as Error).message)}
   }
@@ -108,7 +114,7 @@ export function AdminDashboard({ onWebsite }: { onWebsite:()=>void }) {
     <main className="admin-main"><header className="admin-top"><div><small>KIKICHAT / ADMIN</small><h1>{nav.find(n=>n.id===tab)?.label}</h1></div><button className="admin-refresh" onClick={()=>void load()} disabled={busy}><RefreshCw size={16}/> Refresh</button></header>
       {error&&<div className="admin-alert" role="status">{error}<button onClick={()=>setError('')}><X size={16}/></button></div>}
       {tab==='overview'&&<><div className="admin-stat-grid">{Object.entries(overview).map(([label,value])=><article className="admin-stat" key={label}><span>{label}</span><strong>{value.toLocaleString()}</strong><small>Live database count</small></article>)}</div><section className="admin-panel"><h2>Platform operations</h2><p>Review reports and protect users. Critical AI recommendations remain pending until you approve them.</p><button onClick={()=>setTab('requests')} className="admin-primary">Review AI requests</button></section></>}
-      {tab==='users'&&<section className="admin-panel"><div className="admin-panel-head"><h2>Registered accounts</h2><input placeholder="Search name, username or email" value={search} onChange={e=>setSearch(e.target.value)}/></div><div className="admin-table-wrap"><table><thead><tr><th>Account</th><th>Status</th><th>Actions</th></tr></thead><tbody>{users.filter(u=>[u.email,u.username,u.full_name].some(v=>v?.toLowerCase().includes(search.toLowerCase()))).map(u=><tr key={u.id}><td><b>{u.full_name||u.username||'KikiChat user'}</b><small>@{u.username||'—'} · {u.email||'—'}</small></td><td><span className={u.banned?'status-bad':'status-good'}>{u.banned?'Suspended':'Active'}</span></td><td className="admin-actions"><button onClick={()=>void userAction(u.id,'verify')}>Verify</button><button onClick={()=>void userAction(u.id,u.banned?'restore':'suspend')}>{u.banned?'Restore':'Suspend'}</button><button className="danger" onClick={()=>void userAction(u.id,'ban')}>Ban</button></td></tr>)}</tbody></table></div></section>}
+      {tab==='users'&&<section className="admin-panel"><div className="admin-panel-head"><h2>Registered accounts</h2><input placeholder="Search name, username or email" value={search} onChange={e=>setSearch(e.target.value)}/></div><div className="admin-table-wrap"><table><thead><tr><th>Account</th><th>Status</th><th>Actions</th></tr></thead><tbody>{users.filter(u=>[u.email,u.username,u.full_name].some(v=>v?.toLowerCase().includes(search.toLowerCase()))).map(u=><tr key={u.id}><td><b>{u.full_name||u.username||'KikiChat user'}{u.verification&&<BadgeIcon tier={u.verification}/>}</b><small>@{u.username||'—'} · {u.email||'—'}</small></td><td><span className={u.banned?'status-bad':'status-good'}>{u.banned?'Suspended':'Active'}</span></td><td className="admin-actions"><select aria-label={`Verification tick for ${u.username||u.email}`} value={u.verification??''} onChange={e=>void setBadge(u.id,(e.target.value||null) as BadgeTier|null)}><option value="">No tick</option><option value="blue">Blue tick</option><option value="white">White tick</option></select><button onClick={()=>void userAction(u.id,u.banned?'restore':'suspend')}>{u.banned?'Restore':'Suspend'}</button><button className="danger" onClick={()=>void userAction(u.id,'ban')}>Ban</button></td></tr>)}</tbody></table></div></section>}
       {tab==='content'&&<section className="admin-panel"><h2>Posts and uploaded media</h2><div className="admin-table-wrap"><table><thead><tr><th>Content</th><th>Type</th><th>Uploaded</th><th>Action</th></tr></thead><tbody>{posts.map(p=><tr key={p.id}><td><b>{p.caption||'Untitled post'}</b><small>{p.user_id}</small>{p.media_url&&<a href={p.media_url} target="_blank" rel="noreferrer">Open media</a>}</td><td>{p.media_type||'Post'}</td><td>{new Date(p.created_at).toLocaleString()}</td><td className="admin-actions"><button onClick={()=>void moderatePost(p.id,"approved")}>Approve</button><button onClick={()=>void moderatePost(p.id,"review")}>Review</button><button className="danger" onClick={()=>void removePost(p.id)}><Trash2 size={15}/> Delete</button></td></tr>)}</tbody></table></div></section>}
       {tab==='reports'&&<section className="admin-panel"><h2>Trust &amp; Safety reports</h2>
         {reports.filter(r=>r.status==='pending').length===0&&<p className="admin-empty">No pending reports.</p>}

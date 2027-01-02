@@ -9,6 +9,7 @@ import { href } from './route'
 import type { Group, Story } from './stories/Stories'
 import { StoryViewer } from './stories/StoryViewer'
 import { FollowButton } from './ui'
+import { VerifiedName } from './VerifiedBadge'
 import './activity.css'
 
 type Actor = Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>
@@ -224,7 +225,7 @@ export function NotificationsPage({ me, active }: { me: string; active: boolean 
     )
     const story = first.id === me ? undefined : stories.get(first.id)
     const others = item.actor_count - 2
-    const name = (actor: Actor) => <a className="nt-name" href={href('u', actor.username)}>{actor.username}</a>
+    const name = (actor: Actor) => <a className="nt-name" href={href('u', actor.username)}><VerifiedName userId={actor.id}>{actor.username}</VerifiedName></a>
     const avatar = <img src={avatarOf(first)} alt="" loading="lazy" />
     return (
       <li key={item.key} className={`nt-row ${item.unread ? 'unread' : ''} ${item.ids.some((id) => lit.has(id)) ? 'lit' : ''}`}>

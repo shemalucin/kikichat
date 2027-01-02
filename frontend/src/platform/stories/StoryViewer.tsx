@@ -11,6 +11,7 @@ import { submitContentReport } from '../../lib/api'
 import { freshAudioUrl } from '../../music/catalog'
 import { avatarOf, nameOf, timeAgo, type Profile } from '../data'
 import { Canvas, type Group, type Story } from './Stories'
+import { VerifiedName } from '../VerifiedBadge'
 
 type Act = { user_id: string; interaction_type: string; response_value: string }
 type Seen = { viewed_at: string; viewer: Profile }
@@ -192,7 +193,7 @@ function One({ me, story, count, index, muted, setMuted, next, prev, close }: { 
       if (main && !story.music_data && Number.isFinite(el.duration)) setClip(Math.min(15000, el.duration * 1000))
     }}>
       <div className="ks-progress">{Array.from({ length: count }, (_, i) => <i key={i}><b style={{ width: `${i < index ? 100 : i > index ? 0 : Math.min(100, elapsed / clip * 100)}%` }} /></i>)}</div>
-      <header><img src={avatarOf(story.author)} alt="" /><span><b>@{story.author.username}</b><small>{timeAgo(story.created_at)}</small></span>
+      <header><img src={avatarOf(story.author)} alt="" /><span><b><VerifiedName userId={story.author.id}>@{story.author.username}</VerifiedName></b><small>{timeAgo(story.created_at)}</small></span>
         {hasSound && <button aria-label={muted ? 'Unmute' : 'Mute'} onClick={() => setMuted(!muted)}>{muted ? <VolumeX /> : <Volume2 />}</button>}
         <button aria-label="More" onClick={() => setMenu(!menu)}><MoreHorizontal /></button>
         <button aria-label="Close" onClick={close}><X /></button></header>
@@ -227,7 +228,7 @@ function One({ me, story, count, index, muted, setMuted, next, prev, close }: { 
       {sheet && <StoryComments me={me} mine={mine} comments={comments} failed={failed} reload={loadComments} post={post} close={() => setSheet(false)} />}
       {drawer && <div className="ks-drawer"><button onClick={() => setDrawer(false)}>Close viewers</button>
         {!seen.length && <p>No views yet.</p>}
-        {seen.map((v) => <div key={v.viewer.id}><img src={avatarOf(v.viewer)} alt="" /><span><b>{nameOf(v.viewer)}</b><small>{timeAgo(v.viewed_at)}{likes.includes(v.viewer.id) && ' · ❤️ Liked'}</small>
+        {seen.map((v) => <div key={v.viewer.id}><img src={avatarOf(v.viewer)} alt="" /><span><b><VerifiedName userId={v.viewer.id}>{nameOf(v.viewer)}</VerifiedName></b><small>{timeAgo(v.viewed_at)}{likes.includes(v.viewer.id) && ' · ❤️ Liked'}</small>
           {acts.filter((a) => a.user_id === v.viewer.id).map((a, i) => <em key={i}>{a.interaction_type === 'poll_vote' ? `Voted ${story.sticker_data?.find((s) => s.type === 'poll')?.[a.response_value as 'a' | 'b'] ?? a.response_value}` : a.response_value}</em>)}</span></div>)}
       </div>}
     </div>

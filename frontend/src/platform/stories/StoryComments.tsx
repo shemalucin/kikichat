@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Trash2, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { avatarOf, timeAgo, type Profile } from '../data'
+import { VerifiedName } from '../VerifiedBadge'
 
 export type Comment = { id: string; user_id: string; body: string; created_at: string; author: Profile }
 type Props = { me: string; mine: boolean; comments: Comment[] | null; failed: boolean; reload: () => Promise<void>; post: (body: string) => Promise<boolean>; close: () => void }
@@ -46,7 +47,7 @@ export function StoryComments({ me, mine, comments, failed, reload, post, close 
         {comments?.map((c) => <article key={c.id}>
           <img src={avatarOf(c.author)} alt="" />
           <div>
-            <b>@{c.author.username}</b> <small>{timeAgo(c.created_at)}</small>
+            <b><VerifiedName userId={c.author.id}>@{c.author.username}</VerifiedName></b> <small>{timeAgo(c.created_at)}</small>
             <p><RichText text={c.body}/></p>
             <button onClick={() => { setDraft(`@${c.author.username} `); input.current?.focus() }}>Reply</button>
           </div>

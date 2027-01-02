@@ -3,6 +3,7 @@ import { Bell, CheckCheck, Heart, X, ExternalLink } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { avatarOf, type Profile } from './data'
 import { go, href } from './route'
+import { UnreadBadge } from './UnreadBadge'
 import { markActivityIdsRead, markAllActivityRead } from './activity'
 
 type Notice = {
@@ -94,7 +95,7 @@ export function HeaderNotifications({ me, count }: { me: string; count: number }
     <div className="header-notifications" ref={root}>
       <button type="button" className="icon-button header-activity" aria-label={count ? 'Notifications, ' + count + ' unread' : 'Notifications'} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         <Bell size={21} />
-        {count > 0 && <b className="nav-badge" aria-label={count + ' unread notifications'}>{count > 99 ? '99+' : count}</b>}
+        <UnreadBadge count={count} what="notifications" />
       </button>
       {open && <section className="header-notice-panel" aria-label="Recent notifications">
         <header><div><strong>Notifications</strong><small>{count ? count + ' unread' : 'You’re all caught up'}</small></div><button type="button" aria-label="Close notifications" onClick={() => setOpen(false)}><X size={18}/></button></header>

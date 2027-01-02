@@ -1,0 +1,29 @@
+.kiki-name { display: inline-flex; align-items: center; max-width: 100%; min-width: 0; }
+.kiki-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Repeated class: must outrank layout rules that size every icon in a row. */
+svg.kiki-tick.kiki-tick.kiki-tick.kiki-tick {
+  display: inline-block; flex: none; box-sizing: content-box;
+  width: 1.08em; height: 1.08em; min-width: 14px; min-height: 14px;
+  margin: 0 0 0 .25em; padding: 0; border: 0; border-radius: 0;
+  background: none; vertical-align: -.18em; overflow: visible;
+}
+.kiki-tick-seal { stroke-width: 1.2; stroke-linejoin: round; }
+.kiki-tick-check { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+.kiki-tick--blue .kiki-tick-seal { fill: #0095f6; stroke: #0095f6; }
+.kiki-tick--blue .kiki-tick-check { stroke: #fff; }
+
+.kiki-tick--white .kiki-tick-seal { fill: #fff; stroke: #fff; }
+.kiki-tick--white .kiki-tick-check { stroke: #0b0f14; }
+/* Keeps the white seal visible over photos and video. */
+svg.kiki-tick--white { filter: drop-shadow(0 0 1px rgb(0 0 0 / .6)); }
+/* On light surfaces the seal needs an outline. */
+:root[data-theme="light"] .kiki-tick--white .kiki-tick-seal { stroke: #5b6470; }
+
+.profile-details h2 svg.kiki-tick.kiki-tick.kiki-tick.kiki-tick { width: 18px; height: 18px; }
+
+@media (forced-colors: active) {
+  .kiki-tick-seal { fill: CanvasText !important; stroke: CanvasText !important; }
+  .kiki-tick-check { stroke: Canvas !important; }
+}

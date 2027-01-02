@@ -3,6 +3,7 @@ import { Heart, MessageCircle, UserPlus, AtSign, Activity } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { avatarOf, nameOf, timeAgo } from './data'
 import { href } from './route'
+import { VerifiedName } from './VerifiedBadge'
 
 type NotificationCategory = {
   type: string
@@ -112,7 +113,7 @@ export function NotificationHoverPreview({ me }: { me: string }) {
                 <a key={item.id} href={href('notifications')} className="preview-item">
                   <img src={avatarOf(actor)} alt="" />
                   <div className="preview-item-content">
-                    <strong>{nameOf(actor)}</strong>
+                    <strong><VerifiedName userId={actor?.id}>{nameOf(actor)}</VerifiedName></strong>
                     <small>{timeAgo(item.created_at)}</small>
                   </div>
                 </a>

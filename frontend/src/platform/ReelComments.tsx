@@ -6,6 +6,7 @@ import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { avatarOf, notifyChange, timeAgo, type Post, type Profile } from './data'
 import { href } from './route'
+import { VerifiedName } from './VerifiedBadge'
 import './reel-comments.css'
 
 type Item = { id: string; user_id: string; comment_id?: string; body: string; created_at: string; profiles: Profile; comment_likes?: { user_id: string }[] }
@@ -92,7 +93,7 @@ export function ReelComments({ post, me, close, update }: Props) {
       <div className="rc-row" key={item.id}>
         <a href={href('u', item.profiles.username)}><img src={avatarOf(item.profiles)} alt="" /></a>
         <div>
-          <a href={href('u', item.profiles.username)}>@{item.profiles.username}</a>
+          <a href={href('u', item.profiles.username)}><VerifiedName userId={item.user_id}>@{item.profiles.username}</VerifiedName></a>
           {item.user_id === post.user_id && <em>Creator</em>}
           <p><RichText text={item.body}/></p>
           <small>{timeAgo(item.created_at)}<button onClick={() => reply(item)}>Reply</button>

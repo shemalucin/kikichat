@@ -834,12 +834,20 @@ textarea.field { min-height: 90px; resize: vertical; }
   .platform .chat-page { height: calc(100dvh - var(--top) - 64px - env(safe-area-inset-bottom)); }
 }
 
-/* Unread messages on the Chat icon */
+/* Unread count on the Chat and Notifications icons */
 .nav-icon { position: relative; display: inline-flex; flex: none; font-style: normal; }
-.platform .sidebar nav .nav-badge { position: absolute; top: -7px; left: 13px; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 99px; background: #FFFFFF; color: #fff; border: 2px solid #000; font: 800 10px/1 Manrope, system-ui, sans-serif; }
-
-/* Notifications Heart: same badge as Chat */
-.platform .header-activity .nav-badge { position: absolute; top: 1px; right: 0; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 99px; background: #FFFFFF; color: #fff; border: 2px solid #000; font: 800 10px/1 Manrope, system-ui, sans-serif; }
+.platform .nav-badge {
+  position: absolute; top: -6px; left: 13px; z-index: 1; box-sizing: content-box;
+  display: grid; place-items: center; min-width: 14px; height: 14px; padding: 0 2px;
+  border: 1.5px solid #000; border-radius: 99px; background: #e5193c;
+  color: #fff !important; -webkit-text-fill-color: #fff;
+  font: 800 9px/1 Manrope, system-ui, sans-serif; letter-spacing: 0; font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+/* The selected row is white, so the ring follows it. */
+.platform .sidebar nav button.active .nav-badge { border-color: #fff; }
+.platform .header-activity { position: relative; overflow: visible; }
+.platform .header-activity .nav-badge { top: 2px; left: 21px; }
 /* On phones the Heart lives in the bottom bar, which now holds six buttons. */
 @media (max-width: 760px) {
   .platform .header-activity { display: none; }
@@ -1968,7 +1976,6 @@ textarea.field { min-height: 90px; resize: vertical; }
  .onboard-details .onboard-heading { margin:34px 0 24px; }
 }
 @media(min-width:768px) { .onboard-details .onboard-field:nth-of-type(1),.onboard-details .onboard-field:nth-of-type(2) { width:100%; } }
-
 
 
 

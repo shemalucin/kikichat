@@ -15,7 +15,7 @@ import { avatarOf, safeUrl, type Profile } from './data'
 import { DEFAULTS, normalizeLanguage, setPrefs, usePrefs, type Prefs } from './prefs'
 import { LanguagePicker } from './LanguagePicker'
 import { translate } from './i18n'
-import './settings.css'
+import { VerifiedName } from './VerifiedBadge'
 
 type SettingItem = { name: string; label: string; icon: LucideIcon; about: string }
 
@@ -67,6 +67,10 @@ function usernameProblem(name: string) {
   if (/^\.|\.$|\.\./.test(name)) return 'Periods can’t be first, last or doubled.'
   return ''
 }
+
+const formFrom = (profile: Profile): Record<string, string> => ({
+  full_name: profile.full_name, username: profile.username, biography: profile.biography ?? '', website: profile.website ?? '',
+})
 
 const ACCOUNT_SECTIONS = ['Personal info', 'Privacy', 'Notifications', 'Blocked accounts', 'Muted & restricted', 'Deactivate or delete']
 
@@ -148,7 +152,8 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
       else toast('success', 'Changes saved.')
     })
   }
-  const [form, setForm] = useState<Record<string, string>>({})
+  // Seeded from the profile so fields never paint empty and then fill in.
+  const [form, setForm] = useState<Record<string, string>>(() => profile ? formFrom(profile) : {})
   const [busy, setBusy] = useState(false)
   const [driveStatus, setDriveStatus] = useState<GoogleDriveStatus | null>(null)
   const [driveChecking, setDriveChecking] = useState(false)
@@ -168,7 +173,7 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
   }, [me])
 
   useEffect(() => {
-    if (profile) setForm({ full_name: profile.full_name, username: profile.username, biography: profile.biography ?? '', website: profile.website ?? '' })
+    if (profile) setForm((old) => ({ ...old, ...formFrom(profile) }))
   }, [profile])
 
   useEffect(() => {
@@ -398,7 +403,7 @@ export function Settings({ me, email, profile, onChanged }: { me: string; email:
               <section className="st-card st-photo-row">
                 <img className="st-avatar" src={avatarOf(profile)} alt={t('Your profile picture')} />
                 <div className="st-photo-copy">
-                  <strong>{profile?.username ? `@${profile.username}` : t('Your profile')}</strong>
+                  <strong><VerifiedName userId={profile?.id}>{profile?.username ? `@${profile.username}` : t('Your profile')}</VerifiedName></strong>
                   <label className="st-btn st-btn--ghost">{t('Change photo')}<input type="file" hidden accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => { uploadAvatar(e.target.files?.[0]); e.target.value = '' }} /></label>
                   <small className="st-hint">{t('JPG, PNG or WebP, up to 5 MB.')}</small>
                 </div>

@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { PostAudioBadge } from './PostAudioBadge'
 import { avatarOf, mediaOf, nameOf, notifyChange, onChange, type Post, type Profile } from './data'
 import { href } from './route'
+import { VerifiedName } from './VerifiedBadge'
 
 let followChannelSequence = 0
 
@@ -81,7 +82,7 @@ export function PersonRow({ me, person }: { me: string; person: Profile }) {
     <div className="person-row">
       <a href={href('u', person.username)}>
         <img src={avatarOf(person)} alt="" />
-        <span><strong>{nameOf(person)}</strong><small>@{person.username}</small></span>
+        <span><strong><VerifiedName userId={person.id}>{nameOf(person)}</VerifiedName></strong><small>@{person.username}</small></span>
       </a>
       <FollowButton me={me} userId={person.id} />
     </div>

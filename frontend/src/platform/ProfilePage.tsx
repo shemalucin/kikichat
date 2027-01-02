@@ -11,6 +11,7 @@ import { FollowPanel } from './FollowPanel'
 import { ProfileMenu } from './ProfileMenu'
 import { MessageButton } from './MessageButton'
 import { SavedCollections } from './SavedCollections'
+import { VerifiedName } from './VerifiedBadge'
 
 /** Your own profile (no username) or anyone else's. */
 export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
@@ -85,7 +86,7 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
             )}
           </label>
           <div className="profile-details">
-            <h2>{nameOf(profile)} <PremiumBadge userId={profile.id} /></h2>
+            <h2><VerifiedName userId={profile.id} wrap>{nameOf(profile)}</VerifiedName> <PremiumBadge userId={profile.id} /></h2>
             <span>@{profile.username}</span>
             {profile.biography && <p><RichText text={profile.biography}/></p>}
             {safeUrl(profile.website) && <a className="profile-website" href={safeUrl(profile.website)!.href} target="_blank" rel="noreferrer">{safeUrl(profile.website)!.hostname}</a>}

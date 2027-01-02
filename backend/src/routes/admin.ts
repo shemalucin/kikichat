@@ -1,10 +1,11 @@
-import { Router } from 'express'
+import { Router, type Request, type Response } from 'express'
 import { z } from 'zod'
 import { ApiError } from '../lib/errors.js'
 import { admin } from '../lib/supabase.js'
 import { assertAdminPermission, getAdminRole, requireAdminPermission } from '../lib/admin-access.js'
 import type { AdminPermission } from '../lib/admin-permissions.js'
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js'
+import { BADGE_TIERS, getBadges, setBadge, type BadgeTier } from '../lib/verification.js'
 
 export const adminRouter = Router()
 
@@ -22,8 +23,10 @@ const log = async (adminId: string, action: string, target: string) => check(awa
 const DURATION = { suspend: '720h', ban: '876000h', restore: 'none' } as const
 
 async function act(adminId: string, userId: string, action: string) {
-  if (action === 'verify') check(await admin.from('verified_badges').upsert({ user_id: userId, kind: 'verified' }))
-  else if (action in DURATION) {
+  if (action === 'verify') {
+    // Approved AI requests grant a blue tick, without replacing a tick an admin already chose.
+    if (!(await getBadges([userId])).has(userId)) return setBadge(userId, 'blue', adminId)
+  } else if (action in DURATION) {
     if (await isAdmin(userId)) throw new ApiError(400, 'bad_request', 'Admin accounts cannot be suspended.')
     check(await admin.auth.admin.updateUserById(userId, { ban_duration: DURATION[action as keyof typeof DURATION] }))
     const accountStatus = action === 'ban' ? 'banned_forever' : action === 'suspend' ? 'suspended' : 'active'
@@ -67,9 +70,11 @@ async function enrichUsers(users: AuthUserList) {
   const ids = users.map((user) => user.id)
   const profiles = check(await admin.from('profiles').select('id, username, full_name').in('id', ids)).data ?? []
   const adminRows = check(await admin.from('admin_users').select('user_id, role').in('user_id', ids)).data ?? []
+  const badges = await getBadges(ids)
   return users.map((user) => ({
     ...profiles.find((profile) => profile.id === user.id),
     id: user.id,
+    verification: badges.get(user.id) ?? null,
     email: user.email,
     banned: Date.parse(user.banned_until ?? '') > Date.now(),
     adminRole: adminRows.find((member) => member.user_id === user.id)?.role ?? null,
@@ -93,13 +98,30 @@ adminRouter.post('/users/:id/:action', async (req, res) => {
   const actorId = (req as unknown as AuthedRequest).user.id
   const action = String(req.params.action)
   const actionPermissions: Record<string, AdminPermission> = {
-    verify: 'users.verify', suspend: 'users.suspend', restore: 'users.suspend', ban: 'users.ban',
+    suspend: 'users.suspend', restore: 'users.suspend', ban: 'users.ban',
   }
   const permission = actionPermissions[action]
   if (!permission) throw new ApiError(400, 'bad_request', 'Unknown user action.')
   await assertAdminPermission(actorId, permission)
   await act(actorId, uuid(req.params.id), action)
   res.json({ ok: true })
+})
+
+const tierSchema = z.object({ tier: z.enum(BADGE_TIERS) })
+async function changeBadge(req: Request, res: Response, tier: BadgeTier | null) {
+  const userId = uuid(req.params.id)
+  const account = await admin.auth.admin.getUserById(userId)
+  if (account.error || !account.data.user) throw new ApiError(404, 'not_found', 'That account could not be found.')
+  await setBadge(userId, tier, (req as AuthedRequest).user.id)
+  res.json({ userId, verification: tier })
+}
+adminRouter.put('/users/:id/verification', requireAdminPermission('users.verify'), async (req, res) => {
+  const body = tierSchema.safeParse(req.body)
+  if (!body.success) throw new ApiError(400, 'bad_request', 'Choose a blue or white tick.')
+  await changeBadge(req, res, body.data.tier)
+})
+adminRouter.delete('/users/:id/verification', requireAdminPermission('users.verify'), async (req, res) => {
+  await changeBadge(req, res, null)
 })
 
 adminRouter.get('/members', requireAdminPermission('admins.manage'), async (_req, res) => {

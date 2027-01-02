@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { fetchTrending, nameOf, onChange, type TrendingPost } from './data'
 import { href } from './route'
 import { Thumb } from './ui'
+import { VerifiedName } from './VerifiedBadge'
 
 /** Re-ranks when anything changes (Realtime), when this tab regains focus, and once a minute. */
 export function useTrending(limit: number, videosOnly: boolean) {
@@ -63,7 +64,7 @@ export function TrendingPanel() {
             <Thumb post={post} />
             <span>
               <strong>{post.caption || `${post.media_type === 'image' ? 'Photo' : post.media_type === 'video' ? 'Video' : 'Link'} from ${nameOf(post.profiles)}`}</strong>
-              <small>@{post.profiles?.username}</small>
+              <small><VerifiedName userId={post.user_id}>@{post.profiles?.username}</VerifiedName></small>
               <small>
                 {post.likes.length} {post.likes.length === 1 ? 'like' : 'likes'}, {post.comments.length + post.replies.length} comments
               </small>

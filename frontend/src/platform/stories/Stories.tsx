@@ -7,6 +7,7 @@ import { suspendPostAudioAutoplay } from '../postAudioAutoplay'
 import { StoryStudio } from './StoryStudio'
 import { StoryViewer } from './StoryViewer'
 import { useResolvedDriveMediaUrl } from '../driveMedia'
+import { VerifiedName } from '../VerifiedBadge'
 import './stories.css'
 
 export type Sticker = { id: string; type: 'text' | 'music' | 'poll' | 'qa' | 'mood' | 'location' | 'countdown'; x: number; y: number; text: string; a?: string; b?: string; color?: string; font?: string; date?: string }
@@ -116,7 +117,7 @@ export function StoriesBar({ me }: { me: string }) {
                 <span className="ks-foot">
                   {s.music_data && <em>♫ Listening <Bars /></em>}
                   {s.sticker_data?.some((x) => x.type === 'poll' || x.type === 'qa') && <em>⚡ {s.sticker_data.some((x) => x.type === 'poll') ? 'Poll' : 'Vibe'}</em>}
-                  <b>@{g.author.username}</b>
+                  <b><VerifiedName userId={g.author.id}>@{g.author.username}</VerifiedName></b>
                 </span>
               </button>
             )

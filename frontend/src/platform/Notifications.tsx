@@ -4,6 +4,7 @@ import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { avatarOf, nameOf, timeAgo, type Profile } from './data'
 import { href } from './route'
+import { VerifiedName } from './VerifiedBadge'
 
 type Notice = { id: string; type: string; read: boolean; post_id: string | null; created_at: string; actor: Profile | null }
 const TEXT: Record<string, string> = {
@@ -57,7 +58,7 @@ export function Notifications({ me, inSidebar = false }: { me: string; inSidebar
               <a key={item.id} className={item.read ? '' : 'unread'} onClick={() => setOpen(false)}
                 href={item.post_id ? href('p', item.post_id) : href('u', item.actor?.username)}>
                 <img src={avatarOf(item.actor)} alt="" />
-                <span><strong>{nameOf(item.actor)}</strong> {TEXT[item.type]}<small>{timeAgo(item.created_at)}</small></span>
+                <span><strong><VerifiedName userId={item.actor?.id}>{nameOf(item.actor)}</VerifiedName></strong> {TEXT[item.type]}<small>{timeAgo(item.created_at)}</small></span>
               </a>
             ))}
           </div>
@@ -77,7 +78,7 @@ export function Notifications({ me, inSidebar = false }: { me: string; inSidebar
             <a key={item.id} className={item.read ? '' : 'unread'} onClick={() => setOpen(false)}
               href={item.post_id ? href('p', item.post_id) : href('u', item.actor?.username)}>
               <img src={avatarOf(item.actor)} alt="" />
-              <span><strong>{nameOf(item.actor)}</strong> {TEXT[item.type]}<small>{timeAgo(item.created_at)}</small></span>
+              <span><strong><VerifiedName userId={item.actor?.id}>{nameOf(item.actor)}</VerifiedName></strong> {TEXT[item.type]}<small>{timeAgo(item.created_at)}</small></span>
             </a>
           ))}
         </div>

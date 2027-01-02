@@ -9,6 +9,7 @@ import { API_URL } from '../config'
 import { uploadDriveMedia, deleteDriveMedia, resolveDriveMediaUrl } from './driveMedia'
 import { nameOf, searchPeople, type Profile } from './data'
 import { useToast } from '../components/toast-context'
+import { VerifiedName } from './VerifiedBadge'
 import './group-chat.css'
 
 type Group = { id:string; name:string; description:string; avatar_url:string|null; owner_id:string; created_at:string }
@@ -193,7 +194,7 @@ export function GroupChatPage({me}:{me:string}) {
      const mine=m.sender_id===me,author=m.profiles??profileFor(m.sender_id),gift=m.gift_key?giftByKey(m.gift_key):undefined
      return <article key={m.id} className={'gc-message '+(mine?'mine':'')}>
       {!mine&&<img className="gc-message-avatar" src={groupPersonAvatar(author)} alt=""/>}
-      <div className="gc-message-body">{!mine&&<strong className="gc-author">{nameOf(author)}</strong>}
+      <div className="gc-message-body">{!mine&&<strong className="gc-author"><VerifiedName userId={author?.id}>{nameOf(author)}</VerifiedName></strong>}
        {m.message_type==='gift'?<div className={'gc-gift-animation '+(gift?.animation??'pop')}><span>{gift?.emoji??'🎁'}</span><b>{gift?.title??m.content}</b><small>sent a gift</small></div>
         :m.message_type==='gif'?<img className="gc-gif" src={m.content} alt="GIF" loading="lazy"/>
         :m.media_path?<div className="gc-media-msg">{m.message_type==='video'?<video src={signed[m.media_path]} controls playsInline/>:<img src={signed[m.media_path]} alt={m.content} loading="lazy"/>}</div>
@@ -205,7 +206,7 @@ export function GroupChatPage({me}:{me:string}) {
     <div ref={tail}/>
    </div>
    {panel==='members'&&<div className="gc-members-panel"><div className="gc-panel-head"><strong>Group members · {members.length}</strong><button onClick={()=>setPanel('none')}><X size={18}/></button></div>
-    {members.map(m=><div className="gc-member-row" key={m.user_id}><img src={groupPersonAvatar(m.profiles)} alt=""/><span><b>{nameOf(m.profiles)}</b><small>@{m.profiles?.username}</small></span>{m.role!=='member'&&<span className="gc-role"><Crown size={13}/>{m.role}</span>}</div>)}
+    {members.map(m=><div className="gc-member-row" key={m.user_id}><img src={groupPersonAvatar(m.profiles)} alt=""/><span><b><VerifiedName userId={m.user_id}>{nameOf(m.profiles)}</VerifiedName></b><small>@{m.profiles?.username}</small></span>{m.role!=='member'&&<span className="gc-role"><Crown size={13}/>{m.role}</span>}</div>)}
     <button className="gc-add-member" onClick={()=>{setInvited([]);setInviteOnly(true);setPanel('none');setCreating(true)}}><Plus size={16}/> Invite people</button>
     {group.owner_id!==me&&<button className="gc-leave" onClick={()=>void leave()}>Leave group</button>}</div>}
    <div className="gc-composer-wrap">

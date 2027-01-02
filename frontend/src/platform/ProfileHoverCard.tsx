@@ -4,6 +4,7 @@ import { Image as ImageIcon, Play, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { avatarOf, mediaOf, nameOf, notifyChange, type Profile } from './data'
 import { go, href } from './route'
+import { VerifiedName } from './VerifiedBadge'
 
 type PreviewPost = {
   id: string
@@ -160,7 +161,7 @@ export function ProfileHoverCard({ me, profile, children }: { me: string; profil
         <div className="profile-hover-card" style={{ left: position.left, top: position.top }} role="dialog" aria-label={`${profile.username} profile preview`} onMouseEnter={enter} onMouseLeave={leave}>
           <a className="profile-hover-head" href={href('u', profile.username)} onClick={() => setOpen(false)}>
             <img src={avatarOf(profile)} alt="" />
-            <span><strong>@{profile.username}</strong><small>{nameOf(profile)}</small></span>
+            <span><strong><VerifiedName userId={profile.id}>@{profile.username}</VerifiedName></strong><small>{nameOf(profile)}</small></span>
           </a>
           <div className="profile-hover-stats">
             <div><strong>{stats.posts.toLocaleString()}</strong><small>Posts</small></div>

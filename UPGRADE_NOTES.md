@@ -73,3 +73,18 @@ For browser checks, start `bun run dev --host 0.0.0.0 --port 5190` in frontend, 
 ## Modified and added files
 
 The generated `UPGRADE_FILE_LIST.md` lists every changed/added source path relative to the uploaded ZIP. Generated bundles are rebuilt as a complete set; the htdocs archive includes the corresponding production output.
+
+## Verification badges (blue and white ticks)
+
+Deploy in this order:
+
+1. Run `backend/supabase/migrations/20270145000000_verification_badge_tiers.sql` in the Supabase SQL Editor. Existing "verified" accounts become blue ticks.
+2. Deploy the backend.
+3. Deploy the website and the admin app.
+
+Admin API (requires the `users.verify` permission: Super Admin or Moderator):
+
+- `PUT /api/admin/users/:id/verification` with `{"tier":"blue"}` or `{"tier":"white"}` assigns or changes a tick.
+- `DELETE /api/admin/users/:id/verification` revokes it.
+
+Both return `{"userId": "...", "verification": "blue" | "white" | null}`. The admin user lists include `verification` on each account. The website reads badges from `verified_badges`, which clients cannot write to. The previous `POST /api/admin/users/:id/verify` route is removed.

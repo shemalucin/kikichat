@@ -37,6 +37,7 @@ import { suspendPostAudioAutoplay } from './postAudioAutoplay'
 import type { useReels } from './reels'
 import { href } from './route'
 import { FollowButton } from './ui'
+import { VerifiedName } from './VerifiedBadge'
 import './reels.css'
 
 type Reels = ReturnType<typeof useReels>
@@ -522,7 +523,7 @@ function Slide({ post, me, active, near, ahead, muted, onMutedChange, registerVi
               <a className="rx-avatar" href={href('u', creator?.username)} aria-label={`${nameOf(creator)} profile`}>
                 <img src={avatarOf(creator)} alt="" />
               </a>
-              <a className="rx-creator-name" href={href('u', creator?.username)}>@{creator?.username}</a>
+              <a className="rx-creator-name" href={href('u', creator?.username)}><VerifiedName userId={post.user_id}>@{creator?.username}</VerifiedName></a>
               <PremiumBadge userId={post.user_id} />
               <FollowButton me={me} userId={post.user_id} />
             </div>

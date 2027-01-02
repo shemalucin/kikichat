@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import useSWR from 'swr'
-import { BadgeCheck, ChevronLeft, ChevronRight, UserRound, UserRoundX } from 'lucide-react'
+import { ChevronLeft, ChevronRight, UserRound, UserRoundX } from 'lucide-react'
 import { adminFetcher, request } from '../api'
-import type { AdminRole, UserPage, UserRow } from '../types'
+import type { AdminRole, BadgeTier, UserPage, UserRow } from '../types'
+import { BadgeIcon } from './BadgeIcon'
 import { EmptyState, ErrorBanner, LoadingState, PageTitle, SearchField, StatusPill } from './shared'
 
 export function UsersPage({ token, role, adminId }: { token: string; role: AdminRole; adminId: string }) {
@@ -15,16 +16,29 @@ export function UsersPage({ token, role, adminId }: { token: string; role: Admin
   const canManageRoles = role === 'super_admin'
   const rows = (result.data?.users ?? []).filter((user) => [user.full_name, user.username, user.email, user.id].some((part) => part?.toLowerCase().includes(search.trim().toLowerCase())))
 
-  const action = async (user: UserRow, kind: 'verify' | 'suspend' | 'restore' | 'ban') => {
+  const action = async (user: UserRow, kind: 'suspend' | 'restore' | 'ban') => {
     if (kind === 'ban' && !window.confirm(`Ban ${user.email ?? user.id} for future access?`)) return
     if (kind === 'suspend' && !window.confirm(`Suspend ${user.email ?? user.id} for 30 days?`)) return
     setNotice('')
     try {
       await request(`/admin/users/${user.id}/${kind}`, token, { method: 'POST' })
-      setNotice(kind === 'verify' ? 'Verified badge granted.' : `Account action completed: ${kind}.`)
+      setNotice(`Account action completed: ${kind}.`)
       await result.mutate()
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'The account action failed.')
+    }
+  }
+
+  const setBadge = async (user: UserRow, tier: BadgeTier | null) => {
+    const name = user.email ?? user.id
+    if (!window.confirm(tier ? `Give ${name} the ${tier} tick?` : `Remove the ${user.verification} tick from ${name}?`)) return
+    setNotice('')
+    try {
+      await request(`/admin/users/${user.id}/verification`, token, tier ? { method: 'PUT', body: JSON.stringify({ tier }) } : { method: 'DELETE' })
+      setNotice(tier ? `${name} now has the ${tier} tick.` : `Tick removed from ${name}.`)
+      await result.mutate()
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'The badge change failed.')
     }
   }
 
@@ -51,19 +65,19 @@ export function UsersPage({ token, role, adminId }: { token: string; role: Admin
 
   return (
     <>
-      <PageTitle title="User management" description="Browse a paginated view of existing accounts, verify accounts, and apply the server-approved moderation actions." />
+      <PageTitle title="User management" description="Browse a paginated view of existing accounts, manage verification ticks, and apply the server-approved moderation actions." />
       <ErrorBanner error={result.error} onRetry={() => void result.mutate()} />
       {notice && <p className="notice-line is-accent" role="status">{notice}</p>}
       <section className="panel">
         <div className="panel-toolbar"><SearchField value={search} onChange={setSearch} placeholder="Search this page by email, name, username or ID" /><span className="cell-muted">Page {page} · up to 50 accounts</span></div>
         {result.isLoading && !result.data ? <LoadingState /> : rows.length === 0 ? <EmptyState title="No matching accounts on this page" detail={search ? 'Try a different search or move to another page.' : 'No account records were returned by the backend.'} icon={UserRoundX} /> : (
-          <div className="table-wrap"><table><thead><tr><th>Account</th><th>Access</th><th>State</th><th>Actions</th></tr></thead><tbody>
+          <div className="table-wrap"><table><thead><tr><th>Account</th><th>Verification</th><th>Access</th><th>State</th><th>Actions</th></tr></thead><tbody>
             {rows.map((user) => <tr key={user.id}>
-              <td><strong>{user.full_name || user.username || 'KikiChat account'}</strong><small>{user.username ? `@${user.username} · ` : ''}{user.email || user.id}</small></td>
+              <td><strong>{user.full_name || user.username || 'KikiChat account'}{user.verification && <BadgeIcon tier={user.verification} />}</strong><small>{user.username ? `@${user.username} · ` : ''}{user.email || user.id}</small></td>
+              <td>{canManage ? <select className="table-select" value={user.verification ?? ''} aria-label={`Verification tick for ${user.email ?? user.id}`} onChange={(event) => void setBadge(user, (event.target.value || null) as BadgeTier | null)}><option value="">No tick</option><option value="blue">Blue tick</option><option value="white">White tick</option></select> : <span className="cell-muted">{user.verification ? `${user.verification} tick` : 'No tick'}</span>}</td>
               <td>{canManageRoles ? <select className="table-select" value={user.adminRole ?? 'none'} aria-label={`Administrator role for ${user.email ?? user.id}`} disabled={user.id === adminId} onChange={(event) => void setRole(user, event.target.value)}><option value="none">Member</option><option value="support_agent">Support Agent</option><option value="moderator">Moderator</option><option value="super_admin">Super Admin</option></select> : <StatusPill value={user.adminRole ?? 'member'} />}</td>
               <td><StatusPill value={user.banned ? 'suspended' : 'active'} /></td>
               <td><div className="button-row">
-                {canManage && <button className="button button-small button-ghost" disabled={Boolean(user.adminRole)} onClick={() => void action(user, 'verify')} title={user.adminRole ? 'Admin accounts cannot use member moderation controls.' : 'Grant verified badge'}><BadgeCheck size={13} /> Verify</button>}
                 {canManage && !user.adminRole && <button className="button button-small button-ghost" onClick={() => void action(user, user.banned ? 'restore' : 'suspend')}><UserRound size={13} /> {user.banned ? 'Restore' : 'Suspend'}</button>}
                 {role === 'super_admin' && !user.adminRole && <button className="button button-small button-danger" onClick={() => void action(user, 'ban')}><UserRoundX size={13} /> Ban</button>}
               </div></td>
