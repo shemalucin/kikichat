@@ -217,7 +217,8 @@ export async function login(identifier: string, password: string) {
 
   const { data, error } = await publicClient().auth.signInWithPassword({ email, password })
   if (error) throw fromAuthError(error)
-  await provisionOwnerAdmin(data.user.id, data.user.email || email)
+  // Do not recreate removed administrator roles during ordinary sign-in.
+  // Owner provisioning happens only during verified signup; later changes are explicit admin actions.
   return { session: toSession(data.session) }
 }
 
