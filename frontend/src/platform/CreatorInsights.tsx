@@ -3,6 +3,7 @@ import { BarChart3, Eye, Heart, MessageCircle, Share2, Bookmark, RefreshCw } fro
 import { supabase } from '../lib/supabase'
 import { Empty } from './ui'
 import './creator-insights.css'
+import { StoryDashboard } from './StoryDashboard'
 
 type Summary = {
   period_days:number; total_posts:number; views:number; reach:number; likes:number; comments:number; shares:number; saves:number; all_time_views:number; all_time_reach:number; all_time_likes:number; all_time_comments:number; all_time_shares:number; all_time_saves:number;
@@ -53,6 +54,7 @@ export function CreatorInsights() {
  const metrics=[['Views',summary?.views||0,Eye,'views'],['Audience reach',summary?.reach||0,BarChart3,'reach'],['Likes',summary?.likes||0,Heart,'likes'],['Comments',summary?.comments||0,MessageCircle,'comments'],['Shares',summary?.shares||0,Share2,'shares'],['Saves',summary?.saves||0,Bookmark,'saves']] as const
  return <section className="page creator-insights">
   <header className="ci-heading"><div><span className="ci-eyebrow">CREATOR STUDIO</span><h1>Creator insights</h1><p>Understand how your posts, videos and Spotlight clips perform.</p></div><button className="ci-refresh" onClick={()=>void load()} aria-label="Refresh insights"><RefreshCw size={17}/></button></header>
+  <StoryDashboard />
   <nav className="ci-period" aria-label="Analytics period">{[7,30].map(v=><button key={v} className={days===v?'active':''} onClick={()=>setDays(v)}>{v} days</button>)}</nav>
   {error&&<p className="ci-error" role="status">{error}</p>}
   {loading?<div className="ci-skeleton"><i/><i/><i/><i/><i/><i/></div>:summary&&<>
