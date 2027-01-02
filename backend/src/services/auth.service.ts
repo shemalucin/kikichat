@@ -157,6 +157,25 @@ export async function verifySignupOtp(email: string, code: string) {
   return { session: toSession(authData.session) }
 }
 
+async function clearLegacyAdminBan(identifier: string, resolvedEmail: string) {
+  // Older moderation code could leave a Supabase Auth ban on an administrator.
+  // Clear it only for accounts already present in the protected admin roster;
+  // password verification still happens normally below.
+  const { data: admins, error } = await admin.from('admin_users').select('user_id')
+  if (error) throw databaseError('Administrator roster lookup failed', error)
+  for (const row of admins ?? []) {
+    const { data, error: userError } = await admin.auth.admin.getUserById(row.user_id)
+    if (userError || !data.user?.email) continue
+    if (data.user.email.toLowerCase() === resolvedEmail.toLowerCase()) {
+      if (data.user.banned_until && Date.parse(data.user.banned_until) > Date.now()) {
+        const { error: updateError } = await admin.auth.admin.updateUserById(row.user_id, { ban_duration: 'none' })
+        if (updateError) throw fromAuthError(updateError)
+      }
+      return
+    }
+  }
+}
+
 export async function login(identifier: string, password: string) {
   let email = identifier.toLowerCase()
   if (!identifier.includes('@') || identifier.startsWith('@')) {
@@ -166,6 +185,7 @@ export async function login(identifier: string, password: string) {
     if (error || !data.user.email) throw invalidCredentials()
     email = data.user.email
   }
+  await clearLegacyAdminBan(identifier, email)
   const { data, error } = await publicClient().auth.signInWithPassword({ email, password })
   if (error) throw fromAuthError(error)
   await provisionOwnerAdmin(data.user.id, data.user.email || email)
