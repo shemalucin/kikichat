@@ -27,7 +27,6 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
     const { data: person } = await (username ? lookup.eq('username', username) : lookup.eq('id', me)).maybeSingle()
     setProfile(person)
     if (!person) return
-    const mine = person.id === me
     const [postsResult, followers, following] = await Promise.all([
       supabase.from('posts').select(POST_FIELDS).eq('user_id', person.id).order('created_at', { ascending: false }),
       supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', person.id),
@@ -40,6 +39,8 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
 
   if (profile === undefined) return <div className="page narrow"><p className="muted">Loading profile…</p></div>
   if (profile === null) return <div className="page narrow"><Empty title="Profile not found" text="This account may no longer exist." /></div>
+
+  const mine = profile.id === me
 
   const uploadAvatar = async (file: File) => {
     const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1] || 'jpg'
