@@ -1,3 +1,6 @@
+-- Scope social discovery RPCs to the current user, exclude hidden/private or
+-- unapproved content, and prevent blocked or non-mutual relationships being
+-- inferred from the helper RPC.
 create or replace function public.is_mutual(a uuid, b uuid)
 returns boolean
 language sql
@@ -43,16 +46,20 @@ as $function$
     left join activity a on a.post_id = p.id and a.user_id <> p.user_id
     where auth.uid() is not null
       and p.moderation_status = 'approved'
+      and exists (
+        select 1 from public.profiles owner_profile
+        where owner_profile.id = p.user_id and owner_profile.account_status = 'active'
+      )
       and not public.hidden_from_me(p.user_id)
       and (
-        not private.is_private_account(p.user_id)
+        not coalesce((select s.private_account from public.user_settings s where s.user_id = p.user_id), false)
         or p.user_id = auth.uid()
         or exists(select 1 from public.follows f where f.follower_id = auth.uid() and f.following_id = p.user_id)
       )
       and (p.media_url is not null or p.external_url is not null)
       and (not p_videos_only
         or (p.media_type = 'video' and p.media_url is not null)
-        or (p.media_type = 'link' and p.external_url ~* '(youtube\\.com|youtu\\.be|vimeo\\.com|\\.(mp4|webm)(\\?|$))'))
+        or (p.media_type = 'link' and p.external_url ~* '(youtube\.com|youtu\.be|vimeo\.com|\.(mp4|webm)(\?|$))'))
     group by p.id, p.created_at
   )
   select t.id, t.views, t.likes, t.commenters,
@@ -73,20 +80,24 @@ as $function$
   with reels as (
     select p.id, p.user_id, p.created_at,
       case when p.media_type = 'video' then 'upload'
-           when p.external_url ~* '(youtube\\.com|youtu\\.be)' then 'youtube'
-           when p.external_url ~* 'vimeo\\.com' then 'vimeo'
+           when p.external_url ~* '(youtube\.com|youtu\.be)' then 'youtube'
+           when p.external_url ~* 'vimeo\.com' then 'vimeo'
            else 'link' end as source
     from public.posts p
     where auth.uid() is not null
       and p.moderation_status = 'approved'
+      and exists (
+        select 1 from public.profiles owner_profile
+        where owner_profile.id = p.user_id and owner_profile.account_status = 'active'
+      )
       and not public.hidden_from_me(p.user_id)
       and (
-        not private.is_private_account(p.user_id)
+        not coalesce((select s.private_account from public.user_settings s where s.user_id = p.user_id), false)
         or p.user_id = auth.uid()
         or exists(select 1 from public.follows f where f.follower_id = auth.uid() and f.following_id = p.user_id)
       )
       and ((p.media_type = 'video' and p.media_url is not null)
-        or (p.media_type = 'link' and p.external_url ~* '(youtube\\.com/(watch|shorts|embed|live)|youtu\\.be/|vimeo\\.com/[0-9]|\\.(mp4|webm)(\\?|$))'))
+        or (p.media_type = 'link' and p.external_url ~* '(youtube\.com/(watch|shorts|embed|live)|youtu\.be/|vimeo\.com/[0-9]|\.(mp4|webm)(\?|$))'))
   ), activity as (
     select v.post_id, v.user_id, 1 as points, v.created_at from public.post_views v
     union all select l.post_id, l.user_id, 3, l.created_at from public.likes l
