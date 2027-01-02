@@ -6,7 +6,8 @@ import { FileText,Trash2,RefreshCw,CalendarClock,Edit2,Save,X,ExternalLink,Image
 import { API_URL, fetchWithRetry } from '../config'
 import { supabase } from '../lib/supabase'
 import { Empty } from './ui'
-import { uploadDriveMedia, deleteDriveMedia, useResolvedDriveMediaUrl } from './driveMedia'
+import { getGoogleDriveStatus, uploadDriveMedia, deleteDriveMedia, useResolvedDriveMediaUrl } from './driveMedia'
+import { GoogleDriveGate } from './GoogleDriveGate'
 import { href } from './route'
 import './drafts.css'
 
@@ -25,6 +26,7 @@ export function DraftsPage(){
  const [form,setForm]=useState<EditorState>(blank)
  const [editing,setEditing]=useState<string|null>(null)
  const [busy,setBusy]=useState(false),[uploading,setUploading]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
+ const [driveGate,setDriveGate]=useState(()=>new URLSearchParams(window.location.search).has('drive'))
  const fileRef=useRef<HTMLInputElement>(null)
  const pendingDriveUploads=useRef<string[]>([])
  const load=useCallback(async()=>{setError('');try{const result=await request('/drafts');setItems(result.drafts||[])}catch(e){setError((e as Error).message)}},[])
@@ -40,7 +42,15 @@ export function DraftsPage(){
   if(type==='image'&&chosen.length>10){setError('You can add up to 10 images to one post.');return}
   const max= form.targetType==='story'?25*1024*1024:100*1024*1024
   if(chosen.some(f=>f.size>max)){setError('A selected file is too large for this destination.');return}
-  setUploading(true);setError('');setNotice('')
+  setError('');setNotice('')
+  try {
+   const drive=await getGoogleDriveStatus()
+   if(!drive.connected){setDriveGate(true);return}
+  } catch {
+   setDriveGate(true)
+   return
+  }
+  setUploading(true)
   const urls:string[]=[]
   try{
    for(const file of chosen){
@@ -112,6 +122,7 @@ export function DraftsPage(){
    <aside className="drafts-side-info"><div className="draft-side-card"><span className="draft-side-icon"><Clock3 size={20}/></span><h3>Plan your publishing</h3><p>Schedules use your device time zone and are stored in UTC. The always-on backend checks due content every second; publishing can be delayed by network or service outages.</p></div><div className="draft-side-card"><span className="draft-side-icon"><ImagePlus size={20}/></span><h3>Keep media with your ideas</h3><p>Uploaded photos and videos stay attached when you return to edit your draft.</p></div><div className="draft-side-card"><span className="draft-side-icon"><Send size={20}/></span><h3>One studio, two formats</h3><p>Prepare a full post or a 24-hour story from the same editor.</p></div></aside>
   </div>
   {error&&<p className="drafts-error" role="alert">{error}</p>}{notice&&<p className="drafts-notice" role="status">{notice}</p>}
+  <GoogleDriveGate enabled={driveGate} onCancel={()=>setDriveGate(false)} />
   <div className="drafts-list-heading"><div><span>YOUR LIBRARY</span><h2>Saved content <small>{items.length}</small></h2></div><button onClick={()=>void load()}><RefreshCw size={15}/> Refresh</button></div>
   <div className="drafts-list">{items.map(item=><article className="draft-item" key={item.id}><div className="draft-item-media">{mediaList(item).length>0?(<DraftMediaTile url={mediaList(item)[0]!} video={item.media_type==='video'} muted alt="Draft preview"/>):<span><FileText size={25}/></span>}</div><div className="draft-item-content"><div className="draft-item-meta"><span className={'draft-status '+item.status}>{statusLabel(item)}</span><span className="draft-kind">{item.target_type==='story'?'STORY':'POST'} · {item.media_type.toUpperCase()}</span></div><p><RichText text={item.caption||'Media draft'}/></p>{item.last_error&&<small className="draft-error-detail">{item.last_error}</small>}{item.status==='published'&&item.published_post_id&&<a href={href('p',item.published_post_id)}>View published post <ExternalLink size={13}/></a>}</div>{item.status!=='published'&&item.status!=='publishing'&&<div className="draft-item-actions"><button aria-label="Publish draft now" disabled={busy} onClick={()=>void publish(item.id)}><Send size={16}/></button><button aria-label="Edit draft" disabled={busy} onClick={()=>beginEdit(item)}><Edit2 size={16}/></button><button aria-label="Delete draft" disabled={busy} onClick={()=>void remove(item.id)}><Trash2 size={17}/></button></div>}</article>)}</div>
   {items.length===0&&!error&&<Empty title="Your creative space is ready" text="Save your first post or story here. You can attach images, videos and schedule publishing."/>}
