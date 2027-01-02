@@ -1,0 +1,183 @@
+/* KikiChat — one true black canvas (#000000) across the entire website.
+   Keep media content untouched; all page, panel, card and modal surfaces stay pure black. */
+:root,
+:root[data-theme],
+:root[data-theme="dark"],
+:root[data-theme="light"] {
+  color-scheme: dark !important;
+  --theme-bg: #000000 !important;
+  --theme-surface: #000000 !important;
+  --theme-raised: #000000 !important;
+  --theme-input: #000000 !important;
+  --theme-text: #f5f5f5 !important;
+  --theme-muted: #a3a3a3 !important;
+  --theme-subtle: #737373 !important;
+  --theme-border: rgba(255, 255, 255, .16) !important;
+  --theme-border-strong: rgba(255, 255, 255, .28) !important;
+  --theme-accent: #ffffff !important;
+  --theme-accent-text: #000000 !important;
+  --theme-hover: #000000 !important;
+  --theme-shadow: none !important;
+
+  --bw-bg: #000000 !important;
+  --bw-surface: #000000 !important;
+  --bw-surface-raised: #000000 !important;
+  --ui-bg: #000000 !important;
+  --ui-surface: #000000 !important;
+  --ui-surface-raised: #000000 !important;
+  --ui-text: #f5f5f5 !important;
+  --ui-muted: #a3a3a3 !important;
+  --ui-shadow: none !important;
+  --panel: #000000 !important;
+  --accent: #ffffff !important;
+  --purple: #ffffff !important;
+  --purple-dark: #d4d4d4 !important;
+  --about-bg: #000000 !important;
+  --about-surface: #000000 !important;
+  --about-surface-2: #000000 !important;
+}
+
+/* Browser canvas and every full-page app root. */
+html,
+body,
+#root,
+#root > *,
+.loading-screen,
+.splash-screen,
+.au-page,
+.platform,
+.platform .main-content,
+.platform .page,
+.platform .feed-layout,
+.platform .feed-column,
+.platform .right-rail,
+.about-page,
+.legal-page,
+.help-page,
+.admin-shell,
+.admin-main {
+  background-color: #000000 !important;
+  background-image: none !important;
+  color: #f5f5f5;
+}
+
+/* Remove tinted navigation bars and side rails, including when Light Mode is selected. */
+.platform .topbar,
+.platform .sidebar,
+.platform .sidebar-bottom,
+.admin-nav,
+.about-page .about-nav,
+.about-page .about-section,
+.about-page .about-footer {
+  background: #000000 !important;
+  background-color: #000000 !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* All reusable surfaces are black too; borders provide separation without grey panels. */
+.platform :is(
+  .card,
+  .post-card,
+  .rail-card,
+  .composer-prompt,
+  .feed-composer,
+  .empty-state,
+  .post-skeleton,
+  .popover,
+  .suggestions,
+  .country-menu,
+  .country-picker-panel,
+  .language-search,
+  .language-options > button,
+  .settings-v2,
+  .settings-v2 > .settings-nav,
+  .setting-row,
+  .settings-panel,
+  .settings-link-row,
+  .st-side,
+  .st-panel,
+  .chat-page,
+  .chat-sidebar,
+  .chat-conversation,
+  .gc-sidebar,
+  .gc-thread-panel,
+  .gc-members-panel,
+  .gc-create-modal,
+  .gc-picker,
+  .profile-card,
+  .profile-header,
+  .notification-card,
+  .admin-choice-card,
+  .modal-card,
+  .dialog-card,
+  .onboard-card,
+  [role="dialog"],
+  [role="menu"]
+),
+.admin-stat,
+.admin-panel,
+.admin-request,
+.admin-support-thread article,
+.about-page :is(
+  .about-photo,
+  .about-hero-photo,
+  .about-story-card,
+  .about-feature-card,
+  .about-community-card,
+  .about-vision-card,
+  .about-fun-card,
+  .about-join-card
+) {
+  background: #000000 !important;
+  background-color: #000000 !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* Inputs keep the same pure black background in every route and theme setting. */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select,
+.platform .field,
+.platform .country-trigger,
+.platform .search-box,
+.au-control,
+.au-switch {
+  background-color: #000000 !important;
+  background-image: none !important;
+  color: #f5f5f5 !important;
+}
+
+/* Keep all decorative page gradients out while preserving uploaded/remote media. */
+.platform :is(
+  .link-preview,
+  .earn-card,
+  .onboard,
+  .explore-modal,
+  .explore-requests-modal,
+  .drafts-compose,
+  .gc-create-modal
+),
+.about-page :is(
+  .about-hero,
+  .about-section,
+  .about-ticker,
+  .about-story,
+  .about-community,
+  .about-vision,
+  .about-fun,
+  .about-join
+) {
+  background-color: #000000 !important;
+  background-image: none !important;
+}
+
+/* Explicitly leave images, video, canvas previews and thumbnails untouched. */
+img,
+video,
+canvas,
+iframe {
+  background-color: transparent;
+}
