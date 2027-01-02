@@ -19,7 +19,7 @@ import { VerifiedName } from './VerifiedBadge'
 import './chat.css'
 
 type Person = Profile & { last_seen_at?: string | null }
-type Row = { person: Person; conv?: string; at: string; last?: Message; unread: number; followed: boolean }
+type Row = { person: Person; conv?: string; at: string; last?: Message; unread: number; followed: boolean; folder: 'primary' | 'general' }
 type Reaction = { message_id: string; user_id: string; emoji: string }
 type Local = Message & { peer: string; failed?: boolean; file?: File }
 type Inbox = { conversation_id: string; person_id: string; last_message: Message | null; unread: number }
@@ -114,22 +114,27 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   }
 
   const loadList = useCallback(async () => {
-    const [f, inbox] = await Promise.all([
-      supabase.from('follows').select('person:profiles!follows_following_id_fkey(*)').eq('follower_id', me),
+    const [profiles, inbox, preferences] = await Promise.all([
+      supabase.from('profiles').select('*').neq('id', me),
       supabase.rpc('chat_inbox'),
+      supabase.from('chat_inbox_preferences').select('peer_id,folder,hidden_at').eq('user_id', me),
     ])
-    if (f.error || inbox.error) { toast('error', 'Could not load your chats.'); return }
-    const map = new Map<string, Row>()
-    for (const { person } of f.data as unknown as { person: Person | null }[]) if (person) map.set(person.id, { person, at: '', unread: 0, followed: true })
+    if (profiles.error || inbox.error || preferences.error) { toast('error', 'Could not load your chats.'); return }
+    const follows = await supabase.from('follows').select('following_id').eq('follower_id', me)
+    if (follows.error) { toast('error', 'Could not load your contacts.'); return }
+    const followedIds = new Set((follows.data ?? []).map((x) => x.following_id))
+    const prefs = new Map((preferences.data ?? []).map((x) => [x.peer_id, x]))
     const chats = inbox.data as Inbox[]
-    // Include brand-new follow-created conversations even before the first message.
-    const unknown = chats.filter((c) => !map.has(c.person_id)).map((c) => c.person_id)
-    const others = unknown.length ? (await supabase.from('profiles').select('*').in('id', unknown)).data as Person[] | null : null
-    for (const c of chats) {
-      const known = map.get(c.person_id), person = known?.person ?? others?.find((p) => p.id === c.person_id)
-      if (person) map.set(person.id, { person, followed: Boolean(known), conv: c.conversation_id, last: c.last_message ?? undefined, at: c.last_message?.created_at ?? '', unread: Number(c.unread) })
-    }
-    setRows([...map.values()].sort((a, b) => b.at.localeCompare(a.at) || nameOf(a.person).localeCompare(nameOf(b.person))))
+    const chatByPeer = new Map(chats.map((c) => [c.person_id, c]))
+    const next: Row[] = (profiles.data as Person[]).flatMap((person) => {
+      const pref = prefs.get(person.id)
+      if (pref?.hidden_at) return []
+      const c = chatByPeer.get(person.id)
+      return [{ person, followed: followedIds.has(person.id), folder: pref?.folder === 'general' ? 'general' : 'primary',
+        conv: c?.conversation_id, last: c?.last_message ?? undefined, at: c?.last_message?.created_at ?? '',
+        unread: Number(c?.unread ?? 0) }]
+    })
+    setRows(next.sort((a, b) => b.at.localeCompare(a.at) || nameOf(a.person).localeCompare(nameOf(b.person))))
   }, [me, toast])
 
   useEffect(() => { void supabase.from('profiles').select('*').eq('id', me).maybeSingle().then(({data}) => setMyProfile(data as Profile | null)) }, [me])
@@ -398,7 +403,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   const q = query.trim().toLowerCase().replace(/^@/, '')
   // Define this before filtering: the Unread filter invokes it while rendering.
   const unreadOf = (r: Row) => r.person.id === peer ? 0 : r.unread
-  const visible = (rows ?? []).filter((r) => { const tabMatch = activeTab === 'primary' ? Boolean(r.conv && r.last) && r.followed : activeTab === 'general' ? r.followed && (!r.conv || !r.last) : !r.followed; return tabMatch && (!unreadOnly || unreadOf(r) > 0) && `${r.person.full_name} ${r.person.username}`.toLowerCase().includes(q) })
+  const visible = (rows ?? []).filter((r) => { const tabMatch = activeTab === 'primary' ? r.folder === 'primary' : activeTab === 'general' ? r.folder === 'general' : false; return tabMatch && (!unreadOnly || unreadOf(r) > 0) && `${r.person.full_name} ${r.person.username}`.toLowerCase().includes(q) })
   const totalUnread = (rows ?? []).reduce((n, r) => n + unreadOf(r), 0)
   const lastActive = (p: Person) => Math.max(p.last_seen_at ? Date.parse(p.last_seen_at) : 0, leftAt.get(p.id) ?? 0)
   const face = (p: Person) => <span className="kc-face"><img src={avatarOf(p)} alt="" />{online.has(p.id) && <i title="Online" />}</span>
