@@ -29,7 +29,7 @@ async function act(adminId: string, userId: string, action: string, reason = 'Ac
   } else if (action in DURATION) {
     if (await isAdmin(userId)) throw new ApiError(400, 'bad_request', 'Admin accounts cannot be suspended.')
     check(await admin.auth.admin.updateUserById(userId, { ban_duration: action === 'suspend' || action === 'restore' ? 'none' : DURATION[action as keyof typeof DURATION] }))
-    const accountStatus = action === 'ban' ? 'banned_forever' : action === 'suspend' ? 'suspended' : 'active'
+    const accountStatus = action === 'ban' ? 'banned_forever' : action === 'suspend' ? 'suspended_review' : 'active'
     check(await admin.from('profiles').update({ account_status: accountStatus, suspended_until: action === 'suspend' ? new Date(Date.now() + 30 * 86400000).toISOString() : null, suspension_reason: action === 'suspend' ? reason : null, suspension_started_at: action === 'suspend' ? new Date().toISOString() : null, suspended_by: action === 'suspend' ? adminId : null }).eq('id', userId))
   } else throw new ApiError(400, 'bad_request', 'Unknown action.')
   await log(adminId, action, userId)
@@ -76,7 +76,7 @@ async function enrichUsers(users: AuthUserList) {
     id: user.id,
     verification: badges.get(user.id) ?? null,
     email: user.email,
-    banned: Date.parse(user.banned_until ?? '') > Date.now() || ['suspended','banned_forever'].includes(profiles.find((profile) => profile.id === user.id)?.account_status ?? ''),
+    banned: Date.parse(user.banned_until ?? '') > Date.now() || ['suspended_review','banned_forever'].includes(profiles.find((profile) => profile.id === user.id)?.account_status ?? ''),
     adminRole: adminRows.find((member) => member.user_id === user.id)?.role ?? null,
   }))
 }
@@ -259,7 +259,7 @@ adminRouter.patch('/reports/:id', requireAdminPermission('reports.review'), asyn
       // Suspensions are enforced by the app-level account gate, not Supabase Auth, so users can still sign in to view the notice and export their data.
       check(await admin.auth.admin.updateUserById(report.target_id, { ban_duration: 'none' }))
       check(await admin.from('profiles').update({
-        account_status: 'suspended',
+        account_status: 'suspended_review',
         suspended_until: new Date(Date.now() + 30 * 86400000).toISOString(),
         suspension_reason: String(report.details || report.reason || 'Your account was suspended after a community report.').slice(0, 1000),
         suspension_started_at: new Date().toISOString(),
