@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Ban, Flag, Link2, MoreHorizontal, Settings } from 'lucide-react'
+import { Archive, Ban, Flag, Link2, MessageCircle, MoreHorizontal, Settings, Trash2 } from 'lucide-react'
 import { useToast } from '../components/toast-context'
 import { supabase } from '../lib/supabase'
 import { notifyChange } from './data'
@@ -22,6 +22,28 @@ export function ProfileMenu({ me, userId, username }: { me: string; userId: stri
     document.addEventListener('pointerdown', outside)
     return () => document.removeEventListener('pointerdown', outside)
   }, [])
+
+  const moveToGeneral = async () => {
+    setOpen(false)
+    const { error } = await supabase.from('chat_inbox_preferences').upsert(
+      { user_id: me, peer_id: userId, folder: 'general', hidden_at: null },
+      { onConflict: 'user_id,peer_id' },
+    )
+    if (error) return toast('error', 'Could not move this chat to General.')
+    toast('success', 'Conversation moved to General.')
+    notifyChange()
+  }
+  const deleteConversation = async () => {
+    setOpen(false)
+    if (!window.confirm('Remove this conversation from your inbox?')) return
+    const { error } = await supabase.from('chat_inbox_preferences').upsert(
+      { user_id: me, peer_id: userId, folder: 'primary', hidden_at: new Date().toISOString() },
+      { onConflict: 'user_id,peer_id' },
+    )
+    if (error) return toast('error', 'Could not remove this conversation.')
+    toast('success', 'Conversation removed from your inbox.')
+    notifyChange()
+  }
 
   const copy = async () => {
     setOpen(false)
@@ -67,6 +89,9 @@ export function ProfileMenu({ me, userId, username }: { me: string; userId: stri
           {mine
             ? <button onClick={() => go('settings')}><Settings size={18} /> Settings</button>
             : <>
+              <button onClick={() => { setOpen(false); window.location.hash = '#/chat/' + userId }}><MessageCircle size={18} /> Message</button>
+              <button onClick={() => void moveToGeneral()}><Archive size={18} /> Add to General</button>
+              <button onClick={() => void deleteConversation()}><Trash2 size={18} /> Delete Conversation</button>
               <button onClick={() => void reportAccount()}><Flag size={18} /> Report account</button>
               <button className="danger" onClick={toggleBlock}><Ban size={18} /> {blocked ? 'Unblock' : 'Block'}</button>
             </>}
