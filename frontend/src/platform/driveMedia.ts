@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { API_URL } from '../config'
 import { supabase } from '../lib/supabase'
 
@@ -128,4 +129,19 @@ export async function deleteDriveMedia(url: string) {
     })
     resolved.delete(url)
   } catch { /* Cleanup is best-effort; the content write is the source of truth. */ }
+}
+
+/** Resolves private Drive media for the current signed-in viewer; public and legacy URLs pass through. */
+export function useResolvedDriveMediaUrl(url: string | null | undefined) {
+  const [resolvedUrl, setResolvedUrl] = useState('')
+  useEffect(() => {
+    let live = true
+    setResolvedUrl('')
+    if (!url) return () => { live = false }
+    void resolveDriveMediaUrl(url)
+      .then((resolved) => { if (live) setResolvedUrl(resolved) })
+      .catch(() => { if (live) setResolvedUrl('') })
+    return () => { live = false }
+  }, [url])
+  return resolvedUrl
 }
