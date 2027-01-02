@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { env } from '../config/env.js'
 import { requireAuth, type AuthedRequest } from '../middleware/auth.js'
 import { ApiError } from '../lib/errors.js'
-import { admin } from '../lib/supabase.js'
+import { admin, authenticatedClient } from '../lib/supabase.js'
 
 export const googleDriveRouter = Router()
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100 * 1024 * 1024, files: 1 } }).single('file')
@@ -323,20 +323,58 @@ googleDriveRouter.get('/media/:id/access', requireAuth, async (req, res) => {
   if (error || !data) throw new ApiError(404, 'not_found', 'Media not found.')
   if (data.is_private && data.user_id !== userId) {
     const pattern = '%/api/drive/google/media/' + parsed.data + '%'
+    const viewer = req as AuthedRequest
     let allowed = false
-    const direct = await admin.from('messages').select('conversation_id').like('media_url', pattern).eq('is_deleted', false).limit(1)
+
+    // One-to-one chat attachment: the viewer must be a member of the message's conversation.
+    const direct = await admin.from('messages')
+      .select('conversation_id')
+      .like('media_url', pattern)
+      .eq('is_deleted', false)
+      .limit(1)
     if (direct.data?.[0]?.conversation_id) {
-      const conversation = await admin.from('conversations').select('id').eq('id', direct.data[0].conversation_id)
-        .or('user1_id.eq.' + userId + ',user2_id.eq.' + userId).maybeSingle()
+      const conversation = await admin.from('conversations')
+        .select('id')
+        .eq('id', direct.data[0].conversation_id)
+        .or('user1_id.eq.' + userId + ',user2_id.eq.' + userId)
+        .maybeSingle()
       allowed = !!conversation.data
     }
+
+    // Group chat attachment: the viewer must still belong to that group.
     if (!allowed) {
-      const groupMessage = await admin.from('chat_group_messages').select('group_id').like('media_path', pattern).limit(1)
+      const groupMessage = await admin.from('chat_group_messages')
+        .select('group_id')
+        .like('media_path', pattern)
+        .limit(1)
       if (groupMessage.data?.[0]?.group_id) {
-        const membership = await admin.from('chat_group_members').select('group_id').eq('group_id', groupMessage.data[0].group_id).eq('user_id', userId).maybeSingle()
+        const membership = await admin.from('chat_group_members')
+          .select('group_id')
+          .eq('group_id', groupMessage.data[0].group_id)
+          .eq('user_id', userId)
+          .maybeSingle()
         allowed = !!membership.data
       }
     }
+
+    // Story attachment: reuse the same follower / close-friends / block rules as story RLS.
+    if (!allowed) {
+      const story = await admin.from('stories')
+        .select('user_id,audience')
+        .like('media_url', pattern)
+        .eq('moderation_status', 'approved')
+        .gt('expires_at', new Date().toISOString())
+        .limit(1)
+        .maybeSingle()
+      if (story.data) {
+        const visible = await authenticatedClient(viewer.token).rpc('can_see_story', {
+          owner: story.data.user_id,
+          aud: story.data.audience,
+        })
+        allowed = !visible.error && visible.data === true
+      }
+    }
+
     if (!allowed) throw new ApiError(403, 'media_forbidden', 'You do not have permission to view this attachment.')
   }
   const expires = Date.now() + 10 * 60 * 1000

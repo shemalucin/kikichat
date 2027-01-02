@@ -15,3 +15,16 @@ export const admin = createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, opt
 
 /** A fresh client per request, so one visitor's session can never leak into another's. */
 export const publicClient = () => createClient(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY, options)
+
+/** A fresh user-scoped client for RLS-aware checks inside authenticated server routes. */
+export const authenticatedClient = (accessToken: string) => createClient(
+  env.SUPABASE_URL,
+  env.SUPABASE_PUBLISHABLE_KEY,
+  {
+    ...options,
+    global: {
+      ...options.global,
+      headers: { Authorization: 'Bearer ' + accessToken },
+    },
+  },
+)
