@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { admin } from '../lib/supabase.js'
+import { resolveModerationStatus } from '../lib/moderation-status.js'
 import { downloadDriveMediaForModeration, deleteDriveMediaForModeration } from '../routes/googleDrive.js'
 
 type Job = { id: number; event_type: string; source_table: string; source_id: string; user_id: string | null; payload: Record<string, any> }
@@ -123,7 +124,7 @@ async function handle(job: Job) {
     }
   }
 
-  const status = bad ? 'removed' : unscanned ? 'review' : 'approved'
+  const status = resolveModerationStatus(job.source_table, Boolean(bad), unscanned)
   must(await admin.from(job.source_table).update({ moderation_status: status }).eq('id', job.source_id))
   if (bad) {
     for (const file of files) {
