@@ -22,15 +22,15 @@ const uuid = (value: unknown) => {
 const log = async (adminId: string, action: string, target: string) => check(await admin.from('admin_audit_log').insert({ admin_id: adminId, action, target }))
 const DURATION = { suspend: '720h', ban: '876000h', restore: 'none' } as const
 
-async function act(adminId: string, userId: string, action: string) {
+async function act(adminId: string, userId: string, action: string, reason = 'Account suspended by KikiChat administration.') {
   if (action === 'verify') {
     // Approved AI requests grant a blue tick, without replacing a tick an admin already chose.
     if (!(await getBadges([userId])).has(userId)) return setBadge(userId, 'blue', adminId)
   } else if (action in DURATION) {
     if (await isAdmin(userId)) throw new ApiError(400, 'bad_request', 'Admin accounts cannot be suspended.')
-    check(await admin.auth.admin.updateUserById(userId, { ban_duration: DURATION[action as keyof typeof DURATION] }))
+    check(await admin.auth.admin.updateUserById(userId, { ban_duration: action === 'suspend' || action === 'restore' ? 'none' : DURATION[action as keyof typeof DURATION] }))
     const accountStatus = action === 'ban' ? 'banned_forever' : action === 'suspend' ? 'suspended' : 'active'
-    check(await admin.from('profiles').update({ account_status: accountStatus, suspended_until: action === 'suspend' ? new Date(Date.now() + 30 * 86400000).toISOString() : null, restored_at: action === 'restore' ? new Date().toISOString() : null }).eq('id', userId))
+    check(await admin.from('profiles').update({ account_status: accountStatus, suspended_until: action === 'suspend' ? new Date(Date.now() + 30 * 86400000).toISOString() : null, suspension_reason: action === 'suspend' ? reason : null, suspension_started_at: action === 'suspend' ? new Date().toISOString() : null, suspended_by: action === 'suspend' ? adminId : null, restored_at: action === 'restore' ? new Date().toISOString() : null }).eq('id', userId))
   } else throw new ApiError(400, 'bad_request', 'Unknown action.')
   await log(adminId, action, userId)
 }
@@ -103,7 +103,9 @@ adminRouter.post('/users/:id/:action', async (req, res) => {
   const permission = actionPermissions[action]
   if (!permission) throw new ApiError(400, 'bad_request', 'Unknown user action.')
   await assertAdminPermission(actorId, permission)
-  await act(actorId, uuid(req.params.id), action)
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 1000) : 'Account suspended by KikiChat administration.'
+  if (action === 'suspend' && reason.length < 5) throw new ApiError(400, 'bad_request', 'Add a clear suspension reason.')
+  await act(actorId, uuid(req.params.id), action, reason)
   res.json({ ok: true })
 })
 
@@ -197,7 +199,7 @@ adminRouter.post('/requests/:id/:decision', requireAdminPermission('ai_requests.
   const { data } = check(await admin.from('ai_action_requests').update({ status, decided_by: me, decided_at: new Date().toISOString() }).eq('id', uuid(req.params.id)).eq('status', 'pending').select().maybeSingle())
   if (!data) throw new ApiError(409, 'conflict', 'This request was already decided.')
   try {
-    if (status === 'approved') await act(me, data.target_user_id, data.action)
+    if (status === 'approved') await act(me, data.target_user_id, data.action, data.recommendation)
     else await log(me, 'reject_request', data.id)
   } catch (error) {
     await admin.from('ai_action_requests').update({ status: 'pending', decided_by: null, decided_at: null }).eq('id', data.id)
