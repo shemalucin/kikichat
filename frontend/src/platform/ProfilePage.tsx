@@ -21,19 +21,22 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
   const [tab, setTab] = useState(initialTab === 'Videos' ? 'Videos' : 'Posts')
   const [posts, setPosts] = useState<Post[]>([])
   const [counts, setCounts] = useState({ followers: 0, following: 0 })
+  const [hasActiveStory, setHasActiveStory] = useState(false)
   const [followPanel, setFollowPanel] = useState<{ type: 'followers' | 'following' } | null>(null)
   const load = useCallback(async () => {
     const lookup = supabase.from('profiles').select('*')
     const { data: person } = await (username ? lookup.eq('username', username) : lookup.eq('id', me)).maybeSingle()
     setProfile(person)
     if (!person) return
-    const [postsResult, followers, following] = await Promise.all([
+    const [postsResult, followers, following, activeStory] = await Promise.all([
       supabase.from('posts').select(POST_FIELDS).eq('user_id', person.id).order('created_at', { ascending: false }),
       supabase.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', person.id),
       supabase.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', person.id),
+      supabase.from('stories').select('id', { count: 'exact', head: true }).eq('user_id', person.id).gt('expires_at', new Date().toISOString()),
     ])
     setPosts(asPosts(postsResult.data))
     setCounts({ followers: followers.count || 0, following: following.count || 0 })
+    setHasActiveStory((activeStory.count ?? 0) > 0)
   }, [me, username])
   useEffect(() => { load(); return onChange(load) }, [load])
 
@@ -62,7 +65,7 @@ export function ProfilePage({ me, username, initialTab = 'Posts', onChanged }: {
     <div className="profile-page">
       <section className="profile-card">
         <header>
-          <label className={`profile-avatar ${mine ? 'editable' : ''}`}>
+          <label className={`profile-avatar ${mine ? 'editable' : ''} ${hasActiveStory ? 'has-active-story' : ''}`}>
             <img src={avatarOf(profile)} alt="" />
             {mine && (
               <>

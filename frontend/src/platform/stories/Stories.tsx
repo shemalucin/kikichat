@@ -11,6 +11,7 @@ import { storyMediaFallbackMessage, visibleStoryStickers, type StoryMediaStatus 
 import { prepareDecodedStoryMedia, storyVideoPoster } from './mediaPreparation'
 import { useToast } from '../../components/toast-context'
 import { VerifiedName } from '../VerifiedBadge'
+import { go } from '../route'
 import './stories.css'
 
 export type Sticker = { id: string; type: 'text' | 'music' | 'poll' | 'qa' | 'mood' | 'location' | 'countdown'; x: number; y: number; text: string; a?: string; b?: string; color?: string; font?: string; date?: string }
@@ -207,15 +208,21 @@ export function StoriesBar({ me }: { me: string }) {
             // The card previews the same story that opens on click.
             const s = g.stories[0]
             return (
-              <button key={g.author.id} className={`ks-card ${g.seen ? '' : 'unseen'} bg-${s.background_style.split('|')[2] ?? 'ember'}`} disabled={openingStory} aria-busy={openingStory} onClick={() => void openStories(at)}>
+              <div key={g.author.id} className={`ks-card ${g.seen ? '' : 'unseen'} bg-${s.background_style.split('|')[2] ?? 'ember'}`}
+                role="button" tabIndex={0} aria-label={`Watch @${g.author.username}'s story`} aria-busy={openingStory}
+                onClick={() => { if (!openingStory) void openStories(at) }}
+                onKeyDown={(event) => { if ((event.key === 'Enter' || event.key === ' ') && !openingStory) { event.preventDefault(); void openStories(at) } }}>
                 {s.media_url && s.media_type === 'image' && <StoryPreviewMedia path={s.media_url} type="image" />}
                 {s.media_url && s.media_type === 'video' && <StoryPreviewMedia path={s.media_url} type="video" />}
-                <img className="ks-avatar" src={avatarOf(g.author)} alt="" />
+                <button type="button" className="ks-avatar-button" aria-label={`Open @${g.author.username}'s profile`}
+                  onClick={(event) => { event.stopPropagation(); go('profile', g.author.username) }}>
+                  <img className="ks-avatar" src={avatarOf(g.author)} alt="" />
+                </button>
                 <span className="ks-foot">
                   {s.sticker_data?.some((x) => x.type === 'poll' || x.type === 'qa') && <em>⚡ {s.sticker_data.some((x) => x.type === 'poll') ? 'Poll' : 'Vibe'}</em>}
                   <b><VerifiedName userId={g.author.id}>@{g.author.username}</VerifiedName></b>
                 </span>
-              </button>
+              </div>
             )
           })}
         </div>

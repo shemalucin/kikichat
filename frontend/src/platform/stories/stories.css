@@ -14,10 +14,10 @@
 .ks-arrow.prev { left: 0; } .ks-arrow.next { right: 0; }
 .ks-wrap:hover .ks-arrow, .ks button.ks-arrow:focus-visible { opacity: 1; }
 @media (hover: none) { .ks button.ks-arrow { display: none; } }
-.ks button.ks-card { position: relative; flex: none; width: 7rem; aspect-ratio: 3/4; border-radius: 16px; overflow: hidden; border: 2px solid #2a2a2a; padding: 0; }
-@media (min-width: 640px) { .ks button.ks-card { width: 8rem; } }
-.ks button.ks-card.unseen { border-color: transparent; background-image: linear-gradient(#141414, #141414), linear-gradient(135deg, #FFFFFF, #FFFFFF); background-origin: border-box; background-clip: padding-box, border-box; box-shadow: 0 0 10px #ffffff66; }
-.ks button.ks-card.add { display: grid; place-content: center; justify-items: center; gap: 10px; background: radial-gradient(circle, #ffffff33, #000 70%); }
+.ks .ks-card { position: relative; flex: none; width: 7rem; aspect-ratio: 3/4; border-radius: 16px; overflow: hidden; border: 2px solid #2a2a2a; padding: 0; }
+@media (min-width: 640px) { .ks .ks-card { width: 8rem; } }
+.ks .ks-card.unseen { border-color: transparent; background-image: linear-gradient(#141414, #141414), linear-gradient(135deg, #FFFFFF, #FFFFFF); background-origin: border-box; background-clip: padding-box, border-box; box-shadow: 0 0 10px #ffffff66; }
+.ks .ks-card.add { display: grid; place-content: center; justify-items: center; gap: 10px; background: radial-gradient(circle, #ffffff33, #000 70%); }
 .ks-card.add span { background: var(--o); border-radius: 12px; padding: 10px; display: grid; }
 .ks-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ks-card > .ks-media { opacity: .65; }
@@ -246,7 +246,7 @@
 @media (min-width:761px) { :root[data-theme="light"] .ks-panel { border-left:1px solid #e5e7eb !important; } }
 
 /* White mode — polished Add Story card, visually distinct from story previews. */
-:root[data-theme="light"] .platform .ks button.ks-card.add {
+:root[data-theme="light"] .platform .ks .ks-card.add {
   position: relative !important;
   display: flex !important;
   flex-direction: column !important;
@@ -264,7 +264,7 @@
   letter-spacing: -.01em;
   transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease !important;
 }
-:root[data-theme="light"] .platform .ks button.ks-card.add:hover {
+:root[data-theme="light"] .platform .ks .ks-card.add:hover {
   transform: translateY(-3px);
   border-color: #9ba4b1 !important;
   box-shadow: 0 10px 24px rgba(15,23,42,.13) !important;
@@ -306,12 +306,12 @@
   stroke: #fff !important;
   stroke-width: 2.6 !important;
 }
-:root[data-theme="light"] .platform .ks button.ks-card.add:focus-visible {
+:root[data-theme="light"] .platform .ks .ks-card.add:focus-visible {
   outline: 3px solid #111318 !important;
   outline-offset: 3px;
 }
 @media (max-width: 639px) {
-  :root[data-theme="light"] .platform .ks button.ks-card.add { border-radius: 16px !important; }
+  :root[data-theme="light"] .platform .ks .ks-card.add { border-radius: 16px !important; }
 }
 
 
@@ -338,12 +338,12 @@
   isolation: isolate;
 }
 
-.ks button.ks-card {
+.ks .ks-card {
   isolation: isolate;
   background-color: #050505;
 }
 
-.ks button.ks-card:disabled { opacity: 1; }
+.ks .ks-card:disabled { opacity: 1; }
 
 .ks-card > .ks-media {
   z-index: 0;
@@ -440,3 +440,37 @@
 /* Do not flash a black placeholder while the first story asset URL resolves. */
 .ks-canvas.ks-media-canvas { background: transparent !important; }
 .ks-viewer .ks-tap { background: transparent !important; }
+
+
+/* Active Story avatar: slow, subtle rainbow orbit. The avatar itself remains a
+   separate profile link; clicking the surrounding card opens the Story viewer. */
+.ks-card { cursor: pointer; }
+.ks-avatar-button {
+  position: absolute;
+  z-index: 3;
+  top: 7px;
+  left: 7px;
+  width: 38px;
+  height: 38px;
+  padding: 3px !important;
+  display: grid;
+  place-items: center;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: conic-gradient(from 0deg,#ff3b30,#ff9500,#ffcc00,#34c759,#00c7be,#007aff,#af52de,#ff2d55,#ff3b30) !important;
+  animation: ks-rainbow-orbit 8s linear infinite;
+  box-shadow: 0 0 9px #a855f744;
+}
+.ks-avatar-button .ks-avatar {
+  position: static;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 2px solid #050505;
+  box-sizing: border-box;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.ks-avatar-button:focus-visible { outline: 2px solid #fff !important; outline-offset: 3px; }
+@keyframes ks-rainbow-orbit { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ks-avatar-button { animation: none; } }
