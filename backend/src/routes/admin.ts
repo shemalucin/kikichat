@@ -68,7 +68,7 @@ type AuthUserList = Awaited<ReturnType<typeof allUsers>>
 async function enrichUsers(users: AuthUserList) {
   if (!users.length) return []
   const ids = users.map((user) => user.id)
-  const profiles = check(await admin.from('profiles').select('id, username, full_name').in('id', ids)).data ?? []
+  const profiles = check(await admin.from('profiles').select('id, username, full_name, account_status, suspended_until').in('id', ids)).data ?? []
   const adminRows = check(await admin.from('admin_users').select('user_id, role').in('user_id', ids)).data ?? []
   const badges = await getBadges(ids)
   return users.map((user) => ({
@@ -76,7 +76,7 @@ async function enrichUsers(users: AuthUserList) {
     id: user.id,
     verification: badges.get(user.id) ?? null,
     email: user.email,
-    banned: Date.parse(user.banned_until ?? '') > Date.now(),
+    banned: Date.parse(user.banned_until ?? '') > Date.now() || ['suspended','banned_forever'].includes(profiles.find((profile) => profile.id === user.id)?.account_status ?? ''),
     adminRole: adminRows.find((member) => member.user_id === user.id)?.role ?? null,
   }))
 }
