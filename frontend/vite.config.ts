@@ -2,6 +2,16 @@ import react from '@vitejs/plugin-react'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { writePublicPages } from './scripts/public-pages.js'
+
+/** Gives public screens an app shell on hosts that do not apply SPA rewrites. */
+const publicPages = (): Plugin => ({
+  name: 'public-pages',
+  apply: 'build',
+  async writeBundle(options) {
+    await writePublicPages(options.dir || 'dist')
+  },
+})
 
 /** Writes sw.js with this build's file list, so every deployment is picked up as an update. */
 const serviceWorker = (): Plugin => ({
@@ -25,7 +35,7 @@ export default defineConfig(({ mode }) => {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(env.VITE_SUPABASE_URL || env.SUPABASE_URL || ''),
       'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(env.VITE_SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || ''),
     },
-    plugins: [react(), serviceWorker()],
+    plugins: [react(), serviceWorker(), publicPages()],
     server: {
       // Hostname the v0 preview proxy uses while developing in the workspace.
       allowedHosts: ['redesign-about-page-02ec6f42e1c3daaf.v0.build'],
