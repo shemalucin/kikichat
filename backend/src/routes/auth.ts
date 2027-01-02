@@ -70,7 +70,8 @@ authRouter.get('/account-status', requireAuth, async (req, res) => {
     await db.from('profiles').update({ account_status: 'active', suspended_until: null, suspension_reason: null, suspension_started_at: null }).eq('id', user.id)
     return res.json({ status: 'active', profile: data })
   }
-  res.json({ status: data.account_status ?? 'active', profile: data })
+  const resolvedStatus = ['suspended', 'banned_forever'].includes(data.account_status ?? '') ? 'suspended' : (data.account_status ?? 'active')
+  res.json({ status: resolvedStatus, profile: data })
 })
 
 authRouter.get('/data-export', requireAuth, async (req, res) => {
