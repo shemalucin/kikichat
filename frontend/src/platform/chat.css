@@ -511,3 +511,27 @@
 @media (max-width: 760px) {
   :root .kchat, :root .kchat aside, :root .chat-page.kchat > aside { border: 0 !important; }
 }
+
+
+/* Contact actions: compact WhatsApp-like row menu */
+.kchat .kc-chat-row{position:relative;display:flex;align-items:center;margin:2px 0;border-radius:14px}
+.kchat .kc-chat-row:hover,.kchat .kc-chat-row.active{background:var(--card)}
+.kchat .kc-chat-open{display:flex;align-items:center;gap:12px;flex:1;min-width:0;padding:10px!important;text-align:left}
+.kchat .kc-chat-row .kc-row-menu-trigger{display:grid;place-items:center;flex:none;width:34px;height:38px;margin-right:5px;border-radius:10px;color:#aaa;opacity:0}
+.kchat .kc-chat-row:hover .kc-row-menu-trigger,.kchat .kc-chat-row .kc-row-menu-trigger[aria-expanded=true],.kchat .kc-chat-row .kc-row-menu-trigger:focus-visible{opacity:1}
+.kchat .kc-row-menu{position:absolute;z-index:30;right:8px;top:calc(100% - 2px);width:208px;padding:6px;border:1px solid #ffffff20;border-radius:14px;background:#17171bf5;box-shadow:0 16px 42px #000b;backdrop-filter:blur(18px)}
+.kchat .kc-row-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:9px 10px;border-radius:9px;text-align:left;font-size:13px;font-weight:700}
+.kchat .kc-row-menu button:hover{background:#ffffff12}
+.kchat .kc-row-menu button.danger{color:#ff8a80}
+.kchat .kc-profile-photo-trigger{display:grid;place-items:center;padding:0;border-radius:50%;flex:none}
+.kchat .kc-profile-photo-trigger .kc-face{width:44px;height:44px}
+.kc-profile-photo-viewer{position:fixed;inset:0;z-index:2200;display:grid;grid-template-rows:auto minmax(0,1fr);justify-items:center;align-items:center;background:#000f;color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
+.kc-profile-photo-viewer>img{max-width:min(92vw,760px);max-height:calc(100vh - 110px);width:auto;height:auto;object-fit:contain;border-radius:4px;box-shadow:0 18px 70px #000}
+.kc-profile-photo-viewer .kc-photo-close{position:absolute;top:calc(12px + env(safe-area-inset-top));right:16px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#ffffff16;color:#fff}
+.kc-profile-photo-viewer .kc-photo-caption{justify-self:start;align-self:center;margin:0 56px 0 8px;font-weight:800;font-size:16px}
+.kc-picker-list{overflow:auto;max-height:min(60vh,520px);padding:8px 12px 14px}
+.kc-picker-list>p{padding:12px;color:#aaa}
+.kchat .kc-picker-list>button{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:12px;text-align:left}
+.kchat .kc-picker-list>button:hover{background:#ffffff10}
+@media(hover:none){.kchat .kc-row-menu-trigger{opacity:1!important}}
+@media(max-width:760px){.kchat .kc-row-menu{right:4px;width:min(220px,calc(100vw - 30px))}.kc-profile-photo-viewer>img{max-width:96vw;max-height:calc(100vh - 100px)}}
