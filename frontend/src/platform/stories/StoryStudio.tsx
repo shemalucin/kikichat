@@ -16,7 +16,7 @@ import { Canvas, type Music, type Sticker, type Story } from './Stories'
 const PhotoStudio = lazy(() => import('../../editor/PhotoStudio').then((m) => ({ default: m.PhotoStudio })))
 const VideoStudio = lazy(() => import('../../editor/VideoStudio').then((m) => ({ default: m.VideoStudio })))
 
-const STICKERS: [Sticker['type'], string, string][] = [['music', 'Music', ''], ['poll', 'Poll', 'Which one?'], ['qa', 'Q&A Box', 'Ask Me Anything!'], ['mood', 'Mood Vibe', '🔥'], ['location', 'Location', 'Kigali, Rwanda'], ['countdown', 'Countdown', 'Counting down']]
+const STICKERS: [Sticker['type'], string, string][] = [['poll', 'Poll', 'Which one?'], ['qa', 'Q&A Box', 'Ask Me Anything!'], ['mood', 'Mood Vibe', '🔥'], ['location', 'Location', 'Kigali, Rwanda'], ['countdown', 'Countdown', 'Counting down']]
 const FILTERS = [['original', 'Original'], ['amber', 'Kiki Amber'], ['vivid', 'Vivid'], ['noir', 'Noir'], ['golden', 'Golden Hour']]
 const TABS = { media: 'Photo / Video', voice: 'Voice Note', text: 'Text Story' }
 
@@ -112,7 +112,6 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
   const patch = (id: string, change: Partial<Sticker>) => setStickers((all) => all.map((s) => s.id === id ? { ...s, ...change } : s))
   const choose = (t: MusicTrack) => {
     setMusic({ id: t.id, title: t.title, artist: t.artist, art: t.artworkUrl, url: t.previewUrl, start: 0 }); setLength(t.previewDuration); setPlaying(false); setQuery('')
-    if (!stickers.some((s) => s.type === 'music')) add('music', '')
   }
   const preview = () => {
     const a = audio.current!

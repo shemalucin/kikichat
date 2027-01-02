@@ -326,3 +326,110 @@
   color: #000000 !important;
   -webkit-text-fill-color: #000000 !important;
 }
+
+
+/* Story media must occupy the whole 9:16 surface. Never expose the old
+   gradient canvas or the page behind the viewer while private media resolves. */
+.ks.ks-modal {
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: rgba(0, 0, 0, .98);
+  isolation: isolate;
+}
+
+.ks button.ks-card {
+  isolation: isolate;
+  background-color: #050505;
+}
+
+.ks-card > .ks-media {
+  z-index: 0;
+  opacity: 1 !important;
+}
+
+.ks-card .ks-avatar,
+.ks-card .ks-foot {
+  z-index: 2;
+}
+
+.ks-media {
+  position: absolute;
+  inset: 0;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 100%;
+  min-height: 100%;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+  opacity: 1 !important;
+  z-index: 0;
+}
+
+.ks-canvas {
+  isolation: isolate;
+  background-color: #050505;
+}
+
+.ks-canvas.ks-media-canvas {
+  background-image: none !important;
+  background-color: #050505 !important;
+}
+
+.ks-canvas .ks-sticker {
+  z-index: 1;
+}
+
+.ks-media-state {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: grid !important;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 10px;
+  background: #080808;
+  color: #9ca3af;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  object-fit: initial !important;
+}
+
+.ks-viewer {
+  width: min(440px, calc((100dvh - 90px) * 9 / 16));
+  max-width: calc(100vw - 16px);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ks-viewer .ks-tap {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.ks-tap .ks-canvas {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  aspect-ratio: auto;
+  border-radius: inherit;
+}
+
+@media (max-width: 600px) {
+  .ks-viewer {
+    width: 100vw;
+    max-width: 100vw;
+  }
+
+  .ks-viewer .ks-tap,
+  .ks-tap .ks-canvas {
+    border-radius: 0;
+  }
+}

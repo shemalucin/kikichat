@@ -6,7 +6,8 @@ import { avatarOf, onChange, type Profile } from '../data'
 import { suspendPostAudioAutoplay } from '../postAudioAutoplay'
 import { StoryStudio } from './StoryStudio'
 import { StoryViewer } from './StoryViewer'
-import { useResolvedDriveMediaUrl } from '../driveMedia'
+import { resolveDriveMediaUrl } from '../driveMedia'
+import { storyMediaFallbackMessage, visibleStoryStickers, type StoryMediaStatus } from './presentation'
 import { VerifiedName } from '../VerifiedBadge'
 import './stories.css'
 
@@ -15,6 +16,28 @@ export type Music = { id: string; title: string; artist: string; art: string | n
 export type Story = { id: string; user_id: string; media_type: 'image' | 'video' | 'voice' | 'text'; media_url: string | null; caption: string; background_style: string; music_data: Music | null; sticker_data: Sticker[] | null; created_at: string; author: Profile }
 export type Group = { author: Profile; stories: Story[]; seen: boolean }
 export const mediaUrl = (path: string) => /^https?:\/\//i.test(path) ? path : supabase.storage.from('stories-media').getPublicUrl(path).data.publicUrl
+
+/** Resolve public and private story media without silently leaving a gradient in its place. */
+export function useStoryMediaUrl(path: string | null | undefined) {
+  const [state, setState] = useState<{ path: string; src: string; status: StoryMediaStatus }>({
+    path: '', src: '', status: 'empty',
+  })
+  useEffect(() => {
+    if (!path) {
+      setState({ path: '', src: '', status: 'empty' })
+      return
+    }
+    let active = true
+    setState({ path, src: '', status: 'loading' })
+    void resolveDriveMediaUrl(path)
+      .then((src) => { if (active) setState({ path, src, status: 'ready' }) })
+      .catch(() => { if (active) setState({ path, src: '', status: 'error' }) })
+    return () => { active = false }
+  }, [path])
+  return state.path === (path ?? '') ? state : {
+    path: path ?? '', src: '', status: path ? 'loading' as const : 'empty' as const,
+  }
+}
 export const Bars = () => <span className="ks-bars" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ animationDelay: `${i * -0.13}s` }} />)}</span>
 
 function left(date?: string) {
@@ -23,22 +46,30 @@ function left(date?: string) {
 }
 
 function StoryPreviewMedia({ path, type }: { path: string; type: 'image' | 'video' }) {
-  const src = useResolvedDriveMediaUrl(path)
-  if (!src) return <span className="ks-media ks-media-loading" aria-hidden="true" />
+  const media = useStoryMediaUrl(path)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => { setFailed(false) }, [media.src])
+  const fallback = storyMediaFallbackMessage(media.status, failed)
+  if (fallback) return <span className="ks-media ks-media-state" role="status">{fallback}</span>
   return type === 'image'
-    ? <img className="ks-media" src={src} alt="" loading="lazy" />
-    : <video className="ks-media" src={src + '#t=0.1'} preload="metadata" muted playsInline />
+    ? <img className="ks-media" src={media.src} alt="" loading="lazy" onError={() => setFailed(true)} />
+    : <video className="ks-media" src={media.src + '#t=0.1'} preload="metadata" muted playsInline onError={() => setFailed(true)} />
 }
 
 /** The 9:16 card, shared by the studio preview and the viewer. */
-export function Canvas({ style, kind, src, music, stickers, onMove, onTap, extra }: {
+export function Canvas({ style, kind, src, music, stickers, onMove, onTap, extra, mediaStatus }: {
   style: string; kind: Story['media_type']; src?: string; music: Music | null; stickers: Sticker[]
   onMove?: (id: string, x: number, y: number) => void; onTap?: (id: string) => void; extra?: (s: Sticker) => ReactNode
+  mediaStatus?: StoryMediaStatus
 }) {
   const [frame, filter = 'original', gradient = 'ember'] = style.split('|')
   const moved = useRef(false)
   const [, tick] = useState(0)
+  const [mediaFailed, setMediaFailed] = useState(false)
+  useEffect(() => { setMediaFailed(false) }, [src])
   useEffect(() => { const t = window.setInterval(() => tick((n) => n + 1), 1000); return () => window.clearInterval(t) }, [])
+  const mediaKind = kind === 'image' || kind === 'video'
+  const mediaFallback = storyMediaFallbackMessage(mediaStatus ?? (src ? 'ready' : 'empty'), mediaFailed)
   const drag = (e: PointerEvent<HTMLDivElement>, id: string) => {
     if (!onMove || !e.currentTarget.hasPointerCapture(e.pointerId)) return
     const box = e.currentTarget.parentElement!.getBoundingClientRect()
@@ -47,10 +78,11 @@ export function Canvas({ style, kind, src, music, stickers, onMove, onTap, extra
     onMove(id, clamp((e.clientX - box.left) / box.width * 100), clamp((e.clientY - box.top) / box.height * 100))
   }
   return (
-    <div className={`ks-canvas frame-${frame} bg-${gradient}`}>
-      {src && kind === 'image' && <img className={`ks-media f-${filter}`} src={src} alt="" draggable={false} />}
-      {src && kind === 'video' && <video className={`ks-media f-${filter}`} src={src} autoPlay playsInline muted={Boolean(onMove)} loop={Boolean(onMove)} />}
-      {stickers.map((s) => (
+    <div className={`ks-canvas frame-${frame} bg-${gradient} ${mediaKind ? 'ks-media-canvas' : ''}`}>
+      {src && kind === 'image' && <img className={`ks-media f-${filter}`} src={src} alt="" draggable={false} onError={() => setMediaFailed(true)} />}
+      {src && kind === 'video' && <video className={`ks-media f-${filter}`} src={src} autoPlay playsInline muted={Boolean(onMove)} loop={Boolean(onMove)} onError={() => setMediaFailed(true)} />}
+      {mediaKind && mediaFallback && <span className="ks-media-state" role="status">{mediaFallback}</span>}
+      {visibleStoryStickers(stickers).map((s) => (
         <div key={s.id} className={`ks-sticker ks-${s.type} ${s.color ?? ''} ${s.font ?? ''} ${onMove ? 'drag' : ''}`} style={{ left: `${s.x}%`, top: `${s.y}%` }}
           onPointerDown={(e) => { if (onMove) { moved.current = false; e.currentTarget.setPointerCapture(e.pointerId) } }}
           onPointerMove={(e) => drag(e, s.id)} onPointerUp={() => { if (!moved.current) onTap?.(s.id) }}>
@@ -115,7 +147,6 @@ export function StoriesBar({ me }: { me: string }) {
                 {s.media_url && s.media_type === 'video' && <StoryPreviewMedia path={s.media_url} type="video" />}
                 <img className="ks-avatar" src={avatarOf(g.author)} alt="" />
                 <span className="ks-foot">
-                  {s.music_data && <em>♫ Listening <Bars /></em>}
                   {s.sticker_data?.some((x) => x.type === 'poll' || x.type === 'qa') && <em>⚡ {s.sticker_data.some((x) => x.type === 'poll') ? 'Poll' : 'Vibe'}</em>}
                   <b><VerifiedName userId={g.author.id}>@{g.author.username}</VerifiedName></b>
                 </span>

@@ -6,11 +6,11 @@ import { createPortal } from 'react-dom'
 import { Heart, Lock, MessageCircle, MoreHorizontal, SendHorizontal, Volume2, VolumeX, X } from 'lucide-react'
 import { useToast } from '../../components/toast-context'
 import { supabase } from '../../lib/supabase'
-import { uploadDriveMedia, deleteDriveMedia, resolveDriveMediaUrl, useResolvedDriveMediaUrl } from '../driveMedia'
+import { uploadDriveMedia, deleteDriveMedia, resolveDriveMediaUrl } from '../driveMedia'
 import { submitContentReport } from '../../lib/api'
 import { freshAudioUrl } from '../../music/catalog'
 import { avatarOf, nameOf, timeAgo, type Profile } from '../data'
-import { Canvas, type Group, type Story } from './Stories'
+import { Canvas, useStoryMediaUrl, type Group, type Story } from './Stories'
 import { VerifiedName } from '../VerifiedBadge'
 
 type Act = { user_id: string; interaction_type: string; response_value: string }
@@ -34,7 +34,8 @@ export function StoryViewer({ me, groups, start, onClose }: { me: string; groups
 }
 
 function One({ me, story, count, index, muted, setMuted, next, prev, close }: { me: string; story: Story; count: number; index: number; muted: boolean; setMuted: (v: boolean) => void; next: () => void; prev: () => void; close: () => void }) {
-  const storyMediaUrl = useResolvedDriveMediaUrl(story.media_url)
+  const storyMedia = useStoryMediaUrl(story.media_url)
+  const storyMediaUrl = storyMedia.src
   const toast = useToast()
   const mine = story.user_id === me
   const duration = story.media_type === 'video' || story.media_type === 'voice' || story.music_data ? 15000 : 6000
@@ -224,7 +225,7 @@ function One({ me, story, count, index, muted, setMuted, next, prev, close }: { 
           if (e.clientX - box.left < box.width * 0.3) prev(); else next()
         }}>
         <Canvas style={story.background_style} kind={story.media_type} music={story.music_data} stickers={story.sticker_data ?? []}
-          src={story.media_url && story.media_type !== 'voice' ? storyMediaUrl : ''}
+          src={story.media_url && story.media_type !== 'voice' ? storyMediaUrl : ''} mediaStatus={storyMedia.status}
           extra={(s) => s.type === 'poll' ? <span className="ks-opts">{(['a', 'b'] as const).map((k) => <button key={k} disabled={mine || voted} onClick={() => void act('poll_vote', k)}>{s[k]}{poll && ` ${total ? Math.round((poll[k] ?? 0) / total * 100) : 0}%`}</button>)}</span>
             : s.type === 'qa' && !mine ? <span className="ks-opts"><EmojiField grow onOpenChange={setEmojiOpen}><input aria-label="Your answer" maxLength={500} value={answer} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} onChange={(e) => setAnswer(e.target.value)} /></EmojiField><button onPointerDown={(e) => e.preventDefault()} onClick={() => { if (answer.trim()) { void act('qa_reply', answer.trim()); setAnswer('') } }}>Send</button></span>
             : s.type === 'mood' && !mine ? <button onClick={() => void act('reaction', s.text)}>React</button> : null} />
