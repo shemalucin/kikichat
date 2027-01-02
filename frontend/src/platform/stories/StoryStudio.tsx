@@ -162,8 +162,8 @@ export function StoryStudio({ me, onClose, onShared }: { me: string; onClose: ()
   const style = `none|${filter}|${gradient}`
 
   const uploadStoryMedia = async (file: Blob, filename: string) => {
-    return uploadDriveMedia(file, filename, 'public', (done, total) => {
-      setUploadProgress(`Uploading to Google Drive ${Math.min(100, Math.round(done / total * 100))}%`)
+    return uploadDriveMedia(file, filename, 'private', (done, total) => {
+      setUploadProgress(`Uploading privately to Google Drive ${Math.min(100, Math.round(done / total * 100))}%`)
     })
   }
   const saveDraft = async () => {
