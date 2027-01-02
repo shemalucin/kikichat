@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { Bunny } from './auth/Bunny'
+import { API_URL } from './config'
+import { Download, LifeBuoy, LogOut, ShieldAlert } from 'lucide-react'
 import { useToast } from './components/toast-context'
 import { connectionConfigured, linkError, openedFromRecoveryLink, supabase } from './lib/supabase'
 import './App.css'
