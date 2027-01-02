@@ -297,14 +297,36 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
         path = await uploadDriveMedia(file, `${m.id}-${file.name.replace(/[^\w.-]/g, '_')}`, 'private')
         uploadedPath = path
       }
-      const { error } = await supabase.from('messages').insert({ id: m.id, conversation_id: id, sender_id: me, content: m.content, reply_to_id: m.reply_to_id,
-        message_type: m.message_type, media_url: path, storage_url: m.message_type === 'voice' ? path : null, duration_seconds: m.message_type === 'voice' ? Math.min(180, Math.max(0, voiceDuration ?? 0)) : null, attachment_name: file?.name ?? null, mime_type: file?.type ?? null, file_size: file?.size ?? null })
-      if (error && error.code !== '23505') throw error
-      if (error?.code === '23505') {
-        const { data: saved, error: verifyError } = await supabase.from('messages').select('id').eq('id', m.id).maybeSingle()
-        if (verifyError || !saved) throw verifyError ?? new Error('Message already exists but could not be confirmed.')
+      const payload = {
+        id: m.id,
+        conversation_id: id,
+        sender_id: me,
+        content: m.content,
+        reply_to_id: m.reply_to_id,
+        message_type: m.message_type,
+        media_url: path,
+        storage_url: m.message_type === 'voice' ? path : null,
+        duration_seconds: m.message_type === 'voice' ? Math.min(180, Math.max(0, voiceDuration ?? 0)) : null,
+        attachment_name: file?.name ?? null,
+        mime_type: file?.type ?? null,
+        file_size: file?.size ?? null,
       }
-      // Read-after-write removes the optimistic bubble only after the server accepted it.
+      const { data: inserted, error } = await supabase.from('messages').insert(payload).select('*').single()
+      let saved = inserted as Message | null
+      if (error?.code === '23505') {
+        // A retry or second device may already have committed this client message ID.
+        const { data, error: verifyError } = await supabase.from('messages').select('*').eq('id', m.id).maybeSingle()
+        if (verifyError || !data) throw verifyError ?? new Error('Message already exists but could not be confirmed.')
+        saved = data as Message
+      } else if (error) {
+        throw new Error(error.message || 'The message could not be saved.')
+      }
+      if (!saved) throw new Error('The server did not confirm the message.')
+      // Commit the server-confirmed row immediately instead of waiting for the
+      // realtime subscription or its polling fallback to reconcile the bubble.
+      setMessages((all) => [...all.filter((item) => item.id !== saved!.id), saved!]
+        .sort((a, b) => a.created_at.localeCompare(b.created_at)))
+      setPending((all) => all.filter((item) => item.id !== m.id))
       reload.current()
       await loadList()
     } catch (error) {
@@ -316,7 +338,8 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
   }
 
   const post = (content: string, file?: File, replyTo = reply?.id ?? null, voiceDuration?: number) => {
-    if (!allowed) return
+    if (allowed === null) return toast('error', 'Checking chat permissions. Please try sending again in a moment.')
+    if (!allowed) return toast('error', 'Messaging is not available with this person. Check your message privacy settings.')
     if (file && file.size > 26214400) return toast('error', 'Files must be 25 MB or smaller.')
     const kind = !file ? 'text' : file.type.startsWith('image/') || /\.hei[cf]$/i.test(file.name) ? 'image' : file.type.startsWith('video/') ? 'video' : file.type.startsWith('audio/') ? 'voice' : 'file'
     const now = new Date().toISOString()
@@ -443,7 +466,7 @@ export function ChatPage({ me, open }: { me: string; open?: string }) {
               <button aria-label="Chat settings" aria-expanded={menu} onClick={(e) => { e.currentTarget.focus(); setMenu(!menu) }}><MoreVertical size={20} /></button>
               {menu && <div><button onClick={() => { setMenu(false); setPicking(true) }}><Palette size={18} /> Chat Theme / Wallpaper</button></div>}
             </div>
-            {picking && <WallpaperPicker current={wallpaper.current} onApply={(id, all) => void wallpaper.apply(id, all)} onClose={() => setPicking(false)} />}
+            {picking && <WallpaperPicker current={wallpaper.current} onApply={(id, all) => wallpaper.apply(id, all)} onClose={() => setPicking(false)} />}
           </header>
           {shared ? <div className="kc-shared">
             {!shared.length && <p>Photos, videos and files you share will appear here.</p>}
