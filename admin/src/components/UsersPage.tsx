@@ -18,10 +18,11 @@ export function UsersPage({ token, role, adminId }: { token: string; role: Admin
 
   const action = async (user: UserRow, kind: 'suspend' | 'restore' | 'ban') => {
     if (kind === 'ban' && !window.confirm(`Ban ${user.email ?? user.id} for future access?`)) return
-    if (kind === 'suspend' && !window.confirm(`Suspend ${user.email ?? user.id} for 30 days?`)) return
+    const reason = kind === 'suspend' ? window.prompt(`Reason for suspending ${user.email ?? user.id}:`, 'Violation of KikiChat Community Guidelines') : ''
+    if (kind === 'suspend' && (!reason || reason.trim().length < 5 || !window.confirm(`Suspend ${user.email ?? user.id} for 30 days? They will still be able to sign in to download their information and contact Help Center.`))) return
     setNotice('')
     try {
-      await request(`/admin/users/${user.id}/${kind}`, token, { method: 'POST' })
+      await request(`/admin/users/${user.id}/${kind}`, token, { method: 'POST', ...(kind === 'suspend' ? { body: JSON.stringify({ reason }) } : {}) })
       setNotice(`Account action completed: ${kind}.`)
       await result.mutate()
     } catch (error) {
@@ -65,7 +66,7 @@ export function UsersPage({ token, role, adminId }: { token: string; role: Admin
 
   return (
     <>
-      <PageTitle title="User management" description="Browse a paginated view of existing accounts, manage verification ticks, and apply the server-approved moderation actions." />
+      <PageTitle title="User management" description="Browse accounts, manage verification, suspend access with a reason, and restore accounts." />
       <ErrorBanner error={result.error} onRetry={() => void result.mutate()} />
       {notice && <p className="notice-line is-accent" role="status">{notice}</p>}
       <section className="panel">
