@@ -168,23 +168,50 @@ export async function login(identifier: string, password: string) {
     if (error || !data.user.email) throw invalidCredentials()
     email = data.user.email
   } else {
-    // Resolve the account before password verification only to clear legacy Auth bans
-    // for suspended members and admins. Password verification remains mandatory.
     const { data: userRows, error: lookupError } = await admin.rpc('find_password_reset_user', { p_email: email })
     if (lookupError) throw databaseError('Login account lookup failed', lookupError)
     userId = Array.isArray(userRows) ? userRows[0]?.user_id ?? null : null
   }
 
   if (userId) {
-    const [profileResult, adminResult] = await Promise.all([
-      admin.from('profiles').select('account_status').eq('id', userId).maybeSingle(),
+    const [authResult, profileResult, adminResult] = await Promise.all([
+      admin.auth.admin.getUserById(userId),
+      admin.from('profiles').select('account_status,suspended_until').eq('id', userId).maybeSingle(),
       admin.from('admin_users').select('user_id').eq('user_id', userId).maybeSingle(),
     ])
-    if (profileResult.error || adminResult.error) throw databaseError('Login access status lookup failed', profileResult.error ?? adminResult.error!)
-    const needsAppGate = ['suspended', 'banned_forever'].includes(profileResult.data?.account_status ?? '')
-    if (needsAppGate || Boolean(adminResult.data)) {
-      const { error: unbanError } = await admin.auth.admin.updateUserById(userId, { ban_duration: 'none' })
+    if (authResult.error || profileResult.error || adminResult.error) {
+      throw databaseError('Login access status lookup failed', profileResult.error ?? adminResult.error ?? authResult.error!)
+    }
+
+    const authUser = authResult.data.user
+    if (!authUser) throw invalidCredentials()
+    const authBanActive = Boolean(authUser.banned_until && Date.parse(authUser.banned_until) > Date.now())
+    const accountStatus = profileResult.data?.account_status ?? 'active'
+    const isAdminMember = Boolean(adminResult.data)
+
+    // Older admin actions could set the Supabase Auth ban and then fail while
+    // writing the profile. Convert that orphaned Auth-only ban into the
+    // application suspension gate, so the user can authenticate to read the
+    // notice and contact support instead of being rejected by Supabase.
+    if (authBanActive && !isAdminMember && !['suspended', 'banned_forever'].includes(accountStatus)) {
+      const startedAt = new Date()
+      const { error: profileUpdateError } = await admin.from('profiles').update({
+        account_status: 'suspended',
+        suspended_until: new Date(startedAt.getTime() + 30 * 86400000).toISOString(),
+        suspension_reason: 'Your account has been suspended by KikiChat administration. Sign in to review this notice and contact the Help Center if you believe this is a mistake.',
+        suspension_started_at: startedAt.toISOString(),
+      }).eq('id', userId)
+      if (profileUpdateError) throw databaseError('Legacy suspension recovery failed', profileUpdateError)
+    }
+
+    // Suspended users must still be able to sign in to the restricted notice
+    // page. Their app-level account status, not a Supabase Auth ban, blocks access.
+    if (authBanActive || ['suspended', 'banned_forever'].includes(accountStatus) || isAdminMember) {
+      const { data: cleared, error: unbanError } = await admin.auth.admin.updateUserById(userId, { ban_duration: 'none' })
       if (unbanError) throw fromAuthError(unbanError)
+      if (cleared.user?.banned_until && Date.parse(cleared.user.banned_until) > Date.now()) {
+        throw new ApiError(503, 'account_unlock_failed', 'Your account sign-in is still locked. Please contact KikiChat support.')
+      }
     }
   }
 
