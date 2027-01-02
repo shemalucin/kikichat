@@ -65,26 +65,30 @@ export async function preloadStoryMedia(story: Story): Promise<string> {
 }
 
 /** Resolve public and private story media without silently leaving a gradient in its place. */
-export function useStoryMediaUrl(path: string | null | undefined) {
-  const direct = !path ? '' : (
+export function useStoryMediaUrl(path: string | null | undefined, preloadedSrc?: string) {
+  const privateMedia = Boolean(path && (
     path.startsWith('storage://stories-media-private/') ||
     path.includes('/api/drive/google/media/')
-      ? ''
-      : mediaUrl(path)
-  )
+  ))
+  const direct = !path || privateMedia ? '' : mediaUrl(path)
+  const immediate = preloadedSrc || direct
   const [state, setState] = useState<{ path: string; src: string; status: StoryMediaStatus }>(() => ({
     path: path ?? '',
-    src: direct,
-    status: !path ? 'empty' : direct ? 'ready' : 'loading',
+    src: immediate,
+    status: !path ? 'empty' : immediate ? 'ready' : 'loading',
   }))
   useEffect(() => {
     if (!path) {
       setState({ path: '', src: '', status: 'empty' })
       return
     }
-    // Public Supabase story URLs are deterministic: render them immediately rather
-    // than waiting for an unnecessary async resolver and flashing a black canvas.
-    if (!path.startsWith('storage://stories-media-private/') && !path.includes('/api/drive/google/media/')) {
+    // The first story is preloaded before the viewer mounts; reuse its decoded URL.
+    if (preloadedSrc) {
+      setState({ path, src: preloadedSrc, status: 'ready' })
+      return
+    }
+    // Public Supabase story URLs are deterministic and can render immediately.
+    if (!privateMedia) {
       setState({ path, src: mediaUrl(path), status: 'ready' })
       return
     }
@@ -94,9 +98,9 @@ export function useStoryMediaUrl(path: string | null | undefined) {
       .then((src) => { if (active) setState({ path, src, status: 'ready' }) })
       .catch(() => { if (active) setState({ path, src: '', status: 'error' }) })
     return () => { active = false }
-  }, [path])
+  }, [path, preloadedSrc, privateMedia])
   return state.path === (path ?? '') ? state : {
-    path: path ?? '', src: direct, status: !path ? 'empty' as const : direct ? 'ready' as const : 'loading' as const,
+    path: path ?? '', src: immediate, status: !path ? 'empty' as const : immediate ? 'ready' as const : 'loading' as const,
   }
 }
 export const Bars = () => <span className="ks-bars" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ animationDelay: `${i * -0.13}s` }} />)}</span>
