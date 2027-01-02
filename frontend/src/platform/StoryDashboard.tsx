@@ -17,7 +17,7 @@ type ArchiveRow = {
 }
 type Person = { id: string; username: string; avatar_url?: string | null }
 
-const countQuery = async (table: string, id: string, storyId: string) => {
+const countQuery = async (table: string, storyId: string) => {
   const { count, error } = await supabase.from(table).select('*', { count: 'exact', head: true }).eq('story_id', storyId)
   return error ? 0 : count ?? 0
 }
@@ -43,9 +43,9 @@ export function StoryDashboard() {
     if (archiveResult.error) { setFailed(true); setLoading(false); return }
     const active = await Promise.all((activeResult.data ?? []).map(async (s) => {
       const [views, likes, comments, viewerRows, commentRows] = await Promise.all([
-        countQuery('story_views', 'story_id', s.id),
-        countQuery('story_likes', 'story_id', s.id),
-        countQuery('story_comments', 'story_id', s.id),
+        countQuery('story_views', s.id),
+        countQuery('story_likes', s.id),
+        countQuery('story_comments', s.id),
         supabase.from('story_views').select('viewer_id,viewed_at').eq('story_id', s.id).order('viewed_at', { ascending: false }),
         supabase.from('story_comments').select('id,user_id,body,created_at').eq('story_id', s.id).order('created_at', { ascending: false }),
       ])
